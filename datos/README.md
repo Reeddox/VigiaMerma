@@ -1,0 +1,253 @@
+# VigiaMerma · Núcleo de datos
+
+Proyecto de título INACAP: *Solución de inteligencia de negocios para la gestión preventiva de merma en productos perecibles: caso Tottus Los Carrera*.
+Equipo: Oscar Acevedo y Sebastián Ojeda.
+
+Esta carpeta contiene la primera pieza del sistema:
+
+| Componente | Dónde | Requerimientos |
+|---|---|---|
+| Esquema PostgreSQL (`staging`, `dw`, `app`) | `sql/` | RF-09, RF-12, RF-14 a RF-19 |
+| Generador de datos de prueba con errores a propósito | `merma_etl/generador.py` | — |
+| ETL: extracción, validación, estandarización, carga incremental, bitácora | `merma_etl/` | RF-06 a RF-13 |
+| Índice de riesgo y alertas | `merma_etl/indice.py`, `merma_etl/carga.py` | RF-20 a RF-27, RF-36 |
+| Pruebas automáticas (106) | `tests/` | — |
+
+La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcleo y se construyen después.
+
+```
+datos/
+├── sql/
+│   ├── 01_esquemas.sql … 07_vistas.sql   # se aplican en orden; son idempotentes
+│   └── opcional/rol_lectura_powerbi.sql  # usuario de solo lectura para Power BI
+├── merma_etl/
+│   ├── __main__.py      # línea de comandos
+│   ├── generador.py     # datos de prueba
+│   ├── extraccion.py    # lectura de CSV / Excel
+│   ├── normalizacion.py # estandarización de SKU, fechas, números, categorías, motivos
+│   ├── validacion.py    # reglas de calidad (función pura, sin base de datos)
+│   ├── indice.py        # fórmulas VPD, DHR, DC, UR, IR y clasificación
+│   ├── carga.py         # staging, DW, bitácora, índice y alertas en PostgreSQL
+│   └── pipeline.py      # orquesta una ejecución completa
+└── tests/
+```
+
+---
+
+## 1. Instalación local
+
+**Requisitos:** Python 3.11 o superior y PostgreSQL 15 o superior (instalado o con Docker).
+
+```bash
+# 0) Todos los comandos se ejecutan dentro de la carpeta datos/
+cd datos
+
+# 1) Entorno de Python
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2) PostgreSQL con Docker (o use su instalación local)
+docker run --name merma-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
+docker exec -it merma-pg psql -U postgres -c "CREATE DATABASE merma;" -c "CREATE DATABASE merma_test;"
+
+# 3) Variables de entorno
+cp .env.example .env               # Windows: copy .env.example .env
+
+# 4) Crear esquemas, generar datos y cargarlos
+python -m merma_etl esquema
+python -m merma_etl generar --fecha-fin 2026-10-26
+python -m merma_etl -v cargar
+python -m merma_etl resumen
+```
+
+Resultado esperado de `cargar` con los valores por defecto (semilla 42, 60 días):
+
+```
+Ejecución 1: con_rechazos
+  archivos procesados 182, omitidos (ya cargados) 0
+  registros leídos 4557, válidos 4540, rechazados 17, nuevos 4531, ya existentes 9
+  índice al 2026-10-27: 35 productos, 16 en riesgo alto
+```
+
+Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "ya existentes" son las categorías del calendario, que ya venían en las semillas con los mismos valores. Si se vuelve a ejecutar `cargar`, todos los archivos aparecen como *omitidos* y no se duplica nada.
+
+### Comandos disponibles
+
+| Comando | Qué hace |
+|---|---|
+| `python -m merma_etl esquema` | Crea o actualiza los esquemas. Se puede repetir sin perder datos. |
+| `python -m merma_etl generar [--fecha-fin AAAA-MM-DD] [--dias 60] [--semilla 42] [--formato csv\|xlsx] [--sin-errores] [--salida carpeta]` | Genera archivos de prueba. |
+| `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD]` | Ejecuta el ETL completo y calcula el índice. |
+| `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
+| `python -m merma_etl resumen` | Muestra la última ejecución y los 15 productos de mayor riesgo. |
+
+Agregue `-v` antes del comando para ver el detalle por archivo.
+
+---
+
+## 2. Instalación en Supabase
+
+1. Cree un proyecto en [supabase.com](https://supabase.com) y guarde la contraseña de la base.
+2. En el panel del proyecto, botón **Connect** → copie la cadena del **Session pooler** (puerto 5432).
+   Se usa el *pooler* porque la conexión directa es solo IPv6 en el plan gratuito, y muchas redes y servicios (incluido Render) salen por IPv4.
+3. En `.env`, reemplace `DATABASE_URL` por esa cadena con la contraseña y agregue `?sslmode=require` al final:
+   ```
+   DATABASE_URL=postgresql://postgres.<REF>:<CLAVE>@aws-<N>-<REGION>.pooler.supabase.com:5432/postgres?sslmode=require
+   ```
+   Si la contraseña tiene caracteres como `@`, `#` o `/`, escríbalos codificados (`%40`, `%23`, `%2F`).
+4. Cree los esquemas, de una de estas dos formas:
+   - Desde su computador: `python -m merma_etl esquema`
+   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/07_…`, **en orden**.
+5. Cargue los datos de prueba: `python -m merma_etl generar` y `python -m merma_etl cargar`.
+6. (Opcional) Usuario de solo lectura para Power BI: edite la contraseña en `sql/opcional/rol_lectura_powerbi.sql` y ejecútelo una vez en el SQL Editor.
+
+**Seguridad.** Los esquemas `staging`, `dw` y `app` no se exponen en la API REST automática de Supabase (solo se exponen los esquemas listados en *Exposed schemas*, por defecto `public`); no los agregue en *Settings → API → Exposed schemas*. Según la arquitectura del informe, solo el ETL, el backend y Power BI se conectan a la base. No use la base de Supabase para las pruebas automáticas: las pruebas borran los esquemas.
+
+---
+
+## 3. Pruebas automáticas
+
+```bash
+python -m pytest                    # 90 pruebas unitarias; las de integración se omiten
+```
+
+Para incluir las 16 pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
+
+```bash
+python -m pytest                    # con TEST_DATABASE_URL definida: 106 pruebas
+python -m pytest -m "not integracion"   # solo unitarias
+```
+
+| Archivo | Qué verifica |
+|---|---|
+| `test_indice.py` | Fórmulas, ejemplo del informe (120, 15, 5 → 45 y 0,375), casos límite, clasificación y cambio de umbral (RF-26), ventana de n días (RF-25) |
+| `test_validacion.py` | Nulos, duplicados exactos y con valores distintos, fechas inválidas y futuras, negativos, SKU inexistente, estandarización |
+| `test_normalizacion.py` | Formatos de SKU, fechas, números con coma decimal, categorías y motivos |
+| `test_extraccion.py` | Lectura de CSV (`;` y `,`, UTF-8 y Latin-1) y Excel, columnas faltantes, archivo vacío |
+| `test_generador.py` | Archivos generados, determinismo, manifiesto de errores, producto de control |
+| `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
+
+---
+
+## 4. Archivos de entrada
+
+El ETL procesa todos los `.csv`, `.xlsx` y `.xls` de la carpeta de entrada. El tipo se reconoce por el **inicio del nombre** y se cargan en este orden:
+
+| Prefijo del archivo | Tipo | Columnas (obligatorias en **negrita**) | Clave para duplicados |
+|---|---|---|---|
+| `calendario…` | calendario de retiro | **categoria**, **dias_anticipacion** | categoria |
+| `productos…` / `maestro…` | maestro de productos | **sku**, **descripcion**, **categoria**, marca, unidad_medida (UN/KG), costo_unitario | sku |
+| `stock…` / `inventario…` | stock al cierre | **fecha**, **sku**, **stock**, fecha_vencimiento (obligatoria si stock > 0) | fecha + sku |
+| `ventas…` | ventas del día | **fecha**, **sku**, **unidades** | fecha + sku |
+| `merma…` | registros de merma | **folio**, **fecha**, **sku**, **cantidad**, motivo (si falta: `otro`) | folio |
+
+- Los encabezados se aceptan con tildes, mayúsculas y algunos alias (`Código` → `sku`, `Vencimiento` → `fecha_vencimiento`, `Unidades vendidas` → `unidades`, etc.).
+- CSV con `;` o `,`, en UTF-8 o Latin-1. Fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AAAA` o celdas de fecha de Excel. Números con punto o coma decimal (`12,5`, `1.234,5`).
+
+> **Supuesto por validar:** la estructura real de las exportaciones de Tottus no se conoce aún. Cuando se tengan, basta con ajustar los alias de `normalizacion.py`; el resto del sistema no cambia.
+
+### Reglas de validación (RF-10)
+
+Una fila se **rechaza** (queda en `app.etl_rechazo` con archivo, número de fila, motivo y datos originales, y no entra al DW) si:
+
+- falta un campo obligatorio;
+- una fecha no existe o no se entiende, o es posterior a hoy;
+- un número no se entiende, es negativo, o la merma es 0;
+- el SKU no está en el maestro, la categoría no existe o el motivo no se reconoce;
+- el stock es mayor a 0 sin fecha de vencimiento, o el vencimiento está fuera de rango (más de 1 año antes o 2 años después de la fecha);
+- es un **duplicado exacto** de otra fila (se conserva la primera);
+- comparte la clave con otra fila pero con **valores distintos** (se rechazan todas, porque no se sabe cuál es la correcta).
+
+Un archivo sin las columnas obligatorias o ilegible se registra como error del archivo y la ejecución queda `con_errores`; el resto de los archivos se procesa igual.
+
+### Solo datos nuevos (RF-13)
+
+1. Cada archivo procesado se registra con su huella SHA-256 en `app.etl_archivo`; si vuelve a aparecer igual, se omite.
+2. Si llega un archivo distinto con filas ya cargadas, esas filas se descartan en el DW (`ON CONFLICT DO NOTHING`) y se cuentan como *ya existentes*.
+3. El maestro de productos y el calendario de retiro sí **actualizan** los valores existentes (por ejemplo, un cambio en los días de anticipación).
+
+Cada archivo es una transacción: si uno falla, los anteriores quedan cargados. Cada ejecución queda en `app.etl_ejecucion` (consulte `app.v_bitacora_etl`) con su estado: `exitoso`, `con_rechazos`, `con_errores` o `fallido`.
+
+---
+
+## 5. Datos de prueba
+
+`generar` simula día a día, por lotes y con salida FEFO, las ventas, reposiciones, retiros por calendario y mermas de 34 productos de 9 categorías, más un **producto de control**. Todo es determinista: la misma semilla produce los mismos archivos.
+
+Además escribe `errores_inyectados.json`, con cada error, su archivo, su fila y cuántos rechazos debe producir. Las pruebas de integración comparan ese manifiesto con lo que rechazó el ETL.
+
+| Errores que deben **rechazarse** | Errores que deben **estandarizarse** (no se rechazan) |
+|---|---|
+| SKU vacío (stock y maestro) | SKU con espacios |
+| Stock negativo | SKU con `.0` (exportado como número desde Excel) |
+| Fecha inexistente (`31/09/2026`) | Fecha en formato `dd/mm/aaaa` |
+| Stock no numérico (`doce`) | Motivo con sinónimo y mayúsculas (`VENCIDO`) |
+| Fila de stock duplicada exacta | Categoría en mayúsculas y con espacios (`LÁCTEOS`) |
+| Ventas con misma fecha y SKU, pero otro valor (2 rechazos) | Categoría del calendario en mayúsculas |
+| Venta con fecha futura | |
+| Unidades vacías | |
+| SKU inexistente en el maestro | |
+| Motivo de merma desconocido | |
+| Merma con cantidad 0 | |
+| Folio de merma repetido | |
+| Producto con categoría inexistente | |
+| Producto duplicado | |
+| Días de anticipación no numéricos | |
+
+**Producto de control** `20999999` *Yogur control (caso de prueba)*: en la fecha de cálculo tiene stock 120, vende 15 diarias y le quedan 5 días hasta el retiro, así que debe dar **UR = 45, IR = 0,375, DC = 8, nivel medio**. Es el ejemplo del informe y sirve para comprobar el cálculo de punta a punta.
+
+Los días de anticipación por categoría y los umbrales (medio 0,25; alto 0,50) son **valores de prueba**: deben reemplazarse por el calendario real de Tottus y los umbrales que se validen con la jefatura.
+
+---
+
+## 6. Índice de riesgo
+
+| Indicador | Fórmula |
+|---|---|
+| VPD (venta promedio diaria) | ventas de los últimos n días / n |
+| DHR (días hasta retiro) | fecha de vencimiento − días de anticipación de la categoría − fecha actual |
+| DC (días de cobertura) | stock / VPD |
+| UR (unidades en riesgo) | máx(0; stock − VPD × DHR) |
+| IR (índice de riesgo) | UR / stock |
+
+Clasificación por categoría (`app.umbral_riesgo`): IR < umbral medio → **bajo**; umbral medio ≤ IR < umbral alto → **medio**; IR ≥ umbral alto → **alto**. Cada producto en riesgo alto genera una alerta en `app.alerta`.
+
+**Convenciones adoptadas** (conviene declararlas en el informe):
+
+- **Fecha actual = fecha de cálculo.** En la operación diaria, el ETL corre a las 06:00 con los archivos del cierre anterior, así que la fecha de cálculo es el día siguiente al último stock cargado. Se puede fijar otra con `--fecha-calculo`.
+- **Ventana de la VPD.** Son los n días cerrados anteriores a la fecha de cálculo. Un día sin registro de ventas cuenta como 0. El valor de n se configura por categoría en `app.categoria.dias_vpd` (RF-25).
+- **DHR negativo.** Si ya pasó la fecha de retiro, en UR se usa DHR = 0: todo el stock queda en riesgo e IR = 1. Así IR siempre está entre 0 y 1, como exige RF-24.
+- **VPD = 0.** Sin ventas, DC no está definido (se guarda vacío) y todo el stock queda en riesgo.
+- **Stock = 0.** UR = 0, IR = 0 y nivel bajo.
+- **Muchos productos en riesgo alto en los datos de prueba.** Varios perecibles de vida corta llegan a la fecha de cálculo con DHR 0 o 1. Es esperable con estos umbrales de prueba; con datos reales hay que calibrar los umbrales.
+- **Grano del stock.** Una fila por producto y día, con el vencimiento **más próximo** del stock en sala. Si Tottus exporta por lote, se podría calcular el índice por lote; queda como mejora.
+
+Los indicadores se guardan precalculados en `dw.indicadores_riesgo` (una fila por producto y fecha de cálculo), para que la API y Power BI solo consulten. La vista `dw.v_riesgo_actual` entrega el último cálculo ordenado de mayor a menor riesgo, lista para el listado priorizado de la app.
+
+---
+
+## 7. Modelo de datos
+
+**`dw` (esquema en estrella)**
+
+- `dim_tiempo`: día, semana ISO, mes, trimestre y año, con nombres en español. Se precarga de 2025 a 2027 y el ETL agrega las fechas que falten.
+- `dim_producto`: SKU, descripción, marca, unidad, costo y categoría. La vista `v_producto` agrega el criterio de retiro y los umbrales.
+- `dim_motivo`: vencimiento, retiro por calendario, deterioro, daño por manipulación, rotura de envase, falla de frío y otro.
+- `hechos_inventario`: stock por producto y día.
+- `hechos_ventas`: unidades vendidas por producto y día.
+- `hechos_merma`: un registro por folio, con producto, fecha, motivo, cantidad y costo valorizado.
+- `indicadores_riesgo`: tabla precalculada del índice.
+
+**`app` (3FN):** `rol`, `usuario` (con `password_hash` para bcrypt), `categoria` (días de anticipación y n de la VPD), `umbral_riesgo`, `alerta`, y la bitácora en `etl_ejecucion`, `etl_archivo` y `etl_rechazo`.
+
+**`staging`:** una tabla por tipo de archivo, todo como texto, con ejecución, archivo y número de fila. Guarda solo la última ejecución.
+
+---
+
+## 8. Próximos pasos
+
+- **Ejecución programada en Render:** un *Cron Job* con `python -m merma_etl cargar --origen programada`. Render usa horario UTC: las 06:00 de Chile son las 09:00 UTC en horario de verano y las 10:00 UTC en horario de invierno.
+- **Origen de los archivos en la nube:** definir dónde deja la sucursal los archivos (por ejemplo, un *bucket* de Supabase Storage), y que el ETL los descargue antes de procesarlos.
+- **Tasa histórica de merma (RF-23):** se puede construir como vista sobre `hechos_merma` y `hechos_ventas`.
+- **API FastAPI:** JWT y bcrypt sobre `app.usuario`; endpoints de listado (`dw.v_riesgo_actual`), detalle, alertas y umbrales.

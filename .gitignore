@@ -1,0 +1,41 @@
+# --- Secretos ---
+.env
+*.env.local
+
+# --- Python (datos/, api/) ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Datos generados o de la sucursal (no se versionan) ---
+datos/entrada/*
+!datos/entrada/.gitkeep
+
+# --- Flutter / Dart (app/) ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+app/android/.gradle/
+app/android/local.properties
+app/android/app/*.jks
+app/android/key.properties
+app/ios/Pods/
+*.iml
+.idea/
+
+# --- Power BI (powerbi/) ---
+# Los .pbix se versionan; estos son temporales o respaldos locales
+*.pbix.bak
+~$*
+
+# --- Sistema y editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
