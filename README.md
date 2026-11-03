@@ -22,12 +22,12 @@ Archivos de la sucursal → ETL (Python, Render) → PostgreSQL (Supabase) → A
 | Carpeta | Contenido | Estado |
 |---|---|---|
 | [`datos/`](datos/) | Esquema SQL (`staging`, `dw`, `app`), ETL, índice de riesgo, generador de datos de prueba y pruebas automáticas | ✅ Sprints 2 a 4 |
-| `api/` | Backend FastAPI con JWT y bcrypt | ⏳ Sprint 5 |
+| [`api/`](api/) | Backend FastAPI: inicio de sesión con JWT y bcrypt, listado priorizado, detalle, historial y alertas | ✅ Sprint 5 |
 | `app/` | Aplicación Flutter para Android | ⏳ Sprint 5 |
 | `powerbi/` | Reportes R1 a R4 (.pbix) | ⏳ Sprints 6 y 7 |
 | `docs/` | Informe, cronograma y diagramas | ⏳ |
 
-Cada carpeta tiene su propio README con las instrucciones de instalación. Para empezar, vea [`datos/README.md`](datos/README.md).
+Cada carpeta tiene su propio README con las instrucciones de instalación. Para empezar, vea [`datos/README.md`](datos/README.md) y luego [`api/README.md`](api/README.md). La API se despliega en Render con [`render.yaml`](render.yaml).
 
 ## Índice de riesgo
 

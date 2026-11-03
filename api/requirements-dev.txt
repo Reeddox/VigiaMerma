@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+# Para preparar la base de pruebas con el ETL de ../datos
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1

@@ -1,0 +1,145 @@
+"""Modelos de entrada y salida de la API (documentados en /docs)."""
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+Nivel = Literal["bajo", "medio", "alto"]
+Rol = Literal["operativo", "jefatura", "administrador"]
+EstadoAlerta = Literal["pendiente", "revisada", "atendida"]
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expira_en: int = Field(description="Segundos de validez del token")
+    usuario: "Usuario"
+
+
+class Usuario(BaseModel):
+    usuario_id: int
+    username: str
+    nombre: str
+    email: str | None = None
+    rol: Rol
+    activo: bool = True
+
+
+class UsuarioNuevo(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    username: str = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9._-]+$")
+    nombre: str = Field(min_length=2, max_length=100)
+    email: EmailStr | None = None
+    rol: Rol = "operativo"
+    clave: str = Field(min_length=8, max_length=72, description="Mínimo 8 caracteres")
+
+
+class UsuarioCambios(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=100)
+    rol: Rol | None = None
+    activo: bool | None = None
+    clave: str | None = Field(default=None, min_length=8, max_length=72)
+
+
+class ProductoRiesgo(BaseModel):
+    """Una fila del listado priorizado (RF-29)."""
+    sku: str
+    descripcion: str
+    categoria: str
+    unidad_medida: str
+    stock: float
+    fecha_vencimiento: date | None
+    dhr: int | None = Field(description="Días hasta retiro")
+    ur: float = Field(description="Unidades en riesgo")
+    ir: float = Field(description="Índice de riesgo, entre 0 y 1")
+    nivel: Nivel
+
+
+class ResumenNiveles(BaseModel):
+    alto: int = 0
+    medio: int = 0
+    bajo: int = 0
+
+
+class ListadoRiesgo(BaseModel):
+    fecha_calculo: date | None
+    actualizado_en: datetime | None = Field(description="Hora del último cálculo, en hora de Chile")
+    total: int
+    resumen: ResumenNiveles
+    productos: list[ProductoRiesgo]
+
+
+class ProductoBusqueda(BaseModel):
+    sku: str
+    descripcion: str
+    categoria: str
+    marca: str | None
+    unidad_medida: str
+    stock: float | None = Field(description="Stock del último cierre cargado")
+    nivel: Nivel | None
+
+
+class DetalleProducto(BaseModel):
+    """Detalle del producto con las variables que explican su índice (RF-03, RF-04, RF-27, RF-34)."""
+    sku: str
+    descripcion: str
+    categoria: str
+    marca: str | None
+    unidad_medida: str
+    costo_unitario: float | None
+    fecha_calculo: date | None
+    stock: float | None
+    fecha_vencimiento: date | None
+    dias_hasta_vencimiento: int | None = Field(description="Días restantes de vida útil")
+    dias_anticipacion: int = Field(description="Criterio de retiro de la categoría")
+    fecha_retiro: date | None
+    dhr: int | None = Field(description="Días hasta retiro")
+    vpd: float | None = Field(description="Venta promedio diaria")
+    dias_vpd: int = Field(description="n: días usados para la VPD")
+    dc: float | None = Field(description="Días de cobertura (vacío si no hay ventas)")
+    ur: float | None = Field(description="Unidades en riesgo")
+    ir: float | None = Field(description="Índice de riesgo")
+    nivel: Nivel | None
+    umbral_medio: float | None
+    umbral_alto: float | None
+    merma_30_dias: float = Field(description="Unidades mermadas en los últimos 30 días")
+    merma_30_dias_costo: float = Field(description="Costo de la merma de los últimos 30 días ($)")
+
+
+class DiaHistorial(BaseModel):
+    fecha: date
+    stock: float | None
+    ventas: float
+    merma: float
+
+
+class HistorialProducto(BaseModel):
+    sku: str
+    desde: date
+    hasta: date
+    dias: list[DiaHistorial]
+
+
+class Alerta(BaseModel):
+    alerta_id: int
+    fecha: date
+    sku: str
+    descripcion: str
+    categoria: str
+    indice_riesgo: float
+    unidades_riesgo: float
+    estado: EstadoAlerta
+    atendida_por: str | None = None
+    actualizada_en: datetime
+
+
+class AlertaCambio(BaseModel):
+    estado: Literal["revisada", "atendida"]
+
+
+class Salud(BaseModel):
+    estado: str
+    base_datos: str
+    ultima_carga: datetime | None = None

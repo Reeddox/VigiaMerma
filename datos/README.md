@@ -18,7 +18,7 @@ La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcl
 ```
 datos/
 ├── sql/
-│   ├── 01_esquemas.sql … 07_vistas.sql   # se aplican en orden; son idempotentes
+│   ├── 01_esquemas.sql … 08_api.sql      # se aplican en orden; son idempotentes
 │   └── opcional/rol_lectura_powerbi.sql  # usuario de solo lectura para Power BI
 ├── merma_etl/
 │   ├── __main__.py      # línea de comandos
@@ -98,7 +98,7 @@ Agregue `-v` antes del comando para ver el detalle por archivo.
    Si la contraseña tiene caracteres como `@`, `#` o `/`, escríbalos codificados (`%40`, `%23`, `%2F`).
 4. Cree los esquemas, de una de estas dos formas:
    - Desde su computador: `python -m merma_etl esquema`
-   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/07_…`, **en orden**.
+   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/08_…`, **en orden**.
 5. Cargue los datos de prueba: `python -m merma_etl generar` y `python -m merma_etl cargar`.
 6. (Opcional) Usuario de solo lectura para Power BI: edite la contraseña en `sql/opcional/rol_lectura_powerbi.sql` y ejecútelo una vez en el SQL Editor.
 

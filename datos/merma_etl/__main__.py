@@ -88,7 +88,8 @@ def main(argv: list[str] | None = None) -> int:
             e = conn.execute("SELECT ejecucion_id, inicio, estado, registros_leidos, registros_rechazados, "
                              "registros_insertados, fecha_calculo FROM app.v_bitacora_etl LIMIT 1").fetchone()
             if e:
-                print(f"Última ejecución {e[0]} ({e[1]:%Y-%m-%d %H:%M}): {e[2]}, leídos {e[3]}, "
+                inicio = e[1].astimezone(config.ZONA_HORARIA)  # la base guarda en UTC
+                print(f"Última ejecución {e[0]} ({inicio:%Y-%m-%d %H:%M}): {e[2]}, leídos {e[3]}, "
                       f"rechazados {e[4]}, nuevos {e[5]}, índice al {e[6]}")
             print(f"\n{'SKU':<10} {'Producto':<34} {'Stock':>7} {'VPD':>7} {'DHR':>4} {'DC':>6} {'UR':>7} {'IR':>6}  Nivel")
             for r in conn.execute("SELECT sku, descripcion, stock, vpd, dhr, dc, ur, ir, nivel "

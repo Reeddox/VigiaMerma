@@ -1,0 +1,23 @@
+# Blueprint de Render: despliega la API desde la carpeta api/ de este repositorio.
+# En Render: New → Blueprint → elegir el repositorio VigiaMerma.
+services:
+  - type: web
+    name: vigiamerma-api
+    runtime: python
+    rootDir: api
+    plan: free
+    region: virginia          # la región de Render más cercana a Supabase São Paulo
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL       # se pide al crear el Blueprint (misma cadena del .env)
+        sync: false
+      - key: JWT_SECRETO        # Render genera un valor aleatorio
+        generateValue: true
+      - key: JWT_EXPIRA_MINUTOS
+        value: "480"
+      - key: ZONA_HORARIA
+        value: America/Santiago

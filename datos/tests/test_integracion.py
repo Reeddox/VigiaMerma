@@ -44,7 +44,7 @@ def test_esquema_es_idempotente(bd):
                                              "information_schema.tables WHERE table_schema IN ('dw','app','staging')")}
     for t in ["dw.hechos_inventario", "dw.hechos_ventas", "dw.hechos_merma", "dw.dim_producto",
               "dw.dim_tiempo", "dw.dim_motivo", "app.usuario", "app.rol", "app.categoria",
-              "app.umbral_riesgo", "app.alerta", "app.etl_ejecucion", "staging.stock"]:
+              "app.umbral_riesgo", "app.alerta", "app.etl_ejecucion", "app.registro_acceso", "staging.stock"]:
         assert t in tablas
 
 
