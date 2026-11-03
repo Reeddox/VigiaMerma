@@ -18,9 +18,11 @@ ZONA_HORARIA = ZoneInfo(os.getenv("ZONA_HORARIA", "America/Santiago"))
 
 
 def url_base_datos() -> str:
-    url = os.getenv("DATABASE_URL")
+    url = (os.getenv("DATABASE_URL") or "").strip().strip("'\"")
     if not url:
         raise SystemExit("Falta la variable de entorno DATABASE_URL (ver .env.example)")
+    if not url.startswith(("postgresql://", "postgres://")):
+        raise SystemExit("DATABASE_URL debe comenzar con postgresql:// (revise que no tenga texto extra al inicio)")
     return url
 
 

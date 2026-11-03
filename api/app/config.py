@@ -18,8 +18,9 @@ def _lista(valor: str | None) -> list[str]:
 
 @dataclass(frozen=True)
 class Configuracion:
-    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
-    jwt_secreto: str = field(default_factory=lambda: os.getenv("JWT_SECRETO", ""))
+    # Se quitan espacios, saltos de línea y comillas que se cuelan al pegar el valor en un panel web
+    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip().strip("'\""))
+    jwt_secreto: str = field(default_factory=lambda: os.getenv("JWT_SECRETO", "").strip())
     jwt_algoritmo: str = "HS256"
     # Un token dura una jornada de trabajo; luego hay que volver a iniciar sesión (RNF-01)
     jwt_expira_minutos: int = field(default_factory=lambda: int(os.getenv("JWT_EXPIRA_MINUTOS", "480")))
@@ -30,6 +31,9 @@ class Configuracion:
     def validar(self) -> None:
         if not self.database_url:
             raise RuntimeError("Falta DATABASE_URL (ver .env.example)")
+        if not self.database_url.startswith(("postgresql://", "postgres://")):
+            # No se muestra el valor para no exponer la contraseña en los logs
+            raise RuntimeError("DATABASE_URL debe comenzar con postgresql:// (revise que no tenga texto extra al inicio)")
         if len(self.jwt_secreto) < 32:
             raise RuntimeError("JWT_SECRETO debe tener al menos 32 caracteres (ver .env.example)")
 
