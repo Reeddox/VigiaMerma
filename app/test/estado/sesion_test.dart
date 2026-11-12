@@ -171,6 +171,43 @@ void main() {
     );
   });
 
+  group('Borrado de datos locales (alCerrar)', () {
+    test('RNF-01: se ejecuta al cerrar sesión', () async {
+      var borrados = 0;
+      final sesion = sesionDePrueba(
+        apiFalsa(),
+        almacen: AlmacenSesionEnMemoria(sesionGuardada()),
+        alCerrar: () async => borrados++,
+      );
+      await sesion.restaurar();
+      expect(borrados, 0);
+
+      await sesion.cerrarSesion();
+
+      expect(borrados, 1);
+    });
+
+    test(
+      'RNF-01: se ejecuta al abrir la app sin sesión o con ella vencida',
+      () async {
+        var borrados = 0;
+        Future<void> borrar() async => borrados++;
+
+        await sesionDePrueba(apiFalsa(), alCerrar: borrar).restaurar();
+        expect(borrados, 1);
+
+        await sesionDePrueba(
+          apiFalsa(),
+          almacen: AlmacenSesionEnMemoria(
+            sesionGuardada(vigencia: const Duration(minutes: -1)),
+          ),
+          alCerrar: borrar,
+        ).restaurar();
+        expect(borrados, 2);
+      },
+    );
+  });
+
   test('AlmacenSesionSeguro guarda, lee y borra la sesión', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final almacen = AlmacenSesionSeguro();

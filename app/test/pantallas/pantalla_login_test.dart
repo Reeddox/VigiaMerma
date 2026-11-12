@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:vigiamerma/estado/sesion.dart';
 import 'package:vigiamerma/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vigiamerma/pantallas/pantalla_listado.dart';
 import 'package:vigiamerma/pantallas/pantalla_login.dart';
+import 'package:vigiamerma/servicios/copia_local.dart';
 
 import '../apoyo.dart';
 import '../respuestas_api.dart';
@@ -15,7 +18,9 @@ final _botonIngresar = find.byKey(const ValueKey('boton_ingresar'));
 /// Abre la app completa con [sesion] ya restaurada.
 Future<void> _abrirApp(WidgetTester tester, Sesion sesion) async {
   await sesion.restaurar();
-  await tester.pumpWidget(VigiaMermaApp(sesion: sesion));
+  await tester.pumpWidget(
+    VigiaMermaApp(sesion: sesion, copia: CopiaLocalListado()),
+  );
   await tester.pump();
 }
 
@@ -40,6 +45,8 @@ bool _contrasenaOculta(WidgetTester tester) => tester
     .obscureText;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets(
     'RNF-01: sin sesión se muestra el inicio de sesión y ningún dato',
     (tester) async {
@@ -58,10 +65,7 @@ void main() {
     tester,
   ) async {
     final solicitudes = <http.Request>[];
-    final sesion = sesionDePrueba(
-      (_) async => respuestaJson(jsonLogin),
-      solicitudes: solicitudes,
-    );
+    final sesion = sesionDePrueba(apiFalsa(), solicitudes: solicitudes);
     await _abrirApp(tester, sesion);
 
     await tester.tap(_botonIngresar);
@@ -75,7 +79,7 @@ void main() {
   testWidgets('el botón del ojo muestra y oculta la contraseña', (
     tester,
   ) async {
-    final sesion = sesionDePrueba((_) async => respuestaJson(jsonLogin));
+    final sesion = sesionDePrueba(apiFalsa());
     await _abrirApp(tester, sesion);
 
     expect(_contrasenaOculta(tester), isTrue);
@@ -122,7 +126,7 @@ void main() {
     final solicitudes = <http.Request>[];
     final almacen = AlmacenSesionEnMemoria();
     final sesion = sesionDePrueba(
-      (_) async => respuestaJson(jsonLogin),
+      apiFalsa(),
       almacen: almacen,
       solicitudes: solicitudes,
     );
@@ -131,19 +135,24 @@ void main() {
     await _escribirYIngresar(tester, usuario: '  oscar ', contrasena: 'clave');
     await tester.pumpAndSettle();
 
-    expect(solicitudes.single.bodyFields, {
+    expect(solicitudes.first.url.path, '/auth/login');
+    expect(solicitudes.first.bodyFields, {
       'username': 'oscar',
       'password': 'clave',
     });
+    expect(find.byType(PantallaListado), findsOneWidget);
+    expect(almacen.guardada, isNotNull);
+
+    await tester.tap(find.byTooltip('Menú de usuario'));
+    await tester.pumpAndSettle();
     expect(find.text('Oscar Acevedo'), findsOneWidget);
     expect(find.text('Administrador'), findsOneWidget);
-    expect(almacen.guardada, isNotNull);
 
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PantallaLogin), findsOneWidget);
-    expect(find.text('Oscar Acevedo'), findsNothing);
+    expect(find.byType(PantallaListado), findsNothing);
     expect(almacen.guardada, isNull);
   });
 
@@ -151,10 +160,7 @@ void main() {
     tester,
   ) async {
     final sesion = sesionDePrueba(
-      (_) => Future.delayed(
-        const Duration(seconds: 20),
-        () => respuestaJson(jsonLogin),
-      ),
+      apiFalsa(demoraLogin: const Duration(seconds: 20)),
     );
     await _abrirApp(tester, sesion);
 
@@ -170,21 +176,21 @@ void main() {
     await tester.pump(const Duration(seconds: 14));
     await tester.pumpAndSettle();
     expect(find.text(PantallaLogin.avisoServidorLento), findsNothing);
-    expect(find.text('Oscar Acevedo'), findsOneWidget);
+    expect(find.byType(PantallaListado), findsOneWidget);
   });
 
   testWidgets('con sesión guardada abre directo, sin pedir login', (
     tester,
   ) async {
     final sesion = sesionDePrueba(
-      (_) async => respuestaJson(jsonLogin['usuario']),
+      apiFalsa(),
       almacen: AlmacenSesionEnMemoria(sesionGuardada()),
     );
     await _abrirApp(tester, sesion);
     await tester.pumpAndSettle();
 
     expect(find.byType(PantallaLogin), findsNothing);
-    expect(find.text('Oscar Acevedo'), findsOneWidget);
+    expect(find.byType(PantallaListado), findsOneWidget);
   });
 
   testWidgets('RNF-01: si la sesión expira vuelve al login con el motivo', (

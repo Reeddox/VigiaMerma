@@ -47,6 +47,7 @@ Sesion sesionDePrueba(
   Future<http.Response> Function(http.Request) responder, {
   AlmacenSesion? almacen,
   List<http.Request>? solicitudes,
+  Future<void> Function()? alCerrar,
 }) => Sesion(
   api: ClienteApi(
     cliente: MockClient((s) {
@@ -56,5 +57,23 @@ Sesion sesionDePrueba(
     urlBase: 'https://api.prueba',
   ),
   almacen: almacen ?? AlmacenSesionEnMemoria(),
+  alCerrar: alCerrar,
   reloj: () => ahoraPrueba,
 );
+
+/// API simulada que responde según la ruta, con los datos de ejemplo.
+Future<http.Response> Function(http.Request) apiFalsa({
+  Map<String, dynamic> riesgo = jsonRiesgo,
+  Duration demoraLogin = Duration.zero,
+}) => (solicitud) async {
+  switch (solicitud.url.path) {
+    case '/auth/login':
+      if (demoraLogin > Duration.zero) await Future.delayed(demoraLogin);
+      return respuestaJson(jsonLogin);
+    case '/auth/yo':
+      return respuestaJson(jsonLogin['usuario']);
+    case '/riesgo':
+      return respuestaJson(riesgo);
+  }
+  return respuestaJson({'detail': 'No existe'}, 404);
+};

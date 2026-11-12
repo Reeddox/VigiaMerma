@@ -26,6 +26,7 @@ class Sesion extends ChangeNotifier {
   Sesion({
     required this.api,
     required this._almacen,
+    this.alCerrar,
     DateTime Function()? reloj,
   }) : _reloj = reloj ?? DateTime.now {
     // Si una ruta protegida responde 401, la sesión se cierra sola.
@@ -37,6 +38,10 @@ class Sesion extends ChangeNotifier {
   final ClienteApi api;
   final AlmacenSesion _almacen;
   final DateTime Function() _reloj;
+
+  /// Se ejecuta al cerrar sesión, para borrar los datos guardados en el
+  /// teléfono (la copia local del listado).
+  final Future<void> Function()? alCerrar;
 
   EstadoSesion _estado = EstadoSesion.restaurando;
   Usuario? _usuario;
@@ -65,11 +70,14 @@ class Sesion extends ChangeNotifier {
   Future<void> restaurar() async {
     final guardada = await _almacen.leer();
     if (guardada == null) {
+      // Sin sesión no debe quedar ningún dato guardado (RNF-01).
+      await alCerrar?.call();
       _cambiar(EstadoSesion.sinSesion);
       return;
     }
     if (!guardada.expiraEn.isAfter(_reloj())) {
       await _almacen.borrar();
+      await alCerrar?.call();
       _mensaje = mensajeExpirada;
       _cambiar(EstadoSesion.sinSesion);
       return;
@@ -116,6 +124,7 @@ class Sesion extends ChangeNotifier {
     _mensaje = motivo;
     _cambiar(EstadoSesion.sinSesion);
     await _almacen.borrar();
+    await alCerrar?.call();
   }
 
   /// Borra el motivo del último cierre (al volver a intentar ingresar).

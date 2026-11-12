@@ -1,0 +1,51 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vigiamerma/utilidades/formato.dart';
+
+void main() {
+  test('fechas y horas en formato chileno', () {
+    final f = DateTime(2026, 3, 5, 9, 7);
+    expect(formatearFecha(f), '05-03-2026');
+    expect(formatearHora(f), '09:07');
+    expect(formatearFechaHora(f), '05-03-2026 09:07');
+  });
+
+  test('números con punto de miles y coma decimal', () {
+    expect(formatearNumero(0), '0');
+    expect(formatearNumero(999), '999');
+    expect(formatearNumero(1000), '1.000');
+    expect(formatearNumero(1234567), '1.234.567');
+    expect(formatearNumero(1234.56, decimales: 1), '1.234,6');
+    expect(formatearNumero(-1500), '-1.500');
+    expect(formatearNumero(-0.04, decimales: 1), '0,0');
+  });
+
+  test('cantidades: KG con 1 decimal y kg, UN entero y u.', () {
+    expect(formatearCantidad(22.0, 'UN'), '22 u.');
+    expect(formatearCantidad(1250, 'UN'), '1.250 u.');
+    expect(formatearCantidad(3.25, 'KG'), '3,3 kg');
+    expect(formatearCantidad(0, 'kg'), '0,0 kg');
+  });
+
+  test('IR en porcentaje', () {
+    expect(formatearPorcentaje(1.0), '100 %');
+    expect(formatearPorcentaje(0.375), '38 %');
+    expect(formatearPorcentaje(0.1111), '11 %');
+    expect(formatearPorcentaje(0), '0 %');
+  });
+
+  test('RF-29: texto de retiro según DHR', () {
+    expect(textoRetiro(0), 'Retirar hoy');
+    expect(textoRetiro(1), 'Retirar mañana');
+    expect(textoRetiro(2), 'Retiro en 2 días');
+    expect(textoRetiro(-1), 'Retiro atrasado 1 día');
+    expect(textoRetiro(-3), 'Retiro atrasado 3 días');
+    expect(textoRetiro(null), 'Sin stock');
+  });
+
+  test('RF-02: normaliza sin tildes ni mayúsculas', () {
+    expect(normalizarTexto('Plátano'), 'platano');
+    expect(normalizarTexto('LÁCTEOS'), 'lacteos');
+    expect(normalizarTexto('Piña'), 'pina');
+    expect(normalizarTexto('Pingüino'), 'pinguino');
+  });
+}

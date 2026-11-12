@@ -4,23 +4,30 @@ import 'package:flutter/material.dart';
 
 import 'config.dart';
 import 'estado/sesion.dart';
+import 'pantallas/pantalla_listado.dart';
 import 'pantallas/pantalla_login.dart';
-import 'pantallas/pantalla_temporal.dart';
 import 'servicios/almacen_sesion.dart';
 import 'servicios/cliente_api.dart';
+import 'servicios/copia_local.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final sesion = Sesion(api: ClienteApi(), almacen: AlmacenSesionSeguro());
+  final copia = CopiaLocalListado();
+  final sesion = Sesion(
+    api: ClienteApi(),
+    almacen: AlmacenSesionSeguro(),
+    alCerrar: copia.borrar,
+  );
   unawaited(sesion.restaurar());
-  runApp(VigiaMermaApp(sesion: sesion));
+  runApp(VigiaMermaApp(sesion: sesion, copia: copia));
 }
 
 /// Raíz de la app. Muestra el inicio de sesión o la app según la [Sesion].
 class VigiaMermaApp extends StatefulWidget {
-  const VigiaMermaApp({super.key, required this.sesion});
+  const VigiaMermaApp({super.key, required this.sesion, required this.copia});
 
   final Sesion sesion;
+  final CopiaLocalListado copia;
 
   @override
   State<VigiaMermaApp> createState() => _VigiaMermaAppState();
@@ -65,7 +72,10 @@ class _VigiaMermaAppState extends State<VigiaMermaApp> {
             body: Center(child: CircularProgressIndicator()),
           ),
           EstadoSesion.sinSesion => PantallaLogin(sesion: widget.sesion),
-          EstadoSesion.activa => PantallaTemporal(sesion: widget.sesion),
+          EstadoSesion.activa => PantallaListado(
+            sesion: widget.sesion,
+            copia: widget.copia,
+          ),
         },
       ),
     );
