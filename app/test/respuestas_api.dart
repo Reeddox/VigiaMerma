@@ -1,0 +1,186 @@
+// Respuestas de ejemplo de la API, copiadas del contrato de
+// ESPECIFICACION.md. Las usan las pruebas de modelos y del cliente.
+
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Crea una respuesta como la de la API real: JSON en UTF-8 y sin `charset`
+/// en el Content-Type.
+http.Response respuestaJson(Object? cuerpo, [int codigo = 200]) =>
+    http.Response.bytes(
+      utf8.encode(jsonEncode(cuerpo)),
+      codigo,
+      headers: {'content-type': 'application/json'},
+    );
+
+const Map<String, dynamic> jsonLogin = {
+  'access_token': 'eyJ.prueba',
+  'token_type': 'bearer',
+  'expira_en': 28800,
+  'usuario': {
+    'usuario_id': 1,
+    'username': 'oscar',
+    'nombre': 'Oscar Acevedo',
+    'email': null,
+    'rol': 'administrador',
+    'activo': true,
+  },
+};
+
+const Map<String, dynamic> jsonRiesgo = {
+  'fecha_calculo': '2026-11-12',
+  'actualizado_en': '2026-11-12T02:05:10.123456-03:00',
+  'total': 3,
+  'resumen': {'alto': 1, 'medio': 1, 'bajo': 1},
+  'productos': [
+    {
+      'sku': '20080004',
+      'descripcion': 'Lechuga costina',
+      'categoria': 'Frutas y verduras',
+      'unidad_medida': 'UN',
+      'stock': 22.0,
+      'lotes': 1,
+      'fecha_vencimiento': '2026-11-13',
+      'dhr': 0,
+      'ur': 22.0,
+      'ir': 1.0,
+      'nivel': 'alto',
+    },
+    {
+      'sku': '20999999',
+      'descripcion': 'Yogur control (caso de prueba)',
+      'categoria': 'Lácteos',
+      'unidad_medida': 'UN',
+      'stock': 120,
+      'lotes': 1,
+      'fecha_vencimiento': '2026-11-15',
+      'dhr': 2,
+      'ur': 45,
+      'ir': 0.375,
+      'nivel': 'medio',
+    },
+    {
+      'sku': '20500001',
+      'descripcion': 'Plátano',
+      'categoria': 'Frutas y verduras',
+      'unidad_medida': 'KG',
+      'stock': 0.0,
+      'lotes': 0,
+      'fecha_vencimiento': null,
+      'dhr': null,
+      'ur': 0.0,
+      'ir': 0.0,
+      'nivel': 'bajo',
+    },
+  ],
+};
+
+const Map<String, dynamic> jsonDetalleFefo = {
+  'sku': '20999998',
+  'descripcion': 'Yogur control FEFO (caso de prueba)',
+  'categoria': 'Lácteos',
+  'marca': 'Control',
+  'unidad_medida': 'UN',
+  'costo_unitario': 300,
+  'fecha_calculo': '2026-11-12',
+  'stock': 90,
+  'fecha_vencimiento': '2026-11-16',
+  'dias_hasta_vencimiento': 4,
+  'dias_anticipacion': 3,
+  'fecha_retiro': '2026-11-13',
+  'dhr': 1,
+  'vpd': 20,
+  'dias_vpd': 7,
+  'dc': 4.5,
+  'ur': 10,
+  'ir': 0.1111,
+  'nivel': 'bajo',
+  'umbral_medio': 0.25,
+  'umbral_alto': 0.5,
+  'merma_30_dias': 0,
+  'merma_30_dias_costo': 0,
+  'lotes': [
+    {
+      'lote': 'LC-A',
+      'fecha_vencimiento': '2026-11-16',
+      'fecha_retiro': '2026-11-13',
+      'dhr': 1,
+      'stock': 30,
+      'unidades_vendibles': 20,
+      'ur': 10,
+    },
+    {
+      'lote': 'LC-B',
+      'fecha_vencimiento': '2026-11-19',
+      'fecha_retiro': '2026-11-16',
+      'dhr': 4,
+      'stock': 60,
+      'unidades_vendibles': 60,
+      'ur': 0,
+    },
+  ],
+};
+
+/// Producto sin cálculo: todos los indicadores en `null` y sin lotes.
+const Map<String, dynamic> jsonDetalleSinCalculo = {
+  'sku': '20000001',
+  'descripcion': 'Producto nuevo',
+  'categoria': 'Lácteos',
+  'marca': null,
+  'unidad_medida': 'KG',
+  'costo_unitario': null,
+  'fecha_calculo': null,
+  'stock': null,
+  'fecha_vencimiento': null,
+  'dias_hasta_vencimiento': null,
+  'dias_anticipacion': 3,
+  'fecha_retiro': null,
+  'dhr': null,
+  'vpd': null,
+  'dias_vpd': 7,
+  'dc': null,
+  'ur': null,
+  'ir': null,
+  'nivel': null,
+  'umbral_medio': null,
+  'umbral_alto': null,
+  'merma_30_dias': 0,
+  'merma_30_dias_costo': 0,
+  'lotes': [],
+};
+
+const Map<String, dynamic> jsonHistorial = {
+  'sku': '20999998',
+  'desde': '2026-10-13',
+  'hasta': '2026-11-11',
+  'dias': [
+    {'fecha': '2026-10-13', 'stock': 90.0, 'ventas': 20.0, 'merma': 0.0},
+    {'fecha': '2026-10-14', 'stock': null, 'ventas': 0, 'merma': 2.5},
+  ],
+};
+
+const Map<String, dynamic> jsonAlerta = {
+  'alerta_id': 7,
+  'fecha': '2026-11-12',
+  'sku': '20080004',
+  'descripcion': 'Lechuga costina',
+  'categoria': 'Frutas y verduras',
+  'indice_riesgo': 1.0,
+  'unidades_riesgo': 22.0,
+  'estado': 'pendiente',
+  'atendida_por': null,
+  'actualizada_en': '2026-11-12T02:05:10.5-03:00',
+};
+
+const List<Map<String, dynamic>> jsonBusqueda = [
+  {
+    'sku': '20999999',
+    'descripcion': 'Yogur control (caso de prueba)',
+    'categoria': 'Lácteos',
+    'marca': 'Control',
+    'unidad_medida': 'UN',
+    'stock': 120.0,
+    'nivel': 'medio',
+  },
+];
