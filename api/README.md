@@ -54,6 +54,13 @@ uvicorn app.main:app --reload        # http://localhost:8000/docs
 
 Con el administrador creado, los demás usuarios se crean desde `/docs` con `POST /usuarios`, o con el mismo comando cambiando `--rol`.
 
+Las contraseñas se guardan como hash bcrypt, así que **no se pueden ver ni recuperar**, solo reemplazar:
+
+```powershell
+python -m app.cli listar-usuarios                  # usuarios, rol y último acceso
+python -m app.cli cambiar-clave --username oscar   # pide la contraseña nueva por teclado
+```
+
 ## Despliegue en Render
 
 El archivo `render.yaml`, en la raíz del repositorio, define el servicio.
@@ -76,4 +83,4 @@ pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/merma_test python -m pytest
 ```
 
-Son 45 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas y tiempo de respuesta.
+Son 47 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas y tiempo de respuesta.

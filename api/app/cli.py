@@ -1,8 +1,11 @@
 """Tareas de administración desde la terminal.
 
-    python -m app.cli crear-usuario --username admin --nombre "Oscar Acevedo" --rol administrador
+    python -m app.cli crear-usuario --username oscar --nombre "Oscar Acevedo" --rol administrador
+    python -m app.cli listar-usuarios
+    python -m app.cli cambiar-clave --username oscar
 
-La contraseña se pide por teclado (no queda en el historial de la terminal).
+Las contraseñas se piden por teclado (no quedan en el historial de la terminal).
+Se guardan como hash bcrypt: no se pueden ver ni recuperar, solo reemplazar.
 """
 from __future__ import annotations
 
@@ -18,6 +21,17 @@ from pydantic import ValidationError
 from .config import config
 from .esquemas import UsuarioNuevo
 from .rutas.usuarios import crear_usuario
+from .seguridad import MAX_BYTES_CLAVE, hashear_clave
+
+
+def _pedir_clave(dada: str | None) -> str | None:
+    if dada:
+        return dada
+    clave = getpass.getpass("Contraseña (mínimo 8 caracteres; no se ve al escribir): ")
+    if clave != getpass.getpass("Repita la contraseña: "):
+        print("Las contraseñas no coinciden", file=sys.stderr)
+        return None
+    return clave
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,21 +43,53 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--email")
     c.add_argument("--rol", choices=["operativo", "jefatura", "administrador"], default="operativo")
     c.add_argument("--clave", help="solo para scripts; si se omite se pide por teclado")
+    sub.add_parser("listar-usuarios", help="muestra los usuarios, su rol y su último acceso")
+    k = sub.add_parser("cambiar-clave", help="asigna una contraseña nueva (la anterior no se puede recuperar)")
+    k.add_argument("--username", required=True)
+    k.add_argument("--clave", help="solo para scripts; si se omite se pide por teclado")
     args = parser.parse_args(argv)
 
     if not config.database_url:
         print("Falta DATABASE_URL en el archivo .env", file=sys.stderr)
         return 1
-    clave = args.clave or getpass.getpass("Contraseña (mínimo 8 caracteres): ")
-    if not args.clave and clave != getpass.getpass("Repita la contraseña: "):
-        print("Las contraseñas no coinciden", file=sys.stderr)
-        return 1
-    try:
-        datos = UsuarioNuevo(username=args.username, nombre=args.nombre, email=args.email, rol=args.rol, clave=clave)
-    except ValidationError as exc:
-        print(f"Datos inválidos: {exc.errors()[0]['loc'][0]}: {exc.errors()[0]['msg']}", file=sys.stderr)
-        return 1
+
     with psycopg.connect(config.database_url, row_factory=dict_row) as conn:
+        if args.comando == "listar-usuarios":
+            filas = conn.execute("""
+                SELECT u.username, u.nombre, r.nombre AS rol, u.activo, u.ultimo_acceso
+                FROM app.usuario u JOIN app.rol r USING (rol_id) ORDER BY u.username""").fetchall()
+            if not filas:
+                print("No hay usuarios. Cree uno con: python -m app.cli crear-usuario ...")
+            for f in filas:
+                acceso = f["ultimo_acceso"].astimezone(config.zona_horaria).strftime("%d-%m-%Y %H:%M") \
+                    if f["ultimo_acceso"] else "nunca"
+                print(f"{f['username']:<15} {f['nombre']:<25} {f['rol']:<14} "
+                      f"{'activo' if f['activo'] else 'inactivo':<9} último acceso: {acceso}")
+            return 0
+
+        clave = _pedir_clave(args.clave)
+        if clave is None:
+            return 1
+
+        if args.comando == "cambiar-clave":
+            if len(clave) < 8 or len(clave.encode("utf-8")) > MAX_BYTES_CLAVE:
+                print("La contraseña debe tener entre 8 y 72 caracteres", file=sys.stderr)
+                return 1
+            fila = conn.execute("UPDATE app.usuario SET password_hash = %s WHERE lower(username) = lower(%s) "
+                                "RETURNING username", (hashear_clave(clave), args.username.strip())).fetchone()
+            if fila is None:
+                print(f"No existe el usuario {args.username}. Vea los usuarios con: python -m app.cli listar-usuarios",
+                      file=sys.stderr)
+                return 1
+            print(f"Contraseña actualizada para {fila['username']}")
+            return 0
+
+        try:
+            datos = UsuarioNuevo(username=args.username, nombre=args.nombre, email=args.email,
+                                 rol=args.rol, clave=clave)
+        except ValidationError as exc:
+            print(f"Datos inválidos: {exc.errors()[0]['loc'][0]}: {exc.errors()[0]['msg']}", file=sys.stderr)
+            return 1
         try:
             u = crear_usuario(conn, datos)
         except HTTPException as exc:
