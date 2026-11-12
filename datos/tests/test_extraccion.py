@@ -3,6 +3,8 @@ import pytest
 
 from merma_etl.extraccion import ErrorArchivo, detectar_tipo, leer_archivo, listar_archivos
 
+pytestmark = pytest.mark.requisito("RF-06", "RF-07", "RF-08")
+
 
 def test_detecta_tipo_por_nombre(tmp_path):
     casos = {"stock_20261026.csv": "stock", "Ventas 2026-10-26.xlsx": "ventas", "merma_x.csv": "merma",

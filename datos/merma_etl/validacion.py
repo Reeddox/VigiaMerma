@@ -28,9 +28,10 @@ ESPECIFICACION: dict[str, dict] = {
         "clave": ["sku"],
     },
     "stock": {
-        "campos": {"fecha": ("fecha", True), "sku": ("sku", True), "stock": ("numero", True),
-                   "fecha_vencimiento": ("fecha", False)},
-        "clave": ["fecha", "sku"],
+        "campos": {"fecha": ("fecha", True), "sku": ("sku", True), "lote": ("lote", False),
+                   "stock": ("numero", True), "fecha_vencimiento": ("fecha", False)},
+        # Grano: producto × día × lote. Si el archivo no trae lote, se usa la fecha de vencimiento.
+        "clave": ["fecha", "sku", "lote"],
     },
     "ventas": {
         "campos": {"fecha": ("fecha", True), "sku": ("sku", True), "unidades": ("numero", True)},
@@ -55,6 +56,7 @@ _CONVERSORES = {
     "unidad": nz.normalizar_unidad,
     "texto": lambda v: " ".join(str(v).split()),
     "folio": lambda v: "".join(str(v).split()).upper(),
+    "lote": nz.normalizar_lote,
 }
 
 
@@ -198,6 +200,9 @@ def _reglas_stock(t, e, ctx):
     _marcar(t, e, lambda f: f["fecha_vencimiento"] is not None and f["fecha"] is not None and not (
         f["fecha"] - timedelta(days=365) <= f["fecha_vencimiento"] <= f["fecha"] + timedelta(days=730)),
         "fecha_vencimiento fuera de rango")
+    # Lote ausente: se identifica por su fecha de vencimiento (o SIN-STOCK si no hay stock)
+    t["lote"] = [lote if lote else nz.lote_por_vencimiento(venc)
+                 for lote, venc in zip(t["lote"], t["fecha_vencimiento"])]
 
 
 def _reglas_ventas(t, e, ctx):

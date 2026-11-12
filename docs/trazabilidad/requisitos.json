@@ -1,0 +1,521 @@
+{
+  "fuente": "Informe EVA1, Tablas 3, 4 y 18. Actualizar si cambia la especificación.",
+  "componentes": {
+    "etl": {
+      "nombre": "ETL (Python)",
+      "estado": "implementado"
+    },
+    "dw": {
+      "nombre": "Almacén de datos (PostgreSQL / Supabase)",
+      "estado": "implementado"
+    },
+    "indice": {
+      "nombre": "Cálculo del índice de riesgo",
+      "estado": "implementado"
+    },
+    "api": {
+      "nombre": "API FastAPI (Render)",
+      "estado": "implementado"
+    },
+    "app": {
+      "nombre": "Aplicación móvil Flutter",
+      "estado": "pendiente"
+    },
+    "powerbi": {
+      "nombre": "Reportes Power BI",
+      "estado": "pendiente"
+    },
+    "programacion": {
+      "nombre": "Ejecución programada del ETL (06:00)",
+      "estado": "pendiente"
+    },
+    "nube": {
+      "nombre": "Medición en la nube (Supabase + Render)",
+      "estado": "pendiente"
+    }
+  },
+  "requisitos": [
+    {
+      "id": "RF-01",
+      "requerimiento": "Autenticación de usuarios para acceder a la aplicación móvil y a los reportes.",
+      "criterio": "El usuario ingresa sus credenciales y accede cuando son válidas; si son incorrectas, el acceso se rechaza.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app",
+        "powerbi"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-02",
+      "requerimiento": "Cargar y consultar información de productos perecibles.",
+      "criterio": "Un producto cargado queda almacenado y se puede consultar por su identificador o nombre.",
+      "sprint": 5,
+      "componentes": [
+        "etl",
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-03",
+      "requerimiento": "Visualizar el stock disponible de los productos.",
+      "criterio": "Al consultar un producto se muestra la cantidad disponible de la última carga.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-04",
+      "requerimiento": "Cargar y consultar las fechas de vencimiento.",
+      "criterio": "Al seleccionar un producto se muestra su fecha de vencimiento y los días restantes de vida útil.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-05",
+      "requerimiento": "Consultar información histórica de rotación, ventas y merma.",
+      "criterio": "El usuario consulta los registros históricos de un producto y/o período.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-06",
+      "requerimiento": "Extraer los datos de stock desde las fuentes definidas.",
+      "criterio": "Tras la extracción, los registros quedan en el área de carga con la misma cantidad de filas que la fuente.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-07",
+      "requerimiento": "Extraer los datos de ventas para calcular la rotación.",
+      "criterio": "Las ventas del período quedan cargadas y asociadas a su producto y fecha.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-08",
+      "requerimiento": "Extraer los registros históricos de merma y retiros.",
+      "criterio": "Las mermas quedan cargadas con producto, cantidad, fecha y motivo cuando exista.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-09",
+      "requerimiento": "Incorporar los calendarios de retiro por categoría.",
+      "criterio": "Cada categoría tiene sus días de anticipación de retiro y se pueden consultar.",
+      "sprint": 2,
+      "componentes": [
+        "etl",
+        "dw"
+      ],
+      "valida": "Equipo y profesor guía"
+    },
+    {
+      "id": "RF-10",
+      "requerimiento": "Validar la calidad de los datos durante la carga.",
+      "criterio": "Los registros inválidos se separan, se informan y no ingresan al almacén.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-11",
+      "requerimiento": "Transformar y estandarizar los datos.",
+      "criterio": "Un mismo producto aparece con un único identificador y formato en todas las fuentes.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-12",
+      "requerimiento": "Registrar una bitácora de cada ejecución del ETL.",
+      "criterio": "Cada ejecución registra fecha, estado, registros procesados, rechazados y errores.",
+      "sprint": 3,
+      "componentes": [
+        "etl"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-13",
+      "requerimiento": "Carga manual y programada, solo con datos nuevos.",
+      "criterio": "Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente.",
+      "sprint": 3,
+      "componentes": [
+        "etl",
+        "programacion"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-14",
+      "requerimiento": "Almacenar los datos en un modelo dimensional.",
+      "criterio": "El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan.",
+      "sprint": 2,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Equipo y profesor guía"
+    },
+    {
+      "id": "RF-15",
+      "requerimiento": "Dimensión de productos con su categoría y características.",
+      "criterio": "Es posible consultar cualquier producto con su categoría y su criterio de retiro.",
+      "sprint": 2,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Equipo y profesor guía"
+    },
+    {
+      "id": "RF-16",
+      "requerimiento": "Dimensión de tiempo por día, semana, mes y año.",
+      "criterio": "Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales.",
+      "sprint": 2,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Equipo y profesor guía"
+    },
+    {
+      "id": "RF-17",
+      "requerimiento": "Stock diario en una tabla de hechos de inventario.",
+      "criterio": "Para un producto y una fecha existe su stock registrado.",
+      "sprint": 3,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-18",
+      "requerimiento": "Ventas y rotación en una tabla de hechos.",
+      "criterio": "Se obtienen las unidades vendidas de un producto en cualquier período con datos.",
+      "sprint": 3,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-19",
+      "requerimiento": "Historial de merma consultable por producto, categoría y período.",
+      "criterio": "Una consulta por período devuelve las mermas registradas en ese rango.",
+      "sprint": 3,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-20",
+      "requerimiento": "Días hasta el vencimiento y hasta el retiro.",
+      "criterio": "Los días calculados coinciden con el vencimiento y el criterio de retiro.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-21",
+      "requerimiento": "Venta promedio diaria en un período de n días.",
+      "criterio": "La VPD coincide con un cálculo manual de muestra.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-22",
+      "requerimiento": "Días de cobertura.",
+      "criterio": "Los días de cobertura coinciden con stock / VPD.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-23",
+      "requerimiento": "Tasa histórica de merma por producto y categoría.",
+      "criterio": "La tasa corresponde a la merma sobre el volumen manejado en el período.",
+      "sprint": 4,
+      "componentes": [
+        "dw"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-24",
+      "requerimiento": "Unidades en riesgo e índice de riesgo.",
+      "criterio": "UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-25",
+      "requerimiento": "Período n de la VPD configurable por categoría.",
+      "criterio": "Al modificar n, la VPD y el índice se recalculan.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-26",
+      "requerimiento": "Clasificación bajo, medio o alto con umbrales configurables.",
+      "criterio": "Cada producto queda en un nivel y un cambio de umbral modifica la clasificación.",
+      "sprint": 4,
+      "componentes": [
+        "indice"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-27",
+      "requerimiento": "Mostrar las variables que explican el índice.",
+      "criterio": "Al consultar un producto se ven stock, VPD, DHR y DC.",
+      "sprint": 4,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-28",
+      "requerimiento": "Dashboard general en Power BI (R1).",
+      "criterio": "Muestra los indicadores con la última carga e indica fecha y hora de actualización.",
+      "sprint": 6,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-29",
+      "requerimiento": "Listado de productos en riesgo ordenado de mayor a menor índice.",
+      "criterio": "El listado se ordena por índice y muestra nivel y días hasta el retiro.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-30",
+      "requerimiento": "Filtros por categoría, producto, período y nivel.",
+      "criterio": "Al aplicar un filtro, todos los elementos del reporte se actualizan.",
+      "sprint": 7,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda"
+    },
+    {
+      "id": "RF-31",
+      "requerimiento": "Destacar los productos de riesgo alto.",
+      "criterio": "Un producto de riesgo alto aparece resaltado con un indicador visual.",
+      "sprint": 7,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda"
+    },
+    {
+      "id": "RF-32",
+      "requerimiento": "Reporte histórico de merma con tendencias (R3).",
+      "criterio": "El gráfico muestra la evolución de la merma por período y categoría.",
+      "sprint": 6,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-33",
+      "requerimiento": "Reporte de rotación y stock (R4).",
+      "criterio": "Los valores del reporte coinciden con los del almacén.",
+      "sprint": 7,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda"
+    },
+    {
+      "id": "RF-34",
+      "requerimiento": "Ver el detalle de un producto desde cualquier reporte.",
+      "criterio": "Desde un producto se accede a su vencimiento, stock, rotación, merma e índice.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app",
+        "powerbi"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-35",
+      "requerimiento": "Reportes web de Power BI con actualización diaria.",
+      "criterio": "Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF.",
+      "sprint": 7,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda"
+    },
+    {
+      "id": "RF-36",
+      "requerimiento": "Alertas en la aplicación para productos de riesgo alto.",
+      "criterio": "Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización.",
+      "sprint": 6,
+      "componentes": [
+        "dw",
+        "api",
+        "app"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RNF-01",
+      "requerimiento": "Mecanismo de autenticación.",
+      "criterio": "Un usuario sin sesión no accede a la aplicación, los reportes ni los datos.",
+      "sprint": 5,
+      "componentes": [
+        "api",
+        "app",
+        "powerbi"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RNF-02",
+      "requerimiento": "Protección de credenciales.",
+      "criterio": "Las contraseñas no se almacenan en texto plano.",
+      "sprint": 5,
+      "componentes": [
+        "api"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RNF-03",
+      "requerimiento": "Integridad de los datos cargados.",
+      "criterio": "Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos.",
+      "sprint": 8,
+      "componentes": [
+        "etl",
+        "dw"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-04",
+      "requerimiento": "Interfaz comprensible.",
+      "criterio": "Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos.",
+      "sprint": 8,
+      "componentes": [
+        "app"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-05",
+      "requerimiento": "Indicadores y gráficos claros.",
+      "criterio": "Los indicadores y gráficos muestran valores legibles y relacionados con los datos.",
+      "sprint": 8,
+      "componentes": [
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-06",
+      "requerimiento": "Tiempo de respuesta.",
+      "criterio": "Las consultas habituales responden en máximo 3 segundos.",
+      "sprint": 8,
+      "componentes": [
+        "api",
+        "nube",
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-07",
+      "requerimiento": "Disponibilidad en horario de atención.",
+      "criterio": "Operativo en al menos el 95 % de las verificaciones en horario de atención.",
+      "sprint": 8,
+      "componentes": [
+        "nube"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-08",
+      "requerimiento": "Crecimiento de la información.",
+      "criterio": "Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06.",
+      "sprint": 8,
+      "componentes": [
+        "dw",
+        "nube"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-09",
+      "requerimiento": "Compatibilidad con navegadores y dispositivos Android.",
+      "criterio": "Reportes y aplicación funcionan en los navegadores y dispositivos definidos.",
+      "sprint": 8,
+      "componentes": [
+        "app",
+        "powerbi"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    },
+    {
+      "id": "RNF-10",
+      "requerimiento": "Respaldo y recuperación.",
+      "criterio": "Respaldo diario y restauración en máximo 24 horas.",
+      "sprint": 8,
+      "componentes": [
+        "nube"
+      ],
+      "valida": "Gerente de Tienda y profesor guía"
+    }
+  ]
+}

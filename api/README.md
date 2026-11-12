@@ -1,6 +1,6 @@
 # VigiaMerma · API
 
-Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee el almacén de datos que carga el ETL (`../datos`) y **no calcula nada en línea**: el índice ya viene precalculado en `dw.indicadores_riesgo` (RNF-06).
+Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee el almacén de datos que carga el ETL (`../datos`) y **no calcula nada en línea**: el índice ya viene precalculado en `dw.hechos_riesgo` (RNF-06).
 
 | Requerimiento | Implementación |
 |---|---|
@@ -10,7 +10,7 @@ Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee 
 | Trazabilidad | Cada intento de inicio de sesión queda en `app.registro_acceso` |
 | RF-29 | `GET /riesgo`: listado priorizado, de mayor a menor índice |
 | RF-02 | `GET /productos?q=`: búsqueda por SKU o nombre, sin distinguir tildes |
-| RF-03, RF-04, RF-27, RF-34 | `GET /productos/{sku}`: stock, vencimiento, días restantes, fecha de retiro, VPD, DHR, DC, UR, IR y nivel |
+| RF-03, RF-04, RF-27, RF-34 | `GET /productos/{sku}`: stock, vencimiento, días restantes, fecha de retiro, VPD, DHR, DC, UR, IR y nivel, más el detalle de cada lote (unidades vendibles y a retirar) |
 | RF-05 | `GET /productos/{sku}/historial`: stock, ventas y merma por día |
 | RF-36 | `GET /alertas` y `PATCH /alertas/{id}` (marcar como revisada o atendida) |
 
@@ -76,4 +76,4 @@ pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/merma_test python -m pytest
 ```
 
-Son 43 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375), búsqueda, historial, alertas y tiempo de respuesta.
+Son 45 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas y tiempo de respuesta.

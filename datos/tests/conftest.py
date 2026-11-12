@@ -33,3 +33,28 @@ def datos_prueba(tmp_path_factory):
     carpeta = tmp_path_factory.mktemp("entrada")
     manifiesto = generar(carpeta, FECHA_FIN, dias=45, semilla=7)
     return carpeta, manifiesto
+
+
+# ---------------------------------------------------------------- matriz de trazabilidad
+# Si se define TRAZABILIDAD_JSON, se guarda el resultado de cada prueba con los
+# requerimientos que verifica (marca @pytest.mark.requisito). Lo usa herramientas/trazabilidad.py.
+_RESULTADOS: list[dict] = []
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    salida = yield
+    reporte = salida.get_result()
+    if reporte.when == "call" or (reporte.when == "setup" and reporte.outcome != "passed"):
+        requisitos = sorted({r for marca in item.iter_markers("requisito") for r in marca.args})
+        doc = (getattr(item, "function", None).__doc__ or "").strip().splitlines()
+        _RESULTADOS.append({"prueba": item.nodeid, "requisitos": requisitos, "resultado": reporte.outcome,
+                            "descripcion": doc[0] if doc else ""})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    import json
+    ruta = os.getenv("TRAZABILIDAD_JSON")
+    if ruta:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(_RESULTADOS, f, ensure_ascii=False, indent=1)

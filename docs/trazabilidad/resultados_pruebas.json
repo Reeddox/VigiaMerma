@@ -1,0 +1,1865 @@
+{
+ "generado": "2026-11-12T01:51:59-03:00",
+ "python": "3.11.18",
+ "resumen": {
+  "datos": {
+   "codigo_salida": 0,
+   "passed": 152
+  },
+  "api": {
+   "codigo_salida": 0,
+   "passed": 45
+  }
+ },
+ "pruebas_de_soporte_sin_requerimiento": 7,
+ "pruebas": [
+  {
+   "prueba": "tests/test_exportar_modelo.py::test_exporta_todas_las_tablas_y_restricciones",
+   "requisitos": [
+    "RF-14"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_exportar_modelo.py::test_expresiones_legibles[CHECK ((stock >= (0)::numeric))-CHECK ((stock >= 0))]",
+   "requisitos": [
+    "RF-14"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_exportar_modelo.py::test_expresiones_legibles[CHECK (((dia >= 1) AND (dia <= 31)))-CHECK ((dia BETWEEN 1 AND 31))]",
+   "requisitos": [
+    "RF-14"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_exportar_modelo.py::test_expresiones_legibles[CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))-CHECK ((unidad_medida IN ('UN', 'KG')))]",
+   "requisitos": [
+    "RF-14"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_detecta_tipo_por_nombre",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_orden_de_carga",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_csv_punto_y_coma_conserva_todas_las_filas",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_csv_con_coma_y_latin1",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_excel_y_filas_en_blanco",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_faltan_columnas_obligatorias",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_extraccion.py::test_archivo_vacio",
+   "requisitos": [
+    "RF-06",
+    "RF-07",
+    "RF-08"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_genera_archivos_y_manifiesto",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_es_determinista",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_sin_errores",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_producto_de_control_en_el_ultimo_cierre",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_errores_apuntan_a_filas_reales",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_generador.py::test_formato_excel",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_ejemplo_del_informe",
+   "requisitos": [
+    "RF-22",
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "stock 120, VPD 15, DHR 5 → UR = 45, IR = 0,375 (y DC = 8).",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_vpd",
+   "requisitos": [
+    "RF-21"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_dhr_aplica_anticipacion_de_la_categoria",
+   "requisitos": [
+    "RF-20"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_sin_riesgo_si_se_alcanza_a_vender",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_dhr_vencido_deja_todo_el_stock_en_riesgo",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_sin_ventas_todo_en_riesgo_y_cobertura_indefinida",
+   "requisitos": [
+    "RF-22",
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_stock_cero_no_tiene_riesgo",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[0-bajo]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[0.249-bajo]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[0.25-medio]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[0.375-medio]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[0.5-alto]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_clasificacion_por_umbrales[1-alto]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_cambiar_umbral_cambia_la_clasificacion",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_umbrales_incoherentes[0.5-0.5]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_umbrales_incoherentes[0.6-0.4]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_umbrales_incoherentes[0-0.5]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_umbrales_incoherentes[0.2-1.2]",
+   "requisitos": [
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_calculo_completo_del_ejemplo",
+   "requisitos": [
+    "RF-20",
+    "RF-21",
+    "RF-22",
+    "RF-24",
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_ventana_vpd_usa_solo_los_ultimos_n_dias",
+   "requisitos": [
+    "RF-21"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_dias_sin_ventas_cuentan_como_cero",
+   "requisitos": [
+    "RF-21"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_cambiar_n_de_la_categoria_recalcula_la_vpd",
+   "requisitos": [
+    "RF-25"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_ordena_de_mayor_a_menor_indice",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_producto_sin_stock_ni_vencimiento",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_fefo_un_lote_equivale_a_la_formula_del_informe",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_fefo_la_demanda_va_primero_al_lote_que_vence_antes",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_fefo_lote_ya_vencido_no_absorbe_demanda",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_fefo_sin_ventas_todo_en_riesgo",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_producto_con_dos_lotes_suma_el_riesgo_de_cada_lote",
+   "requisitos": [
+    "RF-24",
+    "RF-27"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_sin_separar_lotes_el_riesgo_se_sobreestima",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "Con un solo vencimiento (el más próximo) el mismo producto parece de riesgo alto.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_indice.py::test_lotes_sin_stock_no_se_consideran",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_esquema_es_idempotente",
+   "requisitos": [
+    "RF-14"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_rechaza_exactamente_los_errores_inyectados",
+   "requisitos": [
+    "RF-10",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_staging_tiene_las_mismas_filas_que_la_fuente",
+   "requisitos": [
+    "RF-06"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_bitacora_registra_la_ejecucion",
+   "requisitos": [
+    "RF-12"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_valores_estandarizados_llegan_al_dw",
+   "requisitos": [
+    "RF-11",
+    "RF-15"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_dimension_tiempo_permite_agrupar",
+   "requisitos": [
+    "RF-16"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_producto_de_control_coincide_con_el_calculo_manual",
+   "requisitos": [
+    "RF-20",
+    "RF-21",
+    "RF-22",
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_todos_los_productos_tienen_indice_entre_0_y_1",
+   "requisitos": [
+    "RF-24",
+    "RF-26"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_alertas_solo_para_riesgo_alto",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_merma_valorizada",
+   "requisitos": [
+    "RF-08",
+    "RF-19"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_ventas_asociadas_a_producto_y_fecha_por_periodo",
+   "requisitos": [
+    "RF-07",
+    "RF-18"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_categoria_con_criterio_de_retiro_consultable",
+   "requisitos": [
+    "RF-09",
+    "RF-15"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_merma_por_producto_categoria_y_periodo",
+   "requisitos": [
+    "RF-08",
+    "RF-19"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_tasa_historica_de_merma",
+   "requisitos": [
+    "RF-23"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_totales_del_almacen_coinciden_con_las_fuentes",
+   "requisitos": [
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "Suma de las filas válidas de los archivos = suma en el almacén (descontando rechazos).",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_repetir_la_carga_no_duplica",
+   "requisitos": [
+    "RF-13"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_archivo_nuevo_con_filas_repetidas_solo_agrega_lo_nuevo",
+   "requisitos": [
+    "RF-13"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_archivo_con_columnas_faltantes_queda_en_bitacora",
+   "requisitos": [
+    "RF-10",
+    "RF-12"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas",
+   "requisitos": [
+    "RF-26",
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_cambio_de_n_recalcula_la_vpd",
+   "requisitos": [
+    "RF-25"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion.py::test_recalcular_con_fecha_pasada",
+   "requisitos": [
+    "RF-20"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_inventario_guarda_cada_lote",
+   "requisitos": [
+    "RF-17"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_lote_estandarizado",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_control_fefo_por_lote",
+   "requisitos": [
+    "RF-24",
+    "RF-27"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_riesgo_del_producto_cuadra_con_sus_lotes",
+   "requisitos": [
+    "RF-24"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_integracion_entre_hechos_conserva_los_totales",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "La vista producto × día suma cada hecho por separado: ningún total cambia al cruzarlos.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_cruce_directo_duplicaria_las_ventas",
+   "requisitos": [
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "Evidencia del problema que evita la vista: unir ventas con inventario por lote infla las ventas.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_integracion_lotes.py::test_archivo_sin_columna_lote",
+   "requisitos": [
+    "RF-06",
+    "RF-17"
+   ],
+   "resultado": "passed",
+   "descripcion": "Si la sucursal exporta solo el total por producto, cada vencimiento se trata como un lote.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_dw_es_autocontenido",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "Ninguna llave foránea del esquema dw apunta a otro esquema.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_llaves_primarias_de_los_hechos",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_dim_tiempo_cumple_dos_roles",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_todas_las_restricciones_tienen_nombre_estandar",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_todas_las_tablas_y_columnas_estan_documentadas",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql0-ck_inventario_stock]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql1-ck_inventario_vencimiento]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql2-ck_inventario_lote]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql3-fk_inventario_producto]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql4-fk_inventario_tiempo]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql5-ck_riesgo_lote_cuadre]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[INSERT INTO dw.hechos_ventas (fecha_key, producto_key, unidades) VALUES (20261026, 1, -3)-ck_ventas_unidades]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql7-ck_dim_producto_sku]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql8-ck_dim_producto_unidad]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql9-ck_dim_tiempo_key]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_dominio[sql10-ck_dim_tiempo_fin_semana]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_coherencia_del_indice[valores0-ck_riesgo_nivel]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_coherencia_del_indice[valores1-ck_riesgo_ur]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_coherencia_del_indice[valores2-ck_riesgo_dc]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_coherencia_del_indice[valores3-ck_riesgo_ir]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_reglas_de_coherencia_del_indice[valores4-ck_riesgo_lotes]",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_modelo_dw.py::test_registro_de_riesgo_valido",
+   "requisitos": [
+    "RF-14",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_se_estandariza[20010001-20010001]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_se_estandariza[  20010001 -20010001]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_se_estandariza[20010001.0-20010001]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_se_estandariza[2001 0001-20010001]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_se_estandariza[ab-123-AB-123]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_invalido[12]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_invalido[#$%&]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_sku_invalido[xxxxxxxxxxxxxxxxxxxxxxxxx]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[2026-10-05]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[05/10/2026]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[05-10-2026]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[2026/10/05]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[2026-10-05 00:00:00]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_en_varios_formatos[05.10.2026]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_invalidas[31/09/2026]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_invalidas[2026-02-30]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_invalidas[ayer]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_fechas_invalidas[10/2026]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[12-12.0]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[12,5-12.5]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[12.5-12.5]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[1.234,5-1234.5]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[ 7 -7.0]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numeros_formato_chileno[-3--3.0]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numero_invalido[doce]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numero_invalido[nan]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numero_invalido[inf]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_numero_invalido[1,2,3]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[L\\xe1cteos-lacteos]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[ L\\xc1CTEOS -lacteos]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[Frutas y verduras-frutas_verduras]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[FYV-frutas_verduras]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[Pescados y mariscos-pescados]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_categorias[Panader\\xeda-panaderia]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_motivos[VENCIDO-vencimiento]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_motivos[Retiro por calendario-retiro_calendario]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_motivos[Da\\xf1ado-dano_manipulacion]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_motivos[deterioro-deterioro]",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_normalizacion.py::test_encabezados_con_alias",
+   "requisitos": [
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_reiniciar.py::test_reiniciar_dw_conserva_usuarios_y_umbrales",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_fila_correcta_pasa_y_queda_tipada",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_nulos_obligatorios_se_rechazan",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_fechas_invalidas_y_futuras",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_formatos_distintos_se_estandarizan",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_negativos_y_no_numericos",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_sku_inexistente",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_vencimiento_obligatorio_solo_con_stock",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_duplicado_exacto_conserva_el_primero",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_clave_duplicada_con_valores_distintos_rechaza_todas",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_rechazo_guarda_los_datos_originales",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_merma_motivo_opcional_sinonimos_y_desconocido",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_productos_categoria_y_unidad",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_calendario_rango_de_dias",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_validacion.py::test_columnas_opcionales_ausentes",
+   "requisitos": [
+    "RF-10",
+    "RF-11"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_login_correcto_entrega_token_con_expiracion",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_usuario_sin_distinguir_mayusculas",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_credenciales_incorrectas_se_rechazan[operario-otra-clave]",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_credenciales_incorrectas_se_rechazan[no-existe-ClaveSegura123]",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_credenciales_incorrectas_se_rechazan[operario-]",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_mensaje_no_revela_si_el_usuario_existe",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/auth/yo]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/riesgo]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/productos]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/productos/20999999]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/productos/20999999/historial]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/alertas]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_sin_sesion_no_hay_acceso[/usuarios]",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_token_alterado_o_expirado",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_contrasenas_guardadas_con_bcrypt",
+   "requisitos": [
+    "RNF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_accesos_quedan_registrados",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_yo",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_auth.py::test_usuario_desactivado_pierde_acceso_aunque_tenga_token",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_listado_ordenado_de_mayor_a_menor_indice",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_filtros_del_listado",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_detalle_del_producto_de_control",
+   "requisitos": [
+    "RF-03",
+    "RF-04",
+    "RF-27",
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar",
+   "requisitos": [
+    "RF-24",
+    "RF-27",
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_historial_de_producto_con_varios_lotes_no_duplica_ventas",
+   "requisitos": [
+    "RF-05",
+    "RNF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_producto_inexistente",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_sku_o_nombre[20999999-20999999]",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_sku_o_nombre[yogur control-20999999]",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_sku_o_nombre[LECHE ENTERA-20010001]",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_sku_o_nombre[lacteos-None]",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_sku_o_nombre[salmon-20070001]",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_busqueda_por_categoria",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_historial_del_producto",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_alertas_coinciden_con_riesgo_alto",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_marcar_alerta_como_atendida",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_tiempo_de_respuesta",
+   "requisitos": [
+    "RNF-06"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_consultas.py::test_salud_sin_autenticacion",
+   "requisitos": [
+    "RNF-07"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_solo_administrador_gestiona_usuarios[operario]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_solo_administrador_gestiona_usuarios[jefa]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_administrador_crea_y_lista",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_usuario_duplicado",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_validacion_de_datos[datos0]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_validacion_de_datos[datos1]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_validacion_de_datos[datos2]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_validacion_de_datos[datos3]",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_cambiar_clave_y_rol",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_usuarios.py::test_administrador_no_puede_desactivarse",
+   "requisitos": [
+    "RF-01",
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  }
+ ]
+}

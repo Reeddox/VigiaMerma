@@ -25,7 +25,8 @@ Archivos de la sucursal → ETL (Python, Render) → PostgreSQL (Supabase) → A
 | [`api/`](api/) | Backend FastAPI: inicio de sesión con JWT y bcrypt, listado priorizado, detalle, historial y alertas | ✅ Sprint 5 |
 | `app/` | Aplicación Flutter para Android | ⏳ Sprint 5 |
 | `powerbi/` | Reportes R1 a R4 (.pbix) | ⏳ Sprints 6 y 7 |
-| `docs/` | Informe, cronograma y diagramas | ⏳ |
+| [`docs/`](docs/) | [Modelo de datos del DW](docs/modelo-datos/) para erwin, [matriz de trazabilidad](docs/trazabilidad/matriz_trazabilidad.md) y [estado de implementación](docs/estado_implementacion.md) | 🔄 |
+| [`herramientas/`](herramientas/) | `trazabilidad.py`: ejecuta todas las pruebas y regenera la matriz de trazabilidad | ✅ |
 
 Cada carpeta tiene su propio README con las instrucciones de instalación. Para empezar, vea [`datos/README.md`](datos/README.md) y luego [`api/README.md`](api/README.md). La API se despliega en Render con [`render.yaml`](render.yaml).
 
@@ -40,6 +41,8 @@ Cada carpeta tiene su propio README con las instrucciones de instalación. Para 
 | IR (índice de riesgo) | UR / stock → bajo, medio o alto según los umbrales de cada categoría |
 
 Ejemplo: stock 120, VPD 15 y DHR 5 dan UR = 45 e IR = 0,375.
+
+Cuando un producto tiene varios lotes, la UR se calcula **por lote**, asignando la venta esperada primero al lote que vence antes (FEFO). La UR del producto es la suma de sus lotes. Detalle en [`datos/README.md`](datos/README.md#6-índice-de-riesgo).
 
 ## Convenciones del equipo
 

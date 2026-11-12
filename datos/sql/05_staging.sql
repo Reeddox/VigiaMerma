@@ -12,8 +12,9 @@ CREATE TABLE IF NOT EXISTS staging.productos (
 );
 CREATE TABLE IF NOT EXISTS staging.stock (
     ejecucion_id integer, archivo varchar(255), fila integer,
-    fecha text, sku text, stock text, fecha_vencimiento text
+    fecha text, sku text, lote text, stock text, fecha_vencimiento text
 );
+ALTER TABLE staging.stock ADD COLUMN IF NOT EXISTS lote text;
 CREATE TABLE IF NOT EXISTS staging.ventas (
     ejecucion_id integer, archivo varchar(255), fila integer,
     fecha text, sku text, unidades text

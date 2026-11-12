@@ -1,0 +1,467 @@
+# Matriz de trazabilidad
+
+Generada el 12-11-2026 01:51 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.18.
+
+**Pruebas ejecutadas:** 197 · aprobadas 197 · fallidas 0 · no ejecutadas 0
+
+| Suite | Aprobadas | Fallidas | No ejecutadas |
+|---|---|---|---|
+| `datos` | 152 | 0 | 0 |
+| `api` | 45 | 0 | 0 |
+
+## Estado de los componentes
+
+| Componente | Estado |
+|---|---|
+| ETL (Python) | Implementado |
+| Almacén de datos (PostgreSQL / Supabase) | Implementado |
+| Cálculo del índice de riesgo | Implementado |
+| API FastAPI (Render) | Implementado |
+| Aplicación móvil Flutter | Pendiente |
+| Reportes Power BI | Pendiente |
+| Ejecución programada del ETL (06:00) | Pendiente |
+| Medición en la nube (Supabase + Render) | Pendiente |
+
+## Matriz
+
+| ID | Requerimiento | Criterio de aceptación | Sprint | Pruebas | Resultado | Estado | Valida |
+|---|---|---|---|---|---|---|---|
+| RF-01 | Autenticación de usuarios para acceder a la aplicación móvil y a los reportes. | El usuario ingresa sus credenciales y accede cuando son válidas; si son incorrectas, el acceso se rechaza. | 5 | 16 | 16/16 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
+| RF-02 | Cargar y consultar información de productos perecibles. | Un producto cargado queda almacenado y se puede consultar por su identificador o nombre. | 5 | 7 | 7/7 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-03 | Visualizar el stock disponible de los productos. | Al consultar un producto se muestra la cantidad disponible de la última carga. | 5 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-04 | Cargar y consultar las fechas de vencimiento. | Al seleccionar un producto se muestra su fecha de vencimiento y los días restantes de vida útil. | 5 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-05 | Consultar información histórica de rotación, ventas y merma. | El usuario consulta los registros históricos de un producto y/o período. | 5 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-06 | Extraer los datos de stock desde las fuentes definidas. | Tras la extracción, los registros quedan en el área de carga con la misma cantidad de filas que la fuente. | 3 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-07 | Extraer los datos de ventas para calcular la rotación. | Las ventas del período quedan cargadas y asociadas a su producto y fecha. | 3 | 8 | 8/8 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-08 | Extraer los registros históricos de merma y retiros. | Las mermas quedan cargadas con producto, cantidad, fecha y motivo cuando exista. | 3 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-09 | Incorporar los calendarios de retiro por categoría. | Cada categoría tiene sus días de anticipación de retiro y se pueden consultar. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-10 | Validar la calidad de los datos durante la carga. | Los registros inválidos se separan, se informan y no ingresan al almacén. | 3 | 16 | 16/16 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 55 | 55/55 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-12 | Registrar una bitácora de cada ejecución del ETL. | Cada ejecución registra fecha, estado, registros procesados, rechazados y errores. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00) | Jefa de Departamento |
+| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 28 | 28/28 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-15 | Dimensión de productos con su categoría y características. | Es posible consultar cualquier producto con su categoría y su criterio de retiro. | 2 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-16 | Dimensión de tiempo por día, semana, mes y año. | Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-17 | Stock diario en una tabla de hechos de inventario. | Para un producto y una fecha existe su stock registrado. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-18 | Ventas y rotación en una tabla de hechos. | Se obtienen las unidades vendidas de un producto en cualquier período con datos. | 3 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-19 | Historial de merma consultable por producto, categoría y período. | Una consulta por período devuelve las mermas registradas en ese rango. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-20 | Días hasta el vencimiento y hasta el retiro. | Los días calculados coinciden con el vencimiento y el criterio de retiro. | 4 | 4 | 4/4 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-21 | Venta promedio diaria en un período de n días. | La VPD coincide con un cálculo manual de muestra. | 4 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-22 | Días de cobertura. | Los días de cobertura coinciden con stock / VPD. | 4 | 4 | 4/4 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-23 | Tasa histórica de merma por producto y categoría. | La tasa corresponde a la merma sobre el volumen manejado en el período. | 4 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-24 | Unidades en riesgo e índice de riesgo. | UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1. | 4 | 19 | 19/19 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-25 | Período n de la VPD configurable por categoría. | Al modificar n, la VPD y el índice se recalculan. | 4 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-26 | Clasificación bajo, medio o alto con umbrales configurables. | Cada producto queda en un nivel y un cambio de umbral modifica la clasificación. | 4 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-28 | Dashboard general en Power BI (R1). | Muestra los indicadores con la última carga e indica fecha y hora de actualización. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
+| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-30 | Filtros por categoría, producto, período y nivel. | Al aplicar un filtro, todos los elementos del reporte se actualizan. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
+| RF-31 | Destacar los productos de riesgo alto. | Un producto de riesgo alto aparece resaltado con un indicador visual. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
+| RF-32 | Reporte histórico de merma con tendencias (R3). | El gráfico muestra la evolución de la merma por período y categoría. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
+| RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
+| RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
+| RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 22 | 22/22 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
+| RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
+| RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter | Gerente de Tienda y profesor guía |
+| RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render), Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
+| RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
+| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter, Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
+
+Resumen: 🟡 13 · ✅ 22 · ⏳ 11
+
+Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.
+
+La columna **Valida** indica quién debe aprobar el incremento según la planificación de Sprints. Una prueba automática demuestra que el sistema cumple el criterio con los datos de prueba; la validación con la tienda sigue siendo necesaria.
+
+## Detalle de pruebas por requerimiento
+
+### RF-01 · Autenticación de usuarios para acceder a la aplicación móvil y a los reportes.
+
+- ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[no-existe-ClaveSegura123]`
+- ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[operario-]`
+- ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[operario-otra-clave]`
+- ✅ `api/tests/test_auth.py` · `test_login_correcto_entrega_token_con_expiracion`
+- ✅ `api/tests/test_auth.py` · `test_usuario_sin_distinguir_mayusculas`
+- ✅ `api/tests/test_auth.py` · `test_yo`
+- ✅ `api/tests/test_usuarios.py` · `test_administrador_crea_y_lista`
+- ✅ `api/tests/test_usuarios.py` · `test_administrador_no_puede_desactivarse`
+- ✅ `api/tests/test_usuarios.py` · `test_cambiar_clave_y_rol`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]`
+- ✅ `api/tests/test_usuarios.py` · `test_usuario_duplicado`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos0]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos1]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos2]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos3]`
+
+### RF-02 · Cargar y consultar información de productos perecibles.
+
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_categoria`
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[20999999-20999999]`
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[LECHE ENTERA-20010001]`
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[lacteos-None]`
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[salmon-20070001]`
+- ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[yogur control-20999999]`
+- ✅ `api/tests/test_consultas.py` · `test_producto_inexistente`
+
+### RF-03 · Visualizar el stock disponible de los productos.
+
+- ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
+
+### RF-04 · Cargar y consultar las fechas de vencimiento.
+
+- ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
+
+### RF-05 · Consultar información histórica de rotación, ventas y merma.
+
+- ✅ `api/tests/test_consultas.py` · `test_historial_de_producto_con_varios_lotes_no_duplica_ventas`
+- ✅ `api/tests/test_consultas.py` · `test_historial_del_producto`
+
+### RF-06 · Extraer los datos de stock desde las fuentes definidas.
+
+- ✅ `datos/tests/test_extraccion.py` · `test_archivo_vacio`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_con_coma_y_latin1`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_punto_y_coma_conserva_todas_las_filas`
+- ✅ `datos/tests/test_extraccion.py` · `test_detecta_tipo_por_nombre`
+- ✅ `datos/tests/test_extraccion.py` · `test_excel_y_filas_en_blanco`
+- ✅ `datos/tests/test_extraccion.py` · `test_faltan_columnas_obligatorias`
+- ✅ `datos/tests/test_extraccion.py` · `test_orden_de_carga`
+- ✅ `datos/tests/test_integracion.py` · `test_staging_tiene_las_mismas_filas_que_la_fuente`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_archivo_sin_columna_lote` — Si la sucursal exporta solo el total por producto, cada vencimiento se trata como un lote.
+
+### RF-07 · Extraer los datos de ventas para calcular la rotación.
+
+- ✅ `datos/tests/test_extraccion.py` · `test_archivo_vacio`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_con_coma_y_latin1`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_punto_y_coma_conserva_todas_las_filas`
+- ✅ `datos/tests/test_extraccion.py` · `test_detecta_tipo_por_nombre`
+- ✅ `datos/tests/test_extraccion.py` · `test_excel_y_filas_en_blanco`
+- ✅ `datos/tests/test_extraccion.py` · `test_faltan_columnas_obligatorias`
+- ✅ `datos/tests/test_extraccion.py` · `test_orden_de_carga`
+- ✅ `datos/tests/test_integracion.py` · `test_ventas_asociadas_a_producto_y_fecha_por_periodo`
+
+### RF-08 · Extraer los registros históricos de merma y retiros.
+
+- ✅ `datos/tests/test_extraccion.py` · `test_archivo_vacio`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_con_coma_y_latin1`
+- ✅ `datos/tests/test_extraccion.py` · `test_csv_punto_y_coma_conserva_todas_las_filas`
+- ✅ `datos/tests/test_extraccion.py` · `test_detecta_tipo_por_nombre`
+- ✅ `datos/tests/test_extraccion.py` · `test_excel_y_filas_en_blanco`
+- ✅ `datos/tests/test_extraccion.py` · `test_faltan_columnas_obligatorias`
+- ✅ `datos/tests/test_extraccion.py` · `test_orden_de_carga`
+- ✅ `datos/tests/test_integracion.py` · `test_merma_por_producto_categoria_y_periodo`
+- ✅ `datos/tests/test_integracion.py` · `test_merma_valorizada`
+
+### RF-09 · Incorporar los calendarios de retiro por categoría.
+
+- ✅ `datos/tests/test_integracion.py` · `test_categoria_con_criterio_de_retiro_consultable`
+
+### RF-10 · Validar la calidad de los datos durante la carga.
+
+- ✅ `datos/tests/test_integracion.py` · `test_archivo_con_columnas_faltantes_queda_en_bitacora`
+- ✅ `datos/tests/test_integracion.py` · `test_rechaza_exactamente_los_errores_inyectados`
+- ✅ `datos/tests/test_validacion.py` · `test_calendario_rango_de_dias`
+- ✅ `datos/tests/test_validacion.py` · `test_clave_duplicada_con_valores_distintos_rechaza_todas`
+- ✅ `datos/tests/test_validacion.py` · `test_columnas_opcionales_ausentes`
+- ✅ `datos/tests/test_validacion.py` · `test_duplicado_exacto_conserva_el_primero`
+- ✅ `datos/tests/test_validacion.py` · `test_fechas_invalidas_y_futuras`
+- ✅ `datos/tests/test_validacion.py` · `test_fila_correcta_pasa_y_queda_tipada`
+- ✅ `datos/tests/test_validacion.py` · `test_formatos_distintos_se_estandarizan`
+- ✅ `datos/tests/test_validacion.py` · `test_merma_motivo_opcional_sinonimos_y_desconocido`
+- ✅ `datos/tests/test_validacion.py` · `test_negativos_y_no_numericos`
+- ✅ `datos/tests/test_validacion.py` · `test_nulos_obligatorios_se_rechazan`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_categoria_y_unidad`
+- ✅ `datos/tests/test_validacion.py` · `test_rechazo_guarda_los_datos_originales`
+- ✅ `datos/tests/test_validacion.py` · `test_sku_inexistente`
+- ✅ `datos/tests/test_validacion.py` · `test_vencimiento_obligatorio_solo_con_stock`
+
+### RF-11 · Transformar y estandarizar los datos.
+
+- ✅ `datos/tests/test_integracion.py` · `test_valores_estandarizados_llegan_al_dw`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_lote_estandarizado`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[ L\xc1CTEOS -lacteos]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[FYV-frutas_verduras]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[Frutas y verduras-frutas_verduras]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[L\xe1cteos-lacteos]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[Panader\xeda-panaderia]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_categorias[Pescados y mariscos-pescados]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_encabezados_con_alias`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[05-10-2026]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[05.10.2026]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[05/10/2026]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[2026-10-05 00:00:00]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[2026-10-05]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_en_varios_formatos[2026/10/05]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_invalidas[10/2026]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_invalidas[2026-02-30]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_invalidas[31/09/2026]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_fechas_invalidas[ayer]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_motivos[Da\xf1ado-dano_manipulacion]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_motivos[Retiro por calendario-retiro_calendario]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_motivos[VENCIDO-vencimiento]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_motivos[deterioro-deterioro]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numero_invalido[1,2,3]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numero_invalido[doce]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numero_invalido[inf]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numero_invalido[nan]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[ 7 -7.0]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[-3--3.0]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[1.234,5-1234.5]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[12,5-12.5]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[12-12.0]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_numeros_formato_chileno[12.5-12.5]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_invalido[#$%&]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_invalido[12]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_invalido[xxxxxxxxxxxxxxxxxxxxxxxxx]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_se_estandariza[  20010001 -20010001]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_se_estandariza[2001 0001-20010001]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_se_estandariza[20010001-20010001]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_se_estandariza[20010001.0-20010001]`
+- ✅ `datos/tests/test_normalizacion.py` · `test_sku_se_estandariza[ab-123-AB-123]`
+- ✅ `datos/tests/test_validacion.py` · `test_calendario_rango_de_dias`
+- ✅ `datos/tests/test_validacion.py` · `test_clave_duplicada_con_valores_distintos_rechaza_todas`
+- ✅ `datos/tests/test_validacion.py` · `test_columnas_opcionales_ausentes`
+- ✅ `datos/tests/test_validacion.py` · `test_duplicado_exacto_conserva_el_primero`
+- ✅ `datos/tests/test_validacion.py` · `test_fechas_invalidas_y_futuras`
+- ✅ `datos/tests/test_validacion.py` · `test_fila_correcta_pasa_y_queda_tipada`
+- ✅ `datos/tests/test_validacion.py` · `test_formatos_distintos_se_estandarizan`
+- ✅ `datos/tests/test_validacion.py` · `test_merma_motivo_opcional_sinonimos_y_desconocido`
+- ✅ `datos/tests/test_validacion.py` · `test_negativos_y_no_numericos`
+- ✅ `datos/tests/test_validacion.py` · `test_nulos_obligatorios_se_rechazan`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_categoria_y_unidad`
+- ✅ `datos/tests/test_validacion.py` · `test_rechazo_guarda_los_datos_originales`
+- ✅ `datos/tests/test_validacion.py` · `test_sku_inexistente`
+- ✅ `datos/tests/test_validacion.py` · `test_vencimiento_obligatorio_solo_con_stock`
+
+### RF-12 · Registrar una bitácora de cada ejecución del ETL.
+
+- ✅ `datos/tests/test_integracion.py` · `test_archivo_con_columnas_faltantes_queda_en_bitacora`
+- ✅ `datos/tests/test_integracion.py` · `test_bitacora_registra_la_ejecucion`
+
+### RF-13 · Carga manual y programada, solo con datos nuevos.
+
+- ✅ `datos/tests/test_integracion.py` · `test_archivo_nuevo_con_filas_repetidas_solo_agrega_lo_nuevo`
+- ✅ `datos/tests/test_integracion.py` · `test_repetir_la_carga_no_duplica`
+
+### RF-14 · Almacenar los datos en un modelo dimensional.
+
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_exporta_todas_las_tablas_y_restricciones`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK (((dia >= 1) AND (dia <= 31)))-CHECK ((dia BETWEEN 1 AND 31))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((stock >= (0)::numeric))-CHECK ((stock >= 0))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))-CHECK ((unidad_medida IN ('UN', 'KG')))]`
+- ✅ `datos/tests/test_integracion.py` · `test_esquema_es_idempotente`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_integracion_entre_hechos_conserva_los_totales` — La vista producto × día suma cada hecho por separado: ningún total cambia al cruzarlos.
+- ✅ `datos/tests/test_modelo_dw.py` · `test_dim_tiempo_cumple_dos_roles`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_dw_es_autocontenido` — Ninguna llave foránea del esquema dw apunta a otro esquema.
+- ✅ `datos/tests/test_modelo_dw.py` · `test_llaves_primarias_de_los_hechos`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_registro_de_riesgo_valido`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores0-ck_riesgo_nivel]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores1-ck_riesgo_ur]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores2-ck_riesgo_dc]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores3-ck_riesgo_ir]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores4-ck_riesgo_lotes]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[INSERT INTO dw.hechos_ventas (fecha_key, producto_key, unidades) VALUES (20261026, 1, -3)-ck_ventas_unidades]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql0-ck_inventario_stock]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql1-ck_inventario_vencimiento]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql10-ck_dim_tiempo_fin_semana]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql2-ck_inventario_lote]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql3-fk_inventario_producto]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql4-fk_inventario_tiempo]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql5-ck_riesgo_lote_cuadre]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql7-ck_dim_producto_sku]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql8-ck_dim_producto_unidad]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql9-ck_dim_tiempo_key]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_todas_las_restricciones_tienen_nombre_estandar`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_todas_las_tablas_y_columnas_estan_documentadas`
+
+### RF-15 · Dimensión de productos con su categoría y características.
+
+- ✅ `datos/tests/test_integracion.py` · `test_categoria_con_criterio_de_retiro_consultable`
+- ✅ `datos/tests/test_integracion.py` · `test_valores_estandarizados_llegan_al_dw`
+
+### RF-16 · Dimensión de tiempo por día, semana, mes y año.
+
+- ✅ `datos/tests/test_integracion.py` · `test_dimension_tiempo_permite_agrupar`
+
+### RF-17 · Stock diario en una tabla de hechos de inventario.
+
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_archivo_sin_columna_lote` — Si la sucursal exporta solo el total por producto, cada vencimiento se trata como un lote.
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_inventario_guarda_cada_lote`
+
+### RF-18 · Ventas y rotación en una tabla de hechos.
+
+- ✅ `datos/tests/test_integracion.py` · `test_ventas_asociadas_a_producto_y_fecha_por_periodo`
+
+### RF-19 · Historial de merma consultable por producto, categoría y período.
+
+- ✅ `datos/tests/test_integracion.py` · `test_merma_por_producto_categoria_y_periodo`
+- ✅ `datos/tests/test_integracion.py` · `test_merma_valorizada`
+
+### RF-20 · Días hasta el vencimiento y hasta el retiro.
+
+- ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
+- ✅ `datos/tests/test_indice.py` · `test_dhr_aplica_anticipacion_de_la_categoria`
+- ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
+- ✅ `datos/tests/test_integracion.py` · `test_recalcular_con_fecha_pasada`
+
+### RF-21 · Venta promedio diaria en un período de n días.
+
+- ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
+- ✅ `datos/tests/test_indice.py` · `test_dias_sin_ventas_cuentan_como_cero`
+- ✅ `datos/tests/test_indice.py` · `test_ventana_vpd_usa_solo_los_ultimos_n_dias`
+- ✅ `datos/tests/test_indice.py` · `test_vpd`
+- ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
+
+### RF-22 · Días de cobertura.
+
+- ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
+- ✅ `datos/tests/test_indice.py` · `test_ejemplo_del_informe` — stock 120, VPD 15, DHR 5 → UR = 45, IR = 0,375 (y DC = 8).
+- ✅ `datos/tests/test_indice.py` · `test_sin_ventas_todo_en_riesgo_y_cobertura_indefinida`
+- ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
+
+### RF-23 · Tasa histórica de merma por producto y categoría.
+
+- ✅ `datos/tests/test_integracion.py` · `test_tasa_historica_de_merma`
+
+### RF-24 · Unidades en riesgo e índice de riesgo.
+
+- ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
+- ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
+- ✅ `datos/tests/test_indice.py` · `test_dhr_vencido_deja_todo_el_stock_en_riesgo`
+- ✅ `datos/tests/test_indice.py` · `test_ejemplo_del_informe` — stock 120, VPD 15, DHR 5 → UR = 45, IR = 0,375 (y DC = 8).
+- ✅ `datos/tests/test_indice.py` · `test_fefo_la_demanda_va_primero_al_lote_que_vence_antes`
+- ✅ `datos/tests/test_indice.py` · `test_fefo_lote_ya_vencido_no_absorbe_demanda`
+- ✅ `datos/tests/test_indice.py` · `test_fefo_sin_ventas_todo_en_riesgo`
+- ✅ `datos/tests/test_indice.py` · `test_fefo_un_lote_equivale_a_la_formula_del_informe`
+- ✅ `datos/tests/test_indice.py` · `test_lotes_sin_stock_no_se_consideran`
+- ✅ `datos/tests/test_indice.py` · `test_producto_con_dos_lotes_suma_el_riesgo_de_cada_lote`
+- ✅ `datos/tests/test_indice.py` · `test_producto_sin_stock_ni_vencimiento`
+- ✅ `datos/tests/test_indice.py` · `test_sin_riesgo_si_se_alcanza_a_vender`
+- ✅ `datos/tests/test_indice.py` · `test_sin_separar_lotes_el_riesgo_se_sobreestima` — Con un solo vencimiento (el más próximo) el mismo producto parece de riesgo alto.
+- ✅ `datos/tests/test_indice.py` · `test_sin_ventas_todo_en_riesgo_y_cobertura_indefinida`
+- ✅ `datos/tests/test_indice.py` · `test_stock_cero_no_tiene_riesgo`
+- ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
+- ✅ `datos/tests/test_integracion.py` · `test_todos_los_productos_tienen_indice_entre_0_y_1`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_control_fefo_por_lote`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_riesgo_del_producto_cuadra_con_sus_lotes`
+
+### RF-25 · Período n de la VPD configurable por categoría.
+
+- ✅ `datos/tests/test_indice.py` · `test_cambiar_n_de_la_categoria_recalcula_la_vpd`
+- ✅ `datos/tests/test_integracion.py` · `test_cambio_de_n_recalcula_la_vpd`
+
+### RF-26 · Clasificación bajo, medio o alto con umbrales configurables.
+
+- ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
+- ✅ `datos/tests/test_indice.py` · `test_cambiar_umbral_cambia_la_clasificacion`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[0-bajo]`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[0.249-bajo]`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[0.25-medio]`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[0.375-medio]`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[0.5-alto]`
+- ✅ `datos/tests/test_indice.py` · `test_clasificacion_por_umbrales[1-alto]`
+- ✅ `datos/tests/test_indice.py` · `test_umbrales_incoherentes[0-0.5]`
+- ✅ `datos/tests/test_indice.py` · `test_umbrales_incoherentes[0.2-1.2]`
+- ✅ `datos/tests/test_indice.py` · `test_umbrales_incoherentes[0.5-0.5]`
+- ✅ `datos/tests/test_indice.py` · `test_umbrales_incoherentes[0.6-0.4]`
+- ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
+- ✅ `datos/tests/test_integracion.py` · `test_todos_los_productos_tienen_indice_entre_0_y_1`
+
+### RF-27 · Mostrar las variables que explican el índice.
+
+- ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
+- ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
+- ✅ `datos/tests/test_indice.py` · `test_producto_con_dos_lotes_suma_el_riesgo_de_cada_lote`
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_control_fefo_por_lote`
+
+### RF-29 · Listado de productos en riesgo ordenado de mayor a menor índice.
+
+- ✅ `api/tests/test_consultas.py` · `test_filtros_del_listado`
+- ✅ `api/tests/test_consultas.py` · `test_listado_ordenado_de_mayor_a_menor_indice`
+- ✅ `datos/tests/test_indice.py` · `test_ordena_de_mayor_a_menor_indice`
+
+### RF-34 · Ver el detalle de un producto desde cualquier reporte.
+
+- ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
+- ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
+
+### RF-36 · Alertas en la aplicación para productos de riesgo alto.
+
+- ✅ `api/tests/test_consultas.py` · `test_alertas_coinciden_con_riesgo_alto`
+- ✅ `api/tests/test_consultas.py` · `test_marcar_alerta_como_atendida`
+- ✅ `datos/tests/test_integracion.py` · `test_alertas_solo_para_riesgo_alto`
+- ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
+
+### RNF-01 · Mecanismo de autenticación.
+
+- ✅ `api/tests/test_auth.py` · `test_accesos_quedan_registrados`
+- ✅ `api/tests/test_auth.py` · `test_login_correcto_entrega_token_con_expiracion`
+- ✅ `api/tests/test_auth.py` · `test_mensaje_no_revela_si_el_usuario_existe`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/alertas]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/auth/yo]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/productos/20999999/historial]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/productos/20999999]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/productos]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/riesgo]`
+- ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/usuarios]`
+- ✅ `api/tests/test_auth.py` · `test_token_alterado_o_expirado`
+- ✅ `api/tests/test_auth.py` · `test_usuario_desactivado_pierde_acceso_aunque_tenga_token`
+- ✅ `api/tests/test_usuarios.py` · `test_administrador_crea_y_lista`
+- ✅ `api/tests/test_usuarios.py` · `test_administrador_no_puede_desactivarse`
+- ✅ `api/tests/test_usuarios.py` · `test_cambiar_clave_y_rol`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]`
+- ✅ `api/tests/test_usuarios.py` · `test_usuario_duplicado`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos0]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos1]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos2]`
+- ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos3]`
+
+### RNF-02 · Protección de credenciales.
+
+- ✅ `api/tests/test_auth.py` · `test_contrasenas_guardadas_con_bcrypt`
+
+### RNF-03 · Integridad de los datos cargados.
+
+- ✅ `api/tests/test_consultas.py` · `test_historial_de_producto_con_varios_lotes_no_duplica_ventas`
+- ✅ `datos/tests/test_integracion.py` · `test_rechaza_exactamente_los_errores_inyectados`
+- ✅ `datos/tests/test_integracion.py` · `test_totales_del_almacen_coinciden_con_las_fuentes` — Suma de las filas válidas de los archivos = suma en el almacén (descontando rechazos).
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_cruce_directo_duplicaria_las_ventas` — Evidencia del problema que evita la vista: unir ventas con inventario por lote infla las ventas.
+- ✅ `datos/tests/test_integracion_lotes.py` · `test_integracion_entre_hechos_conserva_los_totales` — La vista producto × día suma cada hecho por separado: ningún total cambia al cruzarlos.
+- ✅ `datos/tests/test_modelo_dw.py` · `test_dim_tiempo_cumple_dos_roles`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_dw_es_autocontenido` — Ninguna llave foránea del esquema dw apunta a otro esquema.
+- ✅ `datos/tests/test_modelo_dw.py` · `test_llaves_primarias_de_los_hechos`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_registro_de_riesgo_valido`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores0-ck_riesgo_nivel]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores1-ck_riesgo_ur]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores2-ck_riesgo_dc]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores3-ck_riesgo_ir]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_coherencia_del_indice[valores4-ck_riesgo_lotes]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[INSERT INTO dw.hechos_ventas (fecha_key, producto_key, unidades) VALUES (20261026, 1, -3)-ck_ventas_unidades]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql0-ck_inventario_stock]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql1-ck_inventario_vencimiento]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql10-ck_dim_tiempo_fin_semana]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql2-ck_inventario_lote]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql3-fk_inventario_producto]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql4-fk_inventario_tiempo]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql5-ck_riesgo_lote_cuadre]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql7-ck_dim_producto_sku]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql8-ck_dim_producto_unidad]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_reglas_de_dominio[sql9-ck_dim_tiempo_key]`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_todas_las_restricciones_tienen_nombre_estandar`
+- ✅ `datos/tests/test_modelo_dw.py` · `test_todas_las_tablas_y_columnas_estan_documentadas`
+
+### RNF-06 · Tiempo de respuesta.
+
+- ✅ `api/tests/test_consultas.py` · `test_tiempo_de_respuesta`
+
+### RNF-07 · Disponibilidad en horario de atención.
+
+- ✅ `api/tests/test_consultas.py` · `test_salud_sin_autenticacion`
+

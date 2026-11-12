@@ -50,9 +50,10 @@ class ProductoRiesgo(BaseModel):
     categoria: str
     unidad_medida: str
     stock: float
-    fecha_vencimiento: date | None
-    dhr: int | None = Field(description="Días hasta retiro")
-    ur: float = Field(description="Unidades en riesgo")
+    lotes: int = Field(description="Cantidad de lotes con stock")
+    fecha_vencimiento: date | None = Field(description="Vencimiento del lote que vence primero")
+    dhr: int | None = Field(description="Días hasta retiro del lote que vence primero")
+    ur: float = Field(description="Unidades en riesgo (suma de los lotes)")
     ir: float = Field(description="Índice de riesgo, entre 0 y 1")
     nivel: Nivel
 
@@ -81,6 +82,17 @@ class ProductoBusqueda(BaseModel):
     nivel: Nivel | None
 
 
+class LoteRiesgo(BaseModel):
+    """Detalle por lote: cuántas unidades alcanzan a venderse antes del retiro (FEFO) y cuántas retirar."""
+    lote: str
+    fecha_vencimiento: date
+    fecha_retiro: date
+    dhr: int = Field(description="Días hasta el retiro del lote")
+    stock: float
+    unidades_vendibles: float
+    ur: float = Field(description="Unidades del lote que habrá que retirar si no se actúa")
+
+
 class DetalleProducto(BaseModel):
     """Detalle del producto con las variables que explican su índice (RF-03, RF-04, RF-27, RF-34)."""
     sku: str
@@ -91,7 +103,7 @@ class DetalleProducto(BaseModel):
     costo_unitario: float | None
     fecha_calculo: date | None
     stock: float | None
-    fecha_vencimiento: date | None
+    fecha_vencimiento: date | None = Field(description="Vencimiento del lote que vence primero")
     dias_hasta_vencimiento: int | None = Field(description="Días restantes de vida útil")
     dias_anticipacion: int = Field(description="Criterio de retiro de la categoría")
     fecha_retiro: date | None
@@ -106,6 +118,7 @@ class DetalleProducto(BaseModel):
     umbral_alto: float | None
     merma_30_dias: float = Field(description="Unidades mermadas en los últimos 30 días")
     merma_30_dias_costo: float = Field(description="Costo de la merma de los últimos 30 días ($)")
+    lotes: list[LoteRiesgo] = Field(default_factory=list, description="Lotes con stock, del que vence primero al último")
 
 
 class DiaHistorial(BaseModel):

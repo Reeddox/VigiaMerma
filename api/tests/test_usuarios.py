@@ -1,6 +1,8 @@
 """Administración de usuarios y permisos por rol."""
 import pytest
 
+pytestmark = pytest.mark.requisito("RF-01", "RNF-01")
+
 
 @pytest.mark.parametrize("quien", ["operario", "jefa"])
 def test_solo_administrador_gestiona_usuarios(cliente, request, quien):

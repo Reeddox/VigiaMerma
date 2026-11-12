@@ -15,9 +15,21 @@ Convenciones (documentadas en el README):
     todo el stock queda en riesgo e IR = 1. Así IR siempre está entre 0 y 1.
   * Si VPD = 0, DC no está definido (None) y todo el stock queda en riesgo.
   * Si stock = 0, UR = 0 e IR = 0.
+
+Cálculo por lote (salida FEFO: primero vence, primero sale)
+  Un producto puede tener varios lotes con distinto vencimiento. Los lotes se
+  ordenan por vencimiento y la demanda se asigna primero al que vence antes:
+
+    demanda hasta el retiro del lote i  = VPD × máx(DHR_i; 0)
+    vendible_i = mín(stock_i; máx(0; demanda_i − vendido en lotes anteriores))
+    UR_i       = stock_i − vendible_i
+
+  Del producto: UR = Σ UR_i, IR = UR / stock total, DHR = el del lote que vence
+  primero. Con un solo lote, el resultado es idéntico a la fórmula del informe.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 import pandas as pd
@@ -61,66 +73,110 @@ def clasificar(ir: float, umbral_medio: float, umbral_alto: float) -> str:
     return "bajo"
 
 
+# ---------- Reparto FEFO entre lotes ----------
+
+def repartir_fefo(lotes: list[tuple[float, int]], vpd: float) -> list[tuple[float, float]]:
+    """Recibe [(stock, DHR)] ordenados por vencimiento y devuelve [(vendible, UR)] por lote."""
+    vendido = 0.0
+    resultado = []
+    for stock, dhr in lotes:
+        demanda_hasta_retiro = vpd * max(dhr, 0)
+        vendible = min(stock, max(0.0, demanda_hasta_retiro - vendido))
+        vendido += vendible
+        resultado.append((vendible, stock - vendible))
+    return resultado
+
+
 # ---------- Cálculo para todos los productos ----------
 
-COLUMNAS_INVENTARIO = ["producto_key", "stock", "fecha_vencimiento", "dias_anticipacion",
+COLUMNAS_INVENTARIO = ["producto_key", "lote", "stock", "fecha_vencimiento", "dias_anticipacion",
                        "dias_vpd", "umbral_medio", "umbral_alto"]
 
 
-def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_calculo: date) -> pd.DataFrame:
-    """Calcula los indicadores de cada producto.
+@dataclass
+class ResultadoRiesgo:
+    productos: pd.DataFrame   # una fila por producto (listado priorizado)
+    lotes: pd.DataFrame       # una fila por lote con stock (unidades a retirar de cada lote)
 
-    inventario: una fila por producto con COLUMNAS_INVENTARIO (stock del último cierre).
+
+def _vacio(valor) -> bool:
+    return valor is None or (not isinstance(valor, str) and pd.isna(valor))
+
+
+def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_calculo: date) -> ResultadoRiesgo:
+    """Calcula los indicadores de cada producto y de cada uno de sus lotes.
+
+    inventario: una fila por lote del último cierre (COLUMNAS_INVENTARIO; 'lote' es opcional).
     ventas: columnas producto_key, fecha, unidades (puede traer días de más; se filtra por n).
     """
-    faltan = set(COLUMNAS_INVENTARIO) - set(inventario.columns)
+    inv = inventario.copy()
+    if "lote" not in inv.columns:
+        inv["lote"] = "L1"
+    faltan = set(COLUMNAS_INVENTARIO) - set(inv.columns)
     if faltan:
         raise ValueError(f"faltan columnas en inventario: {sorted(faltan)}")
-
-    inv = inventario.copy()
     inv["stock"] = inv["stock"].astype(float)
     inv["dias_vpd"] = inv["dias_vpd"].astype(int)
 
     # Unidades vendidas dentro de la ventana de cada producto: [fecha_calculo − n, fecha_calculo − 1]
-    vendidas = pd.Series(0.0, index=inv["producto_key"])
+    params = inv.groupby("producto_key", sort=False).first()
+    vendidas = pd.Series(0.0, index=params.index)
     if not ventas.empty:
-        v = ventas.merge(inv[["producto_key", "dias_vpd"]], on="producto_key", how="inner")
+        v = ventas.merge(params[["dias_vpd"]], left_on="producto_key", right_index=True, how="inner")
         dias_atras = v["fecha"].map(lambda f: (fecha_calculo - f).days)
         en_ventana = (dias_atras >= 1) & (dias_atras <= v["dias_vpd"])
         suma = v[en_ventana].groupby("producto_key")["unidades"].sum().astype(float)
-        vendidas = vendidas.add(suma, fill_value=0.0).reindex(inv["producto_key"])
+        vendidas = vendidas.add(suma, fill_value=0.0).reindex(params.index)
 
-    filas = []
-    for (_, p), total in zip(inv.iterrows(), vendidas.values):
-        vpd = venta_promedio_diaria(float(total), int(p["dias_vpd"]))
-        stock = float(p["stock"])
-        venc = p["fecha_vencimiento"]
-        tiene_venc = venc is not None and not pd.isna(venc)
-        if stock <= 0 or not tiene_venc:
-            dhr = dias_hasta_retiro(venc, int(p["dias_anticipacion"]), fecha_calculo) if tiene_venc else None
-            ur, ir = 0.0, 0.0
-        else:
-            dhr = dias_hasta_retiro(venc, int(p["dias_anticipacion"]), fecha_calculo)
-            ur = unidades_en_riesgo(stock, vpd, dhr)
-            ir = indice_riesgo(ur, stock)
+    filas_producto, filas_lote = [], []
+    for producto_key, grupo in inv.groupby("producto_key", sort=False):
+        p = params.loc[producto_key]
+        antic = int(p["dias_anticipacion"])
+        vpd = venta_promedio_diaria(float(vendidas.loc[producto_key]), int(p["dias_vpd"]))
+
+        con_stock = grupo[(grupo["stock"] > 0) & grupo["fecha_vencimiento"].map(lambda f: not _vacio(f))]
+        con_stock = con_stock.sort_values(["fecha_vencimiento", "lote"])
+        dhrs = [dias_hasta_retiro(f, antic, fecha_calculo) for f in con_stock["fecha_vencimiento"]]
+        reparto = repartir_fefo(list(zip(con_stock["stock"], dhrs)), vpd)
+
+        ur = 0.0
+        for (_, lote), dhr, (vendible, _ur) in zip(con_stock.iterrows(), dhrs, reparto):
+            ur_lote = round(lote["stock"] - round(vendible, 3), 3)
+            ur += ur_lote
+            filas_lote.append({
+                "producto_key": int(producto_key), "lote": lote["lote"], "stock": lote["stock"],
+                "fecha_vencimiento": lote["fecha_vencimiento"], "dhr": dhr,
+                "unidades_vendibles": round(vendible, 3), "ur": ur_lote,
+            })
+
+        stock = float(con_stock["stock"].sum())
+        ur = round(ur, 3)  # suma de los lotes: el total del producto cuadra con su detalle
+        ir = round(indice_riesgo(ur, stock), 4)
+        venc = con_stock["fecha_vencimiento"].iloc[0] if len(con_stock) else None
         dc = dias_cobertura(stock, vpd)
-        filas.append({
-            "producto_key": int(p["producto_key"]),
+        filas_producto.append({
+            "producto_key": int(producto_key),
             "stock": stock,
-            "fecha_vencimiento": venc if tiene_venc else None,
-            "dias_anticipacion": int(p["dias_anticipacion"]),
+            "lotes": len(con_stock),
+            "fecha_vencimiento": venc,
+            "dias_anticipacion": antic,
             "dias_vpd": int(p["dias_vpd"]),
             "vpd": round(vpd, 3),
-            "dias_hasta_vencimiento": (venc - fecha_calculo).days if tiene_venc else None,
-            "dhr": dhr,
+            "dias_hasta_vencimiento": (venc - fecha_calculo).days if venc is not None else None,
+            "dhr": dhrs[0] if dhrs else None,
             "dc": None if dc is None else round(dc, 2),
-            "ur": round(ur, 3),
-            "ir": round(ir, 4),
+            "ur": ur,
+            "ir": ir,
+            # se clasifica con el IR redondeado que se guarda: nivel e IR quedan siempre coherentes
             "nivel": clasificar(ir, float(p["umbral_medio"]), float(p["umbral_alto"])),
             "umbral_medio": float(p["umbral_medio"]),
             "umbral_alto": float(p["umbral_alto"]),
         })
-    resultado = pd.DataFrame(filas)
-    if resultado.empty:
-        return resultado
-    return resultado.sort_values(["ir", "dhr"], ascending=[False, True], na_position="last").reset_index(drop=True)
+
+    productos = pd.DataFrame(filas_producto)
+    if not productos.empty:
+        productos = productos.sort_values(["ir", "dhr"], ascending=[False, True], na_position="last")
+        productos = productos.reset_index(drop=True)
+    lotes = pd.DataFrame(filas_lote, columns=["producto_key", "lote", "stock", "fecha_vencimiento", "dhr",
+                                              "unidades_vendibles", "ur"])
+    return ResultadoRiesgo(productos=productos, lotes=lotes)

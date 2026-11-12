@@ -20,27 +20,25 @@ def listado(nivel: list[Nivel] | None = Query(None, description="Filtrar por niv
     """Productos del último cálculo ordenados de mayor a menor índice de riesgo,
     con su nivel y los días hasta el retiro. Incluye el conteo por nivel."""
     cab = conn.execute("""
-        SELECT max(fecha_key) AS fk FROM dw.indicadores_riesgo""").fetchone()
+        SELECT max(fecha_key) AS fk FROM dw.hechos_riesgo""").fetchone()
     if cab["fk"] is None:
         return ListadoRiesgo(fecha_calculo=None, actualizado_en=None, total=0,
                              resumen=ResumenNiveles(), productos=[])
     fk = cab["fk"]
     meta = conn.execute("""
-        SELECT t.fecha, max(i.calculado_en) AS actualizado_en
-        FROM dw.indicadores_riesgo i JOIN dw.dim_tiempo t USING (fecha_key)
-        WHERE i.fecha_key = %s GROUP BY t.fecha""", (fk,)).fetchone()
+        SELECT t.fecha, max(r.fecha_calculo) AS actualizado_en
+        FROM dw.hechos_riesgo r JOIN dw.dim_tiempo t USING (fecha_key)
+        WHERE r.fecha_key = %s GROUP BY t.fecha""", (fk,)).fetchone()
     conteo = {r["nivel"]: r["n"] for r in conn.execute(
-        "SELECT nivel, count(*) AS n FROM dw.indicadores_riesgo WHERE fecha_key = %s GROUP BY nivel", (fk,))}
+        "SELECT nivel, count(*) AS n FROM dw.hechos_riesgo WHERE fecha_key = %s GROUP BY nivel", (fk,))}
 
     filas = conn.execute("""
-        SELECT p.sku, p.descripcion, p.categoria, p.unidad_medida, i.stock, i.fecha_vencimiento,
-               i.dhr, i.ur, i.ir, i.nivel
-        FROM dw.indicadores_riesgo i
-        JOIN dw.v_producto p USING (producto_key)
-        WHERE i.fecha_key = %(fk)s
-          AND (%(niveles)s::text[] IS NULL OR i.nivel = ANY(%(niveles)s::text[]))
-          AND (%(cat)s::text IS NULL OR p.categoria_codigo = %(cat)s::text)
-        ORDER BY i.ir DESC, i.dhr ASC NULLS LAST, i.ur DESC
+        SELECT sku, descripcion, categoria, unidad_medida, stock, lotes, fecha_vencimiento, dhr, ur, ir, nivel
+        FROM dw.v_riesgo
+        WHERE fecha_key = %(fk)s
+          AND (%(niveles)s::text[] IS NULL OR nivel = ANY(%(niveles)s::text[]))
+          AND (%(cat)s::text IS NULL OR categoria_codigo = %(cat)s::text)
+        ORDER BY ir DESC, dhr ASC NULLS LAST, ur DESC
         LIMIT %(lim)s""",
         {"fk": fk, "niveles": nivel, "cat": categoria, "lim": limite}).fetchall()
 

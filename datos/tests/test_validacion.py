@@ -1,8 +1,13 @@
+
+
 from datetime import date
 
 import pandas as pd
+import pytest
 
 from merma_etl.validacion import Contexto, validar
+
+pytestmark = pytest.mark.requisito("RF-10", "RF-11")
 
 CTX = Contexto(hoy=date(2026, 10, 27), skus={"20010001", "20010002"},
                categorias={"lacteos", "quesos"}, motivos={"vencimiento", "deterioro", "otro"})

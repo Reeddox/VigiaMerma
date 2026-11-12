@@ -2,6 +2,8 @@ from datetime import date
 
 import pytest
 
+pytestmark = pytest.mark.requisito("RF-11")
+
 from merma_etl import normalizacion as nz
 
 

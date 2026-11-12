@@ -20,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("esquema", help="crea o actualiza los esquemas staging, dw y app")
 
+    r = sub.add_parser("reiniciar-dw", help="borra y recrea el DW (conserva usuarios, categorías y umbrales)")
+    r.add_argument("--confirmar", action="store_true", help="obligatorio: confirma que se borrarán los datos del DW")
+
     g = sub.add_parser("generar", help="genera archivos de prueba (con errores a propósito)")
     g.add_argument("--salida", type=Path, default=config.carpeta_entrada())
     g.add_argument("--fecha-fin", type=_fecha, default=config.hoy() - timedelta(days=1),
@@ -40,6 +43,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("resumen", help="muestra la última ejecución y los productos de mayor riesgo")
 
+    m = sub.add_parser("exportar-modelo", help="genera el DDL para erwin y el diccionario de datos del DW")
+    m.add_argument("--salida", type=Path, default=config.RAIZ.parent / "docs" / "modelo-datos")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(asctime)s %(levelname)s %(message)s")
@@ -57,6 +63,17 @@ def main(argv: list[str] | None = None) -> int:
         from .db import aplicar_esquema
         for nombre in aplicar_esquema(url):
             print(f"  aplicado {nombre}")
+        return 0
+
+    if args.comando == "reiniciar-dw":
+        if not args.confirmar:
+            print("Esto borra todos los datos del DW, las alertas y la bitácora del ETL.")
+            print("Usuarios, categorías y umbrales se conservan. Para continuar agregue --confirmar")
+            return 1
+        from .db import reiniciar_dw
+        for nombre in reiniciar_dw(url):
+            print(f"  aplicado {nombre}")
+        print("DW reinstalado. Vuelva a cargar los archivos con: python -m merma_etl cargar")
         return 0
 
     if args.comando == "cargar":
@@ -82,6 +99,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Índice al {fecha}: {n} productos, {alertas} en riesgo alto")
         return 0
 
+    if args.comando == "exportar-modelo":
+        from .modelo import exportar
+        for ruta in exportar(url, args.salida):
+            print(f"  generado {ruta}")
+        return 0
+
     if args.comando == "resumen":
         from .db import conectar
         with conectar(url) as conn:
@@ -91,12 +114,13 @@ def main(argv: list[str] | None = None) -> int:
                 inicio = e[1].astimezone(config.ZONA_HORARIA)  # la base guarda en UTC
                 print(f"Última ejecución {e[0]} ({inicio:%Y-%m-%d %H:%M}): {e[2]}, leídos {e[3]}, "
                       f"rechazados {e[4]}, nuevos {e[5]}, índice al {e[6]}")
-            print(f"\n{'SKU':<10} {'Producto':<34} {'Stock':>7} {'VPD':>7} {'DHR':>4} {'DC':>6} {'UR':>7} {'IR':>6}  Nivel")
-            for r in conn.execute("SELECT sku, descripcion, stock, vpd, dhr, dc, ur, ir, nivel "
+            print(f"\n{'SKU':<10} {'Producto':<34} {'Stock':>7} {'Lotes':>5} {'VPD':>7} {'DHR':>4} {'DC':>6} "
+                  f"{'UR':>7} {'IR':>6}  Nivel")
+            for r in conn.execute("SELECT sku, descripcion, stock, vpd, dhr, dc, ur, ir, nivel, lotes "
                                   "FROM dw.v_riesgo_actual LIMIT 15"):
                 dc = "-" if r[5] is None else f"{r[5]:.1f}"
                 dhr = "-" if r[4] is None else r[4]
-                print(f"{r[0]:<10} {r[1][:34]:<34} {r[2]:>7.1f} {r[3]:>7.2f} {dhr:>4} {dc:>6} "
+                print(f"{r[0]:<10} {r[1][:34]:<34} {r[2]:>7.1f} {r[9]:>5} {r[3]:>7.2f} {dhr:>4} {dc:>6} "
                       f"{r[6]:>7.1f} {r[7]:>6.3f}  {r[8]}")
         return 0
     return 1

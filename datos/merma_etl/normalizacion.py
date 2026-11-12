@@ -76,6 +76,24 @@ def normalizar_sku(valor) -> str:
     return texto
 
 
+_PATRON_LOTE = re.compile(r"^[0-9A-Z._/-]{1,30}$")
+LOTE_SIN_STOCK = "SIN-STOCK"
+
+
+def normalizar_lote(valor) -> str:
+    """'  l-2610 ' -> 'L-2610'. Código del lote tal como lo informa la sucursal."""
+    texto = re.sub(r"\s+", "", str(valor)).upper()
+    texto = re.sub(r"^(\d+)\.0+$", r"\1", texto)
+    if not _PATRON_LOTE.match(texto):
+        raise ValorInvalido(f"lote con formato inválido: '{valor}'")
+    return texto
+
+
+def lote_por_vencimiento(vencimiento: date | None) -> str:
+    """Si el archivo no trae lote, cada fecha de vencimiento distinta se trata como un lote."""
+    return f"V{vencimiento:%Y%m%d}" if vencimiento else LOTE_SIN_STOCK
+
+
 def parsear_fecha(valor) -> date:
     if isinstance(valor, datetime):
         return valor.date()

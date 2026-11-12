@@ -87,6 +87,16 @@ PRODUCTOS = [
 CONTROL = ProductoPrueba("20999999", "Yogur control (caso de prueba)", "Lácteos", "Control", "UN", 300, 30, 15, 1.0)
 CONTROL_STOCK, CONTROL_VPD, CONTROL_DHR = 120, 15, 5
 
+# Segundo control: dos lotes con distinto vencimiento (reparto FEFO).
+#   lote LC-A: 30 u. con DHR 1  → se venden 20 (VPD 20 × 1 día) → UR 10
+#   lote LC-B: 60 u. con DHR 4  → demanda hasta su retiro 80 − 20 ya asignadas = 60 → UR 0
+#   producto: stock 90, UR 10, IR 0,1111 (bajo). Sin separar lotes daría UR 70 e IR 0,78 (alto).
+CONTROL_FEFO = ProductoPrueba("20999998", "Yogur control FEFO (caso de prueba)", "Lácteos", "Control", "UN",
+                              300, 30, 20, 1.0)
+CONTROL_FEFO_VPD = 20
+CONTROL_FEFO_LOTES = [("LC-A", 30, 1), ("LC-B", 60, 4)]   # (lote, stock, DHR en la fecha de cálculo)
+CONTROLES = {CONTROL.sku, CONTROL_FEFO.sku}
+
 MOTIVOS_DETERIORO = ["deterioro", "dano_manipulacion", "rotura_envase", "falla_frio"]
 
 
@@ -99,7 +109,7 @@ def _num(valor: float, unidad: str) -> str:
 
 def _simular(rng: np.random.Generator, p: ProductoPrueba, dias: list[date]):
     antic = CALENDARIO[p.categoria]
-    lotes: list[list] = []  # [cantidad, vencimiento]
+    lotes: list[list] = []  # [cantidad, vencimiento, código de lote]
     stock_filas, venta_filas, merma_filas = [], [], []
     redondeo = 0 if p.unidad == "UN" else 1
 
@@ -107,7 +117,7 @@ def _simular(rng: np.random.Generator, p: ProductoPrueba, dias: list[date]):
         dias_cobertura = min(max(p.vida_util - antic - 1, 1), 10)
         cantidad = round(p.demanda * dias_cobertura * 0.65 * factor, redondeo)
         cantidad = max(cantidad, 1)
-        lotes.append([cantidad, dia + timedelta(days=p.vida_util)])
+        lotes.append([cantidad, dia + timedelta(days=p.vida_util), f"L{dia:%y%m%d}"])
 
     recibir(dias[0] - timedelta(days=1), 1.0)
     for dia in dias:
@@ -140,14 +150,16 @@ def _simular(rng: np.random.Generator, p: ProductoPrueba, dias: list[date]):
         if stock < p.demanda * min(2.0, max(p.vida_util - antic - 1, 1) * 0.6):
             recibir(dia, p.sobrepedido * float(rng.uniform(0.8, 1.3)))
             stock = sum(l[0] for l in lotes)
-        venc = min((l[1] for l in lotes), default=None)
-        stock_filas.append((dia, round(stock, redondeo), venc))
+        stock_filas.append((dia, [(l[2], round(l[0], redondeo), l[1]) for l in sorted(lotes, key=lambda l: l[1])]))
     return stock_filas, venta_filas, merma_filas
 
 
 def generar(carpeta: Path, fecha_fin: date, dias: int = 60, semilla: int = 42,
-            con_errores: bool = True, formato: str = "csv") -> dict:
-    """Genera los archivos y devuelve el manifiesto de errores inyectados."""
+            con_errores: bool = True, formato: str = "csv", con_lotes: bool = True) -> dict:
+    """Genera los archivos y devuelve el manifiesto de errores inyectados.
+
+    con_lotes=False imita una exportación sin detalle de lotes: una fila por producto
+    con el stock total y el vencimiento más próximo, sin la columna lote."""
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(semilla)
@@ -159,38 +171,61 @@ def generar(carpeta: Path, fecha_fin: date, dias: int = 60, semilla: int = 42,
     merma = {f: [] for f in fechas}
     for p in PRODUCTOS:
         s, v, m = _simular(rng, p, fechas)
-        for dia, cant, venc in s:
-            stock[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "stock": _num(cant, p.unidad),
-                               "fecha_vencimiento": venc.isoformat() if venc and cant > 0 else ""})
+        for dia, lotes_dia in s:
+            if not lotes_dia:
+                stock[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "lote": "", "stock": "0",
+                                   "fecha_vencimiento": ""})
+            elif con_lotes:
+                for lote, cant, venc in lotes_dia:
+                    stock[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "lote": lote,
+                                       "stock": _num(cant, p.unidad), "fecha_vencimiento": venc.isoformat()})
+            else:
+                total = round(sum(c for _, c, _ in lotes_dia), 1)
+                stock[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "stock": _num(total, p.unidad),
+                                   "fecha_vencimiento": lotes_dia[0][2].isoformat()})
         for dia, cant in v:
             ventas[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "unidades": _num(cant, p.unidad)})
         for dia, cant, motivo in m:
             merma[dia].append({"fecha": dia.isoformat(), "sku": p.sku, "cantidad": _num(cant, p.unidad),
                                "motivo": motivo})
 
-    # Producto de control: VPD exacta de 15 y DHR 5 en la fecha de cálculo
-    venc_control = fecha_calculo + timedelta(days=CONTROL_DHR + CALENDARIO[CONTROL.categoria])
+    # Productos de control: valores exactos en la fecha de cálculo
+    antic = CALENDARIO[CONTROL.categoria]
+    venc_control = fecha_calculo + timedelta(days=CONTROL_DHR + antic)
     for dia in fechas:
-        stock[dia].append({"fecha": dia.isoformat(), "sku": CONTROL.sku, "stock": str(CONTROL_STOCK),
-                           "fecha_vencimiento": venc_control.isoformat()})
+        stock[dia].append({"fecha": dia.isoformat(), "sku": CONTROL.sku, "lote": "LC-001",
+                           "stock": str(CONTROL_STOCK), "fecha_vencimiento": venc_control.isoformat()})
         ventas[dia].append({"fecha": dia.isoformat(), "sku": CONTROL.sku, "unidades": str(CONTROL_VPD)})
+        if con_lotes:
+            for lote, cant, dhr in CONTROL_FEFO_LOTES:
+                stock[dia].append({"fecha": dia.isoformat(), "sku": CONTROL_FEFO.sku, "lote": lote,
+                                   "stock": str(cant),
+                                   "fecha_vencimiento": (fecha_calculo + timedelta(days=dhr + antic)).isoformat()})
+        else:
+            stock[dia].append({"fecha": dia.isoformat(), "sku": CONTROL_FEFO.sku,
+                               "stock": str(sum(c for _, c, _ in CONTROL_FEFO_LOTES)),
+                               "fecha_vencimiento": (fecha_calculo + timedelta(
+                                   days=min(d for _, _, d in CONTROL_FEFO_LOTES) + antic)).isoformat()})
+        ventas[dia].append({"fecha": dia.isoformat(), "sku": CONTROL_FEFO.sku, "unidades": str(CONTROL_FEFO_VPD)})
 
     tablas: dict[str, pd.DataFrame] = {}
     for dia in fechas:
         sufijo = dia.strftime("%Y%m%d")
-        tablas[f"stock_{sufijo}"] = pd.DataFrame(stock[dia], columns=["fecha", "sku", "stock", "fecha_vencimiento"])
+        columnas_stock = ["fecha", "sku", "lote", "stock", "fecha_vencimiento"] if con_lotes else \
+            ["fecha", "sku", "stock", "fecha_vencimiento"]
+        tablas[f"stock_{sufijo}"] = pd.DataFrame(stock[dia], columns=columnas_stock)
         tablas[f"ventas_{sufijo}"] = pd.DataFrame(ventas[dia], columns=["fecha", "sku", "unidades"])
         filas_merma = [{"folio": f"M{sufijo}-{i + 1:03d}", **r} for i, r in enumerate(merma[dia])]
         tablas[f"merma_{sufijo}"] = pd.DataFrame(filas_merma, columns=["folio", "fecha", "sku", "cantidad", "motivo"])
 
-    todos = [*PRODUCTOS, CONTROL]
+    todos = [*PRODUCTOS, CONTROL, CONTROL_FEFO]
     tablas["productos"] = pd.DataFrame([{
         "sku": p.sku, "descripcion": p.descripcion, "categoria": p.categoria, "marca": p.marca,
         "unidad_medida": p.unidad, "costo_unitario": str(int(p.costo))} for p in todos])
     tablas["calendario_retiro"] = pd.DataFrame(
         [{"categoria": c, "dias_anticipacion": str(d)} for c, d in CALENDARIO.items()])
 
-    errores = _inyectar_errores(rng, tablas, fechas, fecha_fin) if con_errores else []
+    errores = _inyectar_errores(rng, tablas, fechas, fecha_fin, con_lotes) if con_errores else []
 
     for nombre, df in tablas.items():
         es_referencia = nombre in ("productos", "calendario_retiro")
@@ -207,6 +242,11 @@ def generar(carpeta: Path, fecha_fin: date, dias: int = 60, semilla: int = 42,
         "productos": len(todos),
         "producto_control": {"sku": CONTROL.sku, "stock": CONTROL_STOCK, "vpd": CONTROL_VPD, "dhr": CONTROL_DHR,
                              "ur_esperado": 45, "ir_esperado": 0.375, "dc_esperado": 8.0},
+        "producto_control_fefo": {"sku": CONTROL_FEFO.sku, "vpd": CONTROL_FEFO_VPD,
+                                  "lotes": [{"lote": l, "stock": c, "dhr": d} for l, c, d in CONTROL_FEFO_LOTES],
+                                  "ur_esperado": 10, "ir_esperado": 0.1111, "nivel_esperado": "bajo",
+                                  "ur_sin_lotes": 70, "ir_sin_lotes": 0.7778},
+        "con_lotes": con_lotes,
         "rechazos_esperados": sum(e["rechazos"] for e in errores),
         "errores": errores,
     }
@@ -215,18 +255,20 @@ def generar(carpeta: Path, fecha_fin: date, dias: int = 60, semilla: int = 42,
     return manifiesto
 
 
-def _inyectar_errores(rng, tablas: dict[str, pd.DataFrame], fechas: list[date], fecha_fin: date) -> list[dict]:
+def _inyectar_errores(rng, tablas: dict[str, pd.DataFrame], fechas: list[date], fecha_fin: date,
+                      con_lotes: bool = True) -> list[dict]:
     """Modifica o agrega filas con errores conocidos. Nunca toca el producto de control
     ni el último día (para que el cálculo del índice use un cierre completo)."""
     usadas: set[tuple[str, int]] = set()
     errores: list[dict] = []
     dias_validos = [d.strftime("%Y%m%d") for d in fechas[:-1]]
 
-    def elegir(prefijo: str) -> tuple[str, int]:
+    def elegir(prefijo: str, condicion=lambda fila: True) -> tuple[str, int]:
         while True:
             nombre = f"{prefijo}_{rng.choice(dias_validos)}"
             df = tablas[nombre]
-            candidatos = [i for i in df.index if df.at[i, "sku"] != CONTROL.sku and (nombre, i) not in usadas]
+            candidatos = [i for i in df.index if df.at[i, "sku"] not in CONTROLES and (nombre, i) not in usadas
+                          and condicion(df.loc[i])]
             if candidatos:
                 i = int(rng.choice(candidatos))
                 usadas.add((nombre, i))
@@ -237,8 +279,8 @@ def _inyectar_errores(rng, tablas: dict[str, pd.DataFrame], fechas: list[date], 
         errores.append({"archivo": nombre + ext, "fila": int(i) + 2, "campo": campo,
                         "error": descripcion, "efecto": efecto, "rechazos": rechazos})
 
-    def mutar(prefijo, campo, valor, descripcion, efecto="rechazo", rechazos=1):
-        nombre, i = elegir(prefijo)
+    def mutar(prefijo, campo, valor, descripcion, efecto="rechazo", rechazos=1, condicion=lambda fila: True):
+        nombre, i = elegir(prefijo, condicion)
         tablas[nombre].at[i, campo] = valor(tablas[nombre].at[i, campo]) if callable(valor) else valor
         anotar(nombre, i, campo, descripcion, efecto, rechazos)
 
@@ -284,6 +326,9 @@ def _inyectar_errores(rng, tablas: dict[str, pd.DataFrame], fechas: list[date], 
     mutar("stock", "fecha", lambda v: date.fromisoformat(v).strftime("%d/%m/%Y"),
           "fecha en formato dd/mm/aaaa", "estandarizado", 0)
     mutar("ventas", "sku", lambda v: f"{v}.0", "SKU con '.0' (exportado como número)", "estandarizado", 0)
+    if con_lotes:
+        mutar("stock", "lote", lambda v: f" {v.lower()} ", "lote en minúsculas y con espacios", "estandarizado", 0,
+              condicion=lambda fila: fila["lote"] != "")
     mutar("merma", "motivo", "VENCIDO", "motivo con sinónimo y mayúsculas", "estandarizado", 0)
     df = tablas["productos"]
     df.at[0, "categoria"] = " LÁCTEOS "

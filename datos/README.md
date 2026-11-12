@@ -11,7 +11,7 @@ Esta carpeta contiene la primera pieza del sistema:
 | Generador de datos de prueba con errores a propósito | `merma_etl/generador.py` | — |
 | ETL: extracción, validación, estandarización, carga incremental, bitácora | `merma_etl/` | RF-06 a RF-13 |
 | Índice de riesgo y alertas | `merma_etl/indice.py`, `merma_etl/carga.py` | RF-20 a RF-27, RF-36 |
-| Pruebas automáticas (106) | `tests/` | — |
+| Pruebas automáticas (152) | `tests/` | — |
 
 La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcleo y se construyen después.
 
@@ -66,8 +66,8 @@ Resultado esperado de `cargar` con los valores por defecto (semilla 42, 60 días
 ```
 Ejecución 1: con_rechazos
   archivos procesados 182, omitidos (ya cargados) 0
-  registros leídos 4557, válidos 4540, rechazados 17, nuevos 4531, ya existentes 9
-  índice al 2026-10-27: 35 productos, 16 en riesgo alto
+  registros leídos 5422, válidos 5405, rechazados 17, nuevos 5396, ya existentes 9
+  índice al 2026-10-27: 36 productos, 7 en riesgo alto
 ```
 
 Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "ya existentes" son las categorías del calendario, que ya venían en las semillas con los mismos valores. Si se vuelve a ejecutar `cargar`, todos los archivos aparecen como *omitidos* y no se duplica nada.
@@ -81,6 +81,8 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 | `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD]` | Ejecuta el ETL completo y calcula el índice. |
 | `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
 | `python -m merma_etl resumen` | Muestra la última ejecución y los 15 productos de mayor riesgo. |
+| `python -m merma_etl exportar-modelo [--salida carpeta]` | Genera desde la base el DDL para erwin y el diccionario de datos del DW (por defecto en `docs/modelo-datos`). |
+| `python -m merma_etl reiniciar-dw --confirmar` | Borra y recrea el DW, las alertas y la bitácora; conserva usuarios, categorías y umbrales. Después hay que volver a ejecutar `cargar`. |
 
 Agregue `-v` antes del comando para ver el detalle por archivo.
 
@@ -115,7 +117,7 @@ python -m pytest                    # 90 pruebas unitarias; las de integración 
 Para incluir las 16 pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
 
 ```bash
-python -m pytest                    # con TEST_DATABASE_URL definida: 106 pruebas
+python -m pytest                    # con TEST_DATABASE_URL definida: 152 pruebas
 python -m pytest -m "not integracion"   # solo unitarias
 ```
 
@@ -221,25 +223,43 @@ Clasificación por categoría (`app.umbral_riesgo`): IR < umbral medio → **baj
 - **VPD = 0.** Sin ventas, DC no está definido (se guarda vacío) y todo el stock queda en riesgo.
 - **Stock = 0.** UR = 0, IR = 0 y nivel bajo.
 - **Muchos productos en riesgo alto en los datos de prueba.** Varios perecibles de vida corta llegan a la fecha de cálculo con DHR 0 o 1. Es esperable con estos umbrales de prueba; con datos reales hay que calibrar los umbrales.
-- **Grano del stock.** Una fila por producto y día, con el vencimiento **más próximo** del stock en sala. Si Tottus exporta por lote, se podría calcular el índice por lote; queda como mejora.
+- **Grano del stock: por lote.** Un producto puede tener en sala varios lotes con distinto vencimiento. El inventario se guarda por producto, día y lote. Si el archivo no trae la columna `lote`, cada fecha de vencimiento distinta se trata como un lote (`V` + AAAAMMDD).
+- **Reparto FEFO entre lotes.** Los lotes se ordenan por vencimiento y la venta esperada se asigna primero al que vence antes:
+  - demanda hasta el retiro del lote *i* = VPD × máx(DHR*i*; 0);
+  - vendible*i* = mín(stock*i*; demanda*i* − lo ya vendido de lotes anteriores);
+  - UR*i* = stock*i* − vendible*i*.
 
-Los indicadores se guardan precalculados en `dw.indicadores_riesgo` (una fila por producto y fecha de cálculo), para que la API y Power BI solo consulten. La vista `dw.v_riesgo_actual` entrega el último cálculo ordenado de mayor a menor riesgo, lista para el listado priorizado de la app.
+  Del producto se informa UR = Σ UR*i*, IR = UR / stock total y el DHR del lote que vence primero. Con un solo lote, el resultado es idéntico a la fórmula del informe.
+- **Por qué importa.** El producto de control `20999998` tiene 30 unidades que se retiran en 1 día y 60 que se retiran en 4, y vende 20 diarias. Por lote, solo hay que retirar 10 unidades (IR 0,11, bajo). Si se usara solo el vencimiento más próximo, el cálculo diría 70 unidades (IR 0,78, alto). Con los datos de prueba, el número de productos en riesgo alto baja de 16 a 7 al separar los lotes.
+
+Los indicadores se guardan precalculados en `dw.hechos_riesgo` (una fila por producto y fecha de cálculo) y su detalle en `dw.hechos_riesgo_lote` (unidades vendibles y a retirar de cada lote), para que la API y Power BI solo consulten. La vista `dw.v_riesgo_actual` entrega el último cálculo ordenado de mayor a menor riesgo, lista para el listado priorizado de la app.
 
 ---
 
 ## 7. Modelo de datos
 
-**`dw` (esquema en estrella)**
+**`dw` (data warehouse en estrella, autocontenido).** El detalle completo, con tipos, reglas, relaciones y diagrama, está en [`docs/modelo-datos`](../docs/modelo-datos/), que también incluye el material para erwin.
 
-- `dim_tiempo`: día, semana ISO, mes, trimestre y año, con nombres en español. Se precarga de 2025 a 2027 y el ETL agrega las fechas que falten.
-- `dim_producto`: SKU, descripción, marca, unidad, costo y categoría. La vista `v_producto` agrega el criterio de retiro y los umbrales.
-- `dim_motivo`: vencimiento, retiro por calendario, deterioro, daño por manipulación, rotura de envase, falla de frío y otro.
-- `hechos_inventario`: stock por producto y día.
-- `hechos_ventas`: unidades vendidas por producto y día.
-- `hechos_merma`: un registro por folio, con producto, fecha, motivo, cantidad y costo valorizado.
-- `indicadores_riesgo`: tabla precalculada del índice.
+| Tabla | Tipo | Grano / contenido | Llave primaria |
+|---|---|---|---|
+| `dim_tiempo` | Dimensión | Un día calendario (2024–2030 precargado; el ETL agrega los que falten). Cumple dos roles: fecha del hecho y fecha de vencimiento | `fecha_key` (AAAAMMDD) |
+| `dim_producto` | Dimensión (SCD 1) | Un SKU, con categoría y criterio de retiro | `producto_key` |
+| `dim_motivo` | Dimensión | Motivo de merma | `motivo_key` |
+| `hechos_inventario` | Hechos (snapshot) | Stock por producto, día y lote, con el vencimiento de cada lote | `fecha_key, producto_key, lote` |
+| `hechos_ventas` | Hechos | Unidades vendidas por producto y día | `fecha_key, producto_key` |
+| `hechos_merma` | Hechos (transacción) | Un registro de merma (folio) | `merma_key` (+ `folio` único) |
+| `hechos_riesgo` | Hechos (snapshot) | Indicadores del índice por producto y fecha de cálculo | `fecha_key, producto_key` |
+| `hechos_riesgo_lote` | Hechos (snapshot) | Unidades vendibles y a retirar de cada lote (FEFO) | `fecha_key, producto_key, lote` |
 
-**`app` (3FN):** `rol`, `usuario` (con `password_hash` para bcrypt), `categoria` (días de anticipación y n de la VPD), `umbral_riesgo`, `alerta`, y la bitácora en `etl_ejecucion`, `etl_archivo` y `etl_rechazo`.
+**Integración entre hechos.** Los hechos tienen granos distintos, así que no se deben unir directamente: unir ventas con inventario por lote repetiría cada venta tantas veces como lotes haya. La vista `dw.v_producto_dia` agrega cada hecho por separado al grano producto × día y recién después los une (*drill-across*). Las pruebas verifican que sus totales coinciden con los de cada tabla de hechos. Sobre ella se calcula `dw.v_tasa_merma_mensual` (RF-23): merma / (ventas + merma) por producto y mes.
+
+Las reglas del modelo se verifican con pruebas automáticas (`tests/test_modelo_dw.py`):
+- ninguna llave foránea sale del esquema `dw`;
+- todas las restricciones tienen nombre estándar (`pk_`, `fk_`, `uq_`, `ck_`);
+- todas las tablas y columnas tienen descripción;
+- las reglas de dominio y de coherencia del índice rechazan datos inválidos (por ejemplo, un nivel que no corresponde al IR, o UR mayor que el stock).
+
+**`app` (3FN):** `rol`, `usuario` (con `password_hash` para bcrypt), `categoria` (días de anticipación y n de la VPD), `umbral_riesgo`, `alerta`, `registro_acceso`, y la bitácora en `etl_ejecucion`, `etl_archivo` y `etl_rechazo`. Las vistas `dw.v_producto` y `dw.v_riesgo` unen el DW con esta configuración mediante `categoria_codigo`.
 
 **`staging`:** una tabla por tipo de archivo, todo como texto, con ejecución, archivo y número de fila. Guarda solo la última ejecución.
 

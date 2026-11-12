@@ -7,12 +7,12 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from ..db import obtener_conexion
-from ..esquemas import DetalleProducto, HistorialProducto, ProductoBusqueda
+from ..esquemas import DetalleProducto, HistorialProducto, LoteRiesgo, ProductoBusqueda
 from ..seguridad import usuario_actual
 
 router = APIRouter(prefix="/productos", tags=["Productos"], dependencies=[Depends(usuario_actual)])
 
-_ULTIMO = "(SELECT max(fecha_key) FROM dw.indicadores_riesgo)"
+_ULTIMO = "(SELECT max(fecha_key) FROM dw.hechos_riesgo)"
 
 
 @router.get("", response_model=list[ProductoBusqueda], summary="Buscar productos por SKU o nombre")
@@ -24,7 +24,7 @@ def buscar(q: str | None = Query(None, min_length=1, max_length=60, description=
     return conn.execute(f"""
         SELECT p.sku, p.descripcion, p.categoria, p.marca, p.unidad_medida, i.stock, i.nivel
         FROM dw.v_producto p
-        LEFT JOIN dw.indicadores_riesgo i ON i.producto_key = p.producto_key AND i.fecha_key = {_ULTIMO}
+        LEFT JOIN dw.hechos_riesgo i ON i.producto_key = p.producto_key AND i.fecha_key = {_ULTIMO}
         WHERE p.activo
           AND (%(patron)s::text IS NULL OR p.sku ILIKE %(patron)s OR
                dw.sin_tildes(p.descripcion) LIKE dw.sin_tildes(%(patron)s))
@@ -45,15 +45,21 @@ def _producto_o_404(conn, sku: str) -> dict:
 def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
     p = _producto_o_404(conn, sku)
     ind = conn.execute(f"""
-        SELECT t.fecha AS fecha_calculo, i.stock, i.fecha_vencimiento, i.dias_hasta_vencimiento, i.dhr,
-               i.vpd, i.dc, i.ur, i.ir, i.nivel
-        FROM dw.indicadores_riesgo i JOIN dw.dim_tiempo t USING (fecha_key)
-        WHERE i.producto_key = %s AND i.fecha_key = {_ULTIMO}""", (p["producto_key"],)).fetchone() or {}
+        SELECT fecha_calculo, stock, fecha_vencimiento, dias_hasta_vencimiento, dhr, vpd, dc, ur, ir, nivel
+        FROM dw.v_riesgo
+        WHERE producto_key = %s AND fecha_key = {_ULTIMO}""", (p["producto_key"],)).fetchone() or {}
     merma = conn.execute("""
         SELECT coalesce(sum(m.cantidad), 0) AS cantidad, coalesce(sum(m.costo_total), 0) AS costo
         FROM dw.hechos_merma m JOIN dw.dim_tiempo t USING (fecha_key)
         WHERE m.producto_key = %s AND t.fecha > %s""",
         (p["producto_key"], (ind.get("fecha_calculo") or date.today()) - timedelta(days=30))).fetchone()
+
+    lotes = conn.execute(f"""
+        SELECT lote, fecha_vencimiento, dhr, stock, unidades_vendibles, ur,
+               fecha_vencimiento - dias_anticipacion AS fecha_retiro
+        FROM dw.v_riesgo_lote
+        WHERE producto_key = %s AND fecha_key = {_ULTIMO}
+        ORDER BY fecha_vencimiento, lote""", (p["producto_key"],)).fetchall()
 
     venc = ind.get("fecha_vencimiento")
     return DetalleProducto(
@@ -65,6 +71,7 @@ def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
         dhr=ind.get("dhr"), vpd=ind.get("vpd"), dc=ind.get("dc"), ur=ind.get("ur"), ir=ind.get("ir"),
         nivel=ind.get("nivel"),
         merma_30_dias=merma["cantidad"], merma_30_dias_costo=merma["costo"],
+        lotes=[LoteRiesgo(**l) for l in lotes],
     )
 
 
@@ -83,14 +90,13 @@ def historial(sku: str,
         raise HTTPException(422, "'desde' debe ser anterior a 'hasta'")
     if (hasta - desde).days > 366:
         raise HTTPException(422, "El período máximo es de un año")
+    # v_producto_dia agrega cada hecho por separado (stock de todos los lotes, ventas y merma),
+    # así un producto con varios lotes no duplica sus ventas.
     dias = conn.execute("""
-        SELECT t.fecha, inv.stock,
-               coalesce(v.unidades, 0) AS ventas,
-               coalesce((SELECT sum(m.cantidad) FROM dw.hechos_merma m
-                         WHERE m.producto_key = %(pk)s AND m.fecha_key = t.fecha_key), 0) AS merma
+        SELECT t.fecha, pd.stock,
+               coalesce(pd.unidades_vendidas, 0) AS ventas, coalesce(pd.merma_cantidad, 0) AS merma
         FROM dw.dim_tiempo t
-        LEFT JOIN dw.hechos_inventario inv ON inv.fecha_key = t.fecha_key AND inv.producto_key = %(pk)s
-        LEFT JOIN dw.hechos_ventas v ON v.fecha_key = t.fecha_key AND v.producto_key = %(pk)s
+        LEFT JOIN dw.v_producto_dia pd ON pd.fecha_key = t.fecha_key AND pd.producto_key = %(pk)s
         WHERE t.fecha BETWEEN %(desde)s AND %(hasta)s
         ORDER BY t.fecha""", {"pk": p["producto_key"], "desde": desde, "hasta": hasta}).fetchall()
     return HistorialProducto(sku=p["sku"], desde=desde, hasta=hasta, dias=dias)
