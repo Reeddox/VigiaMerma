@@ -18,6 +18,10 @@ class Usuario {
   final String rol;
   final bool activo;
 
+  /// Rol con mayúscula inicial, para mostrarlo.
+  String get rolLegible =>
+      rol.isEmpty ? rol : rol[0].toUpperCase() + rol.substring(1);
+
   factory Usuario.desdeJson(Map<String, dynamic> json) => Usuario(
     usuarioId: json['usuario_id'] as int,
     username: json['username'] as String,
