@@ -211,6 +211,21 @@ const Map<String, dynamic> jsonAlerta = {
   'actualizada_en': '2026-11-12T02:05:10.5-03:00',
 };
 
+/// Una alerta ya revisada, para comprobar que los estados se muestran
+/// distinto y que marcar otra alerta no la cambia.
+const Map<String, dynamic> jsonAlertaRevisada = {
+  'alerta_id': 8,
+  'fecha': '2026-11-12',
+  'sku': '20999998',
+  'descripcion': 'Yogur control FEFO (caso de prueba)',
+  'categoria': 'Lácteos',
+  'indice_riesgo': 0.62,
+  'unidades_riesgo': 18.0,
+  'estado': 'revisada',
+  'atendida_por': 'Sebastián Ojeda',
+  'actualizada_en': '2026-11-12T08:30:00-03:00',
+};
+
 const List<Map<String, dynamic>> jsonBusqueda = [
   {
     'sku': '20999999',

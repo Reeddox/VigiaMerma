@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'config.dart';
 import 'estado/sesion.dart';
-import 'pantallas/pantalla_listado.dart';
 import 'pantallas/pantalla_login.dart';
+import 'pantallas/pantalla_principal.dart';
 import 'servicios/almacen_sesion.dart';
 import 'servicios/cliente_api.dart';
 import 'servicios/copia_local.dart';
@@ -72,7 +72,7 @@ class _VigiaMermaAppState extends State<VigiaMermaApp> {
             body: Center(child: CircularProgressIndicator()),
           ),
           EstadoSesion.sinSesion => PantallaLogin(sesion: widget.sesion),
-          EstadoSesion.activa => PantallaListado(
+          EstadoSesion.activa => PantallaPrincipal(
             sesion: widget.sesion,
             copia: widget.copia,
           ),

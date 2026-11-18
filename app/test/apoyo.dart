@@ -1,5 +1,7 @@
 // Utilidades compartidas por las pruebas de sesión y de pantallas.
 
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:vigiamerma/estado/sesion.dart';
@@ -64,9 +66,29 @@ Sesion sesionDePrueba(
 /// API simulada que responde según la ruta, con los datos de ejemplo.
 Future<http.Response> Function(http.Request) apiFalsa({
   Map<String, dynamic> riesgo = jsonRiesgo,
+  List<Map<String, dynamic>> alertas = const [jsonAlerta, jsonAlertaRevisada],
   Duration demoraLogin = Duration.zero,
 }) => (solicitud) async {
-  switch (solicitud.url.path) {
+  final ruta = solicitud.url.path;
+  // PATCH /alertas/{id}: devuelve la alerta con el estado pedido.
+  if (solicitud.method == 'PATCH' && ruta.startsWith('/alertas/')) {
+    final id = int.parse(ruta.substring('/alertas/'.length));
+    final estado = (jsonDecode(solicitud.body) as Map)['estado'];
+    for (final a in alertas) {
+      if (a['alerta_id'] == id) {
+        return respuestaJson({
+          ...a,
+          'estado': estado,
+          'atendida_por': 'Oscar Acevedo',
+          'actualizada_en': '2026-11-12T10:15:00-03:00',
+        });
+      }
+    }
+    return respuestaJson({'detail': 'No existe la alerta $id'}, 404);
+  }
+  switch (ruta) {
+    case '/alertas':
+      return respuestaJson(alertas);
     case '/auth/login':
       if (demoraLogin > Duration.zero) await Future.delayed(demoraLogin);
       return respuestaJson(jsonLogin);
