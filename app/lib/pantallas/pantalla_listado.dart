@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../estado/estado_listado.dart';
 import '../estado/sesion.dart';
+import '../modelos/listado_riesgo.dart';
 import '../modelos/nivel_riesgo.dart';
 import '../servicios/copia_local.dart';
 import '../utilidades/formato.dart';
 import '../widgets/fila_producto.dart';
 import '../widgets/menu_usuario.dart';
 import '../widgets/nivel.dart';
+import 'pantalla_detalle.dart';
 
 /// Listado priorizado de productos (RF-29), con filtros, búsqueda (RF-02) y
 /// copia local para usarlo sin conexión.
@@ -43,6 +45,20 @@ class _PantallaListadoState extends State<PantallaListado> {
     _estado.dispose();
     _buscador.dispose();
     super.dispose();
+  }
+
+  /// Abre el detalle del producto (RF-03). Necesita conexión: sin ella, el
+  /// detalle muestra el aviso y el botón para reintentar.
+  void _abrirDetalle(ProductoRiesgo producto) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PantallaDetalle(
+          api: widget.sesion.api,
+          sku: producto.sku,
+          descripcion: producto.descripcion,
+        ),
+      ),
+    );
   }
 
   void _limpiarFiltros() {
@@ -167,7 +183,10 @@ class _PantallaListadoState extends State<PantallaListado> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 16),
       itemCount: productos.length,
-      itemBuilder: (context, i) => FilaProducto(producto: productos[i]),
+      itemBuilder: (context, i) => FilaProducto(
+        producto: productos[i],
+        alTocar: () => _abrirDetalle(productos[i]),
+      ),
     );
   }
 }

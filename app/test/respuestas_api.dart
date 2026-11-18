@@ -122,6 +122,44 @@ const Map<String, dynamic> jsonDetalleFefo = {
   ],
 };
 
+/// Caso de control con un solo lote: UR 45, IR 0,375 y nivel medio.
+const Map<String, dynamic> jsonDetalleControl = {
+  'sku': '20999999',
+  'descripcion': 'Yogur control (caso de prueba)',
+  'categoria': 'Lácteos',
+  'marca': 'Control',
+  'unidad_medida': 'UN',
+  'costo_unitario': 250,
+  'fecha_calculo': '2026-11-12',
+  'stock': 120,
+  'fecha_vencimiento': '2026-11-17',
+  'dias_hasta_vencimiento': 5,
+  'dias_anticipacion': 3,
+  'fecha_retiro': '2026-11-14',
+  'dhr': 2,
+  'vpd': 37.5,
+  'dias_vpd': 7,
+  'dc': 3.2,
+  'ur': 45,
+  'ir': 0.375,
+  'nivel': 'medio',
+  'umbral_medio': 0.25,
+  'umbral_alto': 0.5,
+  'merma_30_dias': 12,
+  'merma_30_dias_costo': 3000,
+  'lotes': [
+    {
+      'lote': 'LC-1',
+      'fecha_vencimiento': '2026-11-17',
+      'fecha_retiro': '2026-11-14',
+      'dhr': 2,
+      'stock': 120,
+      'unidades_vendibles': 75,
+      'ur': 45,
+    },
+  ],
+};
+
 /// Producto sin cálculo: todos los indicadores en `null` y sin lotes.
 const Map<String, dynamic> jsonDetalleSinCalculo = {
   'sku': '20000001',

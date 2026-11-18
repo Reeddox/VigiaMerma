@@ -74,6 +74,13 @@ Future<http.Response> Function(http.Request) apiFalsa({
       return respuestaJson(jsonLogin['usuario']);
     case '/riesgo':
       return respuestaJson(riesgo);
+    case '/productos/20999998':
+      return respuestaJson(jsonDetalleFefo);
+    case '/productos/20999999':
+      return respuestaJson(jsonDetalleControl);
+    case '/productos/20999998/historial':
+    case '/productos/20999999/historial':
+      return respuestaJson(jsonHistorial);
   }
   return respuestaJson({'detail': 'No existe'}, 404);
 };

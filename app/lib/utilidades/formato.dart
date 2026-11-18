@@ -95,3 +95,12 @@ String normalizarTexto(String texto) {
   }
   return resultado.toString();
 }
+
+/// Pesos chilenos, sin decimales: `$1.250`.
+String formatearPesos(num valor) {
+  final texto = formatearNumero(valor);
+  return texto.startsWith('-') ? '-\$${texto.substring(1)}' : '\$$texto';
+}
+
+/// Cantidad de días: `1 día`, `4 días`.
+String textoDias(int dias) => '$dias ${dias.abs() == 1 ? 'día' : 'días'}';

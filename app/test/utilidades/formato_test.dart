@@ -48,4 +48,18 @@ void main() {
     expect(normalizarTexto('Piña'), 'pina');
     expect(normalizarTexto('Pingüino'), 'pinguino');
   });
+
+  test('pesos chilenos sin decimales', () {
+    expect(formatearPesos(0), r'$0');
+    expect(formatearPesos(1250), r'$1.250');
+    expect(formatearPesos(3000.4), r'$3.000');
+    expect(formatearPesos(-500), r'-$500');
+  });
+
+  test('días en singular y plural', () {
+    expect(textoDias(1), '1 día');
+    expect(textoDias(4), '4 días');
+    expect(textoDias(0), '0 días');
+    expect(textoDias(-1), '-1 día');
+  });
 }

@@ -159,16 +159,16 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 
 ## Definición de terminado (Sprint 5)
 
-- [x] `flutter analyze` sin errores y `flutter test` en verde (al 12-11-2026: 76 pruebas). Debe seguir cumpliéndose en cada paso.
+- [x] `flutter analyze` sin errores y `flutter test` en verde (al 18-11-2026: 98 pruebas). Debe seguir cumpliéndose en cada paso.
 - [ ] Inicio de sesión contra la API de Render en el emulador. *Implementado y probado con la API simulada; falta verificarlo en el emulador.*
 - [ ] Listado ordenado con filtros, búsqueda y copia local funcionando en modo avión. *Implementado y probado con la API simulada; falta verificarlo en el emulador en modo avión.*
-- [ ] Detalle del `20999998` con sus dos lotes, y del `20999999` con UR 45.
+- [ ] Detalle del `20999998` con sus dos lotes, y del `20999999` con UR 45. *Implementado y probado con la API simulada; falta verificarlo en el emulador.*
 - [ ] Historial y alertas funcionando.
 - [ ] Capturas de cada pantalla, guardadas en `docs/evidencias/` para el informe.
 
 ## Avance
 
-*Actualizado el 12-11-2026.*
+*Actualizado el 18-11-2026.*
 
 ### Hecho
 
@@ -181,12 +181,12 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | Listado priorizado: encabezado con fecha y hora del cálculo, chips por nivel con conteo, filtro de categoría, buscador sin tildes, filas con nivel en color, texto de retiro, unidades en riesgo, lotes y "% en riesgo" con leyenda, y deslizar para actualizar | RF-29, RF-02 | `test/pantallas/pantalla_listado_test.dart` |
 | Copia local del último listado en `shared_preferences`, mostrada sin conexión con la fecha en que se guardó, y borrada al cerrar sesión, al expirar y al abrir la app sin sesión | Copia local, RNF-01 | `test/servicios/copia_local_test.dart`, `test/pantallas/pantalla_listado_test.dart` |
 | Menú de usuario en la barra superior (nombre, rol y *Cerrar sesión*) | — | `test/pantallas/pantalla_listado_test.dart` |
-| Formatos chilenos: fechas, números, cantidades `kg`/`u.`, porcentaje y texto de retiro | — | `test/utilidades/formato_test.dart` |
+| Formatos chilenos: fechas, números, cantidades `kg`/`u.`, porcentaje, pesos, días y texto de retiro | — | `test/utilidades/formato_test.dart` |
+| Detalle de producto (se abre al tocar una fila): nivel e IR destacados, frase de riesgo, tarjetas de indicadores con su explicación, tabla de lotes con *a retirar* resaltado, merma de 30 días en unidades y $, "—" en campos nulos, mensaje para 404 y sin conexión | RF-03, RF-04, RF-27, RF-34 | `test/pantallas/pantalla_detalle_test.dart` |
+| Historial: gráfico de barras de ventas y merma con `CustomPaint` (tocar un día muestra sus valores), totales y lista de días | RF-05 | `test/pantallas/pantalla_historial_test.dart`, `test/widgets/grafico_historial_test.dart` |
 
 ### Pendiente
 
-- **Detalle de producto** (RF-03, RF-04, RF-27, RF-34): abrirlo al tocar una fila; nivel e IR destacados, frase de riesgo, tarjetas de indicadores, tabla de lotes, merma de 30 días y botón *Ver historial*.
-- **Historial** (RF-05): gráfico de barras con `CustomPaint` y lista de días.
 - **Alertas** (RF-36): lista con estado, botones *Revisada* y *Atendida*, y apertura del detalle.
 - **Barra inferior** con *Riesgo* y *Alertas*.
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
