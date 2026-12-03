@@ -1,0 +1,15 @@
+Paso 3 del flujo de alertas por área: la app Flutter (app/). La API ya está desplegada en Render con los cambios. Lee el contrato actualizado en app/ESPECIFICACION.md (áreas del usuario, GET /areas, GET y POST /alertas, PATCH /alertas con acción, GET /usuarios y PUT /usuarios/{id}/areas) y revisa el código actual de app/lib antes de cambiar nada. No modifiques datos/ ni api/. Trabajamos en main.
+
+Qué hacer:
+1. Modelos y cliente de la API: las áreas del usuario, los campos nuevos de la alerta, y métodos para obtener las áreas, enviar una alerta, marcar "atendida" con su acción, listar usuarios y asignar áreas.
+2. Operativo sin áreas: en el listado y en Alertas, en vez de una lista vacía, mostrar "No tienes áreas asignadas. Pídeselas a tu jefatura."
+3. Pantalla de alertas:
+   - cada alerta muestra su área, si fue automática o enviada por la jefatura (quién y cuándo), la instrucción, el comentario y el lote;
+   - la jefatura y el administrador tienen un filtro por área.
+4. Botón Atendida: abre un formulario con la acción realizada (Retiro, Rebaja, Reubicación o Sin acción; obligatoria), las unidades (opcional; se desactiva con Sin acción) y un comentario opcional. Al confirmar, envía el PATCH. En las alertas atendidas se ve qué se hizo, por ejemplo "Atendida por Ana: retiro de 10 u.".
+5. Detalle del producto: solo para la jefatura y el administrador, un botón "Enviar alerta al área". Abre un formulario con la instrucción (Retirar, Rebajar, Reubicar o Revisar), el lote opcional (elegido de los lotes del producto) y un comentario opcional. Al enviar, mostrar "Alerta enviada al área <nombre>".
+6. Asignación de áreas: solo para la jefatura y el administrador, una opción "Áreas del personal" en el menú de usuario. Muestra la lista de usuarios con sus áreas; al tocar uno, se marcan sus áreas (con una opción "Todas") y se guarda.
+7. El menú de usuario muestra también las áreas del usuario.
+8. Pruebas con MockClient para cada caso nuevo, con los IDs RF-37, RF-38 y RF-39, como las existentes.
+
+Antes de escribir código, dime qué archivos vas a crear o cambiar. Usa tus herramientas de edición, no comandos de shell, para modificar archivos. Al terminar, ejecuta flutter analyze y flutter test, explícame qué hiciste y por qué, y dime cómo probar cada caso en el emulador con los usuarios oscar (administrador), jefa (jefatura) y carnes (operativo del área Carnes). No hagas commit hasta que te lo diga.

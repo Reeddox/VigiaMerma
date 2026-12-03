@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-03T03:25:43-03:00",
+ "generado": "2026-12-03T03:33:21-03:00",
  "python": "3.11.9",
  "resumen": {
   "datos": {
@@ -9,9 +9,13 @@
   "api": {
    "codigo_salida": 0,
    "passed": 63
+  },
+  "app": {
+   "codigo_salida": 0,
+   "passed": 155
   }
  },
- "pruebas_de_soporte_sin_requerimiento": 6,
+ "pruebas_de_soporte_sin_requerimiento": 61,
  "pruebas": [
   {
    "prueba": "tests/test_areas_alertas.py::test_usuario_con_varias_areas",
@@ -2248,6 +2252,1308 @@
    "resultado": "passed",
    "descripcion": "",
    "suite": "api"
+  },
+  {
+   "prueba": "test/app_test.dart::la API por defecto es la de Render",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Restaurar al abrir la app sin sesión guardada queda sin sesión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Restaurar al abrir la app con token vigente queda activa y lo confirma con /auth/yo",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Restaurar al abrir la app con token vencido lo borra y pide iniciar sesión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Restaurar al abrir la app sin conexión mantiene la sesión guardada",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Restaurar al abrir la app RNF-01: si /auth/yo responde 401 cierra la sesión",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Iniciar y cerrar sesión RF-01: iniciar sesión guarda token, usuario y vencimiento",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Iniciar y cerrar sesión RF-01: con credenciales incorrectas sigue sin sesión",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Iniciar y cerrar sesión cerrar sesión borra el token en memoria y guardado",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Iniciar y cerrar sesión RNF-01: un 401 en cualquier ruta protegida cierra la sesión",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Borrado de datos locales (alCerrar) RNF-01: se ejecuta al cerrar sesión",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Borrado de datos locales (alCerrar) RNF-01: se ejecuta al abrir la app sin sesión o con ella vencida",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Áreas del usuario (RF-37, RF-38) RF-37: /auth/yo trae las áreas nuevas y se guardan",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Áreas del usuario (RF-37, RF-38) RF-38: sinAreas solo vale para el operativo",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Áreas del usuario (RF-37, RF-38) RF-37: actualizarUsuario cambia y guarda solo al mismo usuario",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::Áreas del usuario (RF-37, RF-38) RF-39: avisarCambioAlertas sube la versión",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::AlmacenSesionSeguro guarda, lee y borra la sesión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/estado/sesion_test.dart::AlmacenSesionSeguro descarta datos dañados",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::RespuestaLogin RF-01: lee el token, la expiración y el usuario",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::ListadoRiesgo RF-29: lee el listado con nivel, DHR, UR e IR",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::ListadoRiesgo admite producto sin stock (dhr y vencimiento en null)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::ListadoRiesgo admite un listado sin cálculo cargado",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::ListadoRiesgo aJson y desdeJson dan el mismo listado (copia local)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::ListadoRiesgo rechaza un nivel desconocido",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998",
+   "requisitos": [
+    "RF-03",
+    "RF-04",
+    "RF-27",
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::DetalleProducto admite un producto sin cálculo (indicadores en null)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::RF-02: ProductoBusqueda lee el resultado de la búsqueda",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::RF-05: Historial lee los días, con stock en null",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::RF-36: Alerta lee su estado",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-37: el usuario trae sus áreas y las conserva en aJson",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-37: una sesión guardada antes de las áreas se lee sin áreas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-37, RF-38: texto de las áreas según el rol",
+   "requisitos": [
+    "RF-37",
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-39: Alerta lee la instrucción de la jefatura",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-39: Alerta lee la acción registrada al atenderla",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura RF-39: \"sin_accion\" de la API es AccionAlerta.sinAccion",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/modelos/modelos_test.dart::Áreas y alertas de la jefatura rechaza origen, instrucción o acción desconocidos",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/app_test.dart::la app arranca: muestra carga y luego el inicio de sesión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998",
+   "requisitos": [
+    "RF-03",
+    "RF-04",
+    "RF-27",
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::RF-05: parseo del historial con MockClient (últimos 30 días)",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: lista a cada usuario con su rol y sus áreas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Inicio de sesión RF-01: envía usuario y contraseña como formulario y guarda el token",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Inicio de sesión RF-01: credenciales incorrectas dan ErrorNoAutorizado con el detail",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RNF-01: envía el token como Authorization: Bearer",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RNF-01: un 401 lanza ErrorNoAutorizado y avisa para volver al login",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-29: obtenerRiesgo arma los filtros y conserva el orden por IR",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas decodifica las tildes en UTF-8 aunque la API no declare charset",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-02: buscarProductos envía q y devuelve la lista",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes",
+   "requisitos": [
+    "RF-03",
+    "RF-04",
+    "RF-27",
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas obtenerProducto con 404 lanza ErrorServidor con el detail",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-05: obtenerHistorial envía las fechas en formato AAAA-MM-DD",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-36: obtenerAlertas filtra por estado",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-36: marcarRevisada envía PATCH con JSON",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/copia_local_test.dart::sin copia, leer devuelve null",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-39: marcarAtendida envía la acción, las unidades y el comentario",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-39: marcarAtendida sin unidades ni comentario no los envía",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-39: el 422 de la API llega con su mensaje",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-38: obtenerAlertas filtra por área",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/copia_local_test.dart::guarda el listado con su hora y lo vuelve a leer igual",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-39: enviarAlerta hace POST con la instrucción",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/copia_local_test.dart::guardar reemplaza la copia anterior",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-39: enviarAlerta sin lote ni comentario no los envía",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/copia_local_test.dart::borrar elimina la copia",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Áreas y usuarios RF-37: obtenerAreas lee la lista de áreas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/copia_local_test.dart::una copia dañada se descarta",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Áreas y usuarios RF-37: obtenerUsuarios lee los usuarios con sus áreas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Áreas y usuarios RF-37: asignarAreas hace PUT con los códigos",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Áreas y usuarios RF-37: el 422 por un área inexistente llega con su mensaje",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores timeout: lanza ErrorSinConexion(porTiempo: true)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores error de red (ClientException): lanza ErrorSinConexion",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores error de socket: lanza ErrorSinConexion",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores 500 sin JSON (página de Render): mensaje genérico con el código",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores 422 de validación: toma el msg del primer error",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::Errores respuesta 200 con formato inesperado: ErrorServidor",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/servicios/cliente_api_test.dart::admite URL base con barra final",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::RF-05: muestra el gráfico, los totales y la lista de días",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle RF-34: LC-A con 10 a retirar (resaltado) y LC-B con 0",
+   "requisitos": [
+    "RF-34"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma",
+   "requisitos": [
+    "RF-03",
+    "RF-04",
+    "RF-27"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::RF-05: tocar un día del gráfico muestra sus valores",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::RF-05: sin días, avisa que no hay movimientos",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: marcar áreas y guardar envía PUT y actualiza la fila",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle RF-03, RF-27: el 20999999 muestra UR 45, IR 38 % y medio",
+   "requisitos": [
+    "RF-03",
+    "RF-27"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36: lista las alertas del último cálculo con su estado",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::cabe en un teléfono angosto (360 px)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle sin unidades en riesgo: frase de que alcanza a venderse",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_historial_test.dart::sin conexión: avisa y permite reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RNF-01: sin sesión se muestra el inicio de sesión y ningún dato",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::fechas y horas en formato chileno",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::números con punto de miles y coma decimal",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::cantidades: KG con 1 decimal y kg, UN entero y u.",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle RF-03: muestra \"—\" en los campos que vienen en null",
+   "requisitos": [
+    "RF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::IR en porcentaje",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::RF-29: texto de retiro según DHR",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::RF-02: normaliza sin tildes ni mayúsculas",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::pesos chilenos sin decimales",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::días en singular y plural",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/utilidades/formato_test.dart::RF-39: lee números con coma decimal y punto de miles",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle cabe en un teléfono angosto (360 px)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/widgets/grafico_historial_test.dart::RF-05: la escala del eje se redondea a un número redondo",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/widgets/grafico_historial_test.dart::RF-05: decimales de los números del eje",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/widgets/grafico_historial_test.dart::RF-05: el toque se traduce al día correcto",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: \"Todas\" marca y desmarca todas las áreas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/widgets/grafico_historial_test.dart::RF-05: fechas del eje sin superponerse, con la primera y la última",
+   "requisitos": [
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle 404: mensaje claro y sin botón de reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: ordena de mayor a menor IR y muestra cada dato",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: pide usuario y contraseña antes de llamar a la API",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle sin conexión: avisa y permite reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: cancelar no envía nada",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::las filas caben en un teléfono angosto (360 px)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::el botón del ojo muestra y oculta la contraseña",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: si la API rechaza el cambio, avisa y la fila no cambia",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36, RF-39: Atendida pide la acción, envía PATCH y actualiza solo esa fila",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: muestra el error de la API con credenciales incorrectas",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: si la jefatura cambia sus propias áreas, la sesión las conoce",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_areas_personal_test.dart::sin conexión: avisa y permite reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: los chips muestran el conteo y filtran por nivel",
+   "requisitos": [
+    "RF-29"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::muestra el aviso de sin conexión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36: Revisada envía PATCH y muestra el nuevo estado",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial",
+   "requisitos": [
+    "RF-03",
+    "RF-05"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: el personal de sala no ve el botón",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-02: busca por nombre sin tildes ni mayúsculas, y por SKU",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36: si el PATCH falla, avisa y la fila no cambia",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: ingresa, muestra nombre y rol, y cierra sesión",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: la jefatura envía la instrucción con lote y comentario",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::filtra por categoría",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::avisa que el servidor se está activando si tarda más de 6 s",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36: deslizar hacia abajo recarga la lista",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local guarda el listado recibido",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::con sesión guardada abre directo, sin pedir login",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: la instrucción es obligatoria; el lote no",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local sin conexión muestra la copia con la fecha en que se guardó",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RNF-01: si la sesión expira vuelve al login con el motivo",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local sin conexión y sin copia muestra el error y Reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::las alertas caben en un teléfono angosto (360 px)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: si la API rechaza el envío, el formulario sigue abierto con el mensaje",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36: sin alertas muestra un mensaje claro",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local al deslizar hacia abajo recarga y quita el aviso",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::sin conexión: avisa y permite reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local RNF-01: cerrar sesión desde el menú borra la copia",
+   "requisitos": [
+    "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-36, RF-03: tocar una alerta abre el detalle del producto",
+   "requisitos": [
+    "RF-36",
+    "RF-03"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::barra inferior: cambia entre Riesgo y Alertas sin perder la búsqueda",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::RF-01: cerrar sesión desde el menú borra el token y la copia local",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Formulario de atención (RF-39) RF-39: sin acción no se envía y muestra el aviso",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Formulario de atención (RF-39) RF-39: \"Sin acción\" desactiva y borra las unidades",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Formulario de atención (RF-39) RF-39: en productos por kilo acepta decimales con coma",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Formulario de atención (RF-39) RF-39: cancelar el formulario no cambia la alerta",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-39: muestra el área, el origen y la instrucción de la jefatura",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-39: una alerta atendida muestra lo que se hizo",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-38: la jefatura y el administrador filtran por área",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-37, RF-38: el operativo de Carnes no tiene filtro ni \"Áreas del personal\", y ve sus áreas en el menú",
+   "requisitos": [
+    "RF-37",
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-37: el administrador ve \"Áreas del personal\" en el menú",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-38: un operativo sin áreas ve el aviso en el listado y en Alertas",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Alertas por área (RF-37, RF-38, RF-39) RF-38: con áreas y sin alertas, muestra el mensaje normal",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Recarga después de enviar una alerta (RF-39) RF-39: al volver a la pestaña Alertas aparece la alerta enviada desde el listado",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Recarga después de enviar una alerta (RF-39) RF-39: al volver del detalle abierto desde Alertas, la lista se recarga",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Recarga después de enviar una alerta (RF-39) RF-39: abrir el detalle sin enviar no recarga las alertas",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
   }
  ]
 }

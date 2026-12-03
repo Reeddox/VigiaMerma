@@ -19,6 +19,14 @@
     },
     "app": {
       "nombre": "Aplicación móvil Flutter",
+      "estado": "implementado"
+    },
+    "prueba_usuarios": {
+      "nombre": "Prueba de la app con usuarios operativos",
+      "estado": "pendiente"
+    },
+    "medicion_tiempos": {
+      "nombre": "Medición de tiempos de respuesta en la app",
       "estado": "pendiente"
     },
     "powerbi": {
@@ -485,7 +493,8 @@
       "criterio": "Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos.",
       "sprint": 8,
       "componentes": [
-        "app"
+        "app",
+        "prueba_usuarios"
       ],
       "valida": "Gerente de Tienda y profesor guía"
     },
@@ -506,6 +515,7 @@
       "sprint": 8,
       "componentes": [
         "api",
+        "medicion_tiempos",
         "nube",
         "powerbi"
       ],

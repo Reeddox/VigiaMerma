@@ -1,13 +1,14 @@
 # Matriz de trazabilidad
 
-Generada el 03-12-2026 03:25 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 03-12-2026 03:33 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 239 · aprobadas 239 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 394 · aprobadas 394 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
 | `datos` | 176 | 0 | 0 |
 | `api` | 63 | 0 | 0 |
+| `app` | 155 | 0 | 0 |
 
 ## Estado de los componentes
 
@@ -17,7 +18,9 @@ Generada el 03-12-2026 03:25 (hora de Chile) con `python herramientas/trazabilid
 | Almacén de datos (PostgreSQL / Supabase) | Implementado |
 | Cálculo del índice de riesgo | Implementado |
 | API FastAPI (Render) | Implementado |
-| Aplicación móvil Flutter | Pendiente |
+| Aplicación móvil Flutter | Implementado |
+| Prueba de la app con usuarios operativos | Pendiente |
+| Medición de tiempos de respuesta en la app | Pendiente |
 | Reportes Power BI | Pendiente |
 | Ejecución programada del ETL (06:00) | Pendiente |
 | Medición en la nube (Supabase + Render) | Pendiente |
@@ -26,11 +29,11 @@ Generada el 03-12-2026 03:25 (hora de Chile) con `python herramientas/trazabilid
 
 | ID | Requerimiento | Criterio de aceptación | Sprint | Pruebas | Resultado | Estado | Valida |
 |---|---|---|---|---|---|---|---|
-| RF-01 | Autenticación de usuarios para acceder a la aplicación móvil y a los reportes. | El usuario ingresa sus credenciales y accede cuando son válidas; si son incorrectas, el acceso se rechaza. | 5 | 16 | 16/16 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
-| RF-02 | Cargar y consultar información de productos perecibles. | Un producto cargado queda almacenado y se puede consultar por su identificador o nombre. | 5 | 7 | 7/7 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
-| RF-03 | Visualizar el stock disponible de los productos. | Al consultar un producto se muestra la cantidad disponible de la última carga. | 5 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
-| RF-04 | Cargar y consultar las fechas de vencimiento. | Al seleccionar un producto se muestra su fecha de vencimiento y los días restantes de vida útil. | 5 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
-| RF-05 | Consultar información histórica de rotación, ventas y merma. | El usuario consulta los registros históricos de un producto y/o período. | 5 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-01 | Autenticación de usuarios para acceder a la aplicación móvil y a los reportes. | El usuario ingresa sus credenciales y accede cuando son válidas; si son incorrectas, el acceso se rechaza. | 5 | 25 | 25/25 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
+| RF-02 | Cargar y consultar información de productos perecibles. | Un producto cargado queda almacenado y se puede consultar por su identificador o nombre. | 5 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-03 | Visualizar el stock disponible de los productos. | Al consultar un producto se muestra la cantidad disponible de la última carga. | 5 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-04 | Cargar y consultar las fechas de vencimiento. | Al seleccionar un producto se muestra su fecha de vencimiento y los días restantes de vida útil. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-05 | Consultar información histórica de rotación, ventas y merma. | El usuario consulta los registros históricos de un producto y/o período. | 5 | 13 | 13/13 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RF-06 | Extraer los datos de stock desde las fuentes definidas. | Tras la extracción, los registros quedan en el área de carga con la misma cantidad de filas que la fuente. | 3 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-07 | Extraer los datos de ventas para calcular la rotación. | Las ventas del período quedan cargadas y asociadas a su producto y fecha. | 3 | 8 | 8/8 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-08 | Extraer los registros históricos de merma y retiros. | Las mermas quedan cargadas con producto, cantidad, fecha y motivo cuando exista. | 3 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
@@ -52,31 +55,31 @@ Generada el 03-12-2026 03:25 (hora de Chile) con `python herramientas/trazabilid
 | RF-24 | Unidades en riesgo e índice de riesgo. | UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1. | 4 | 19 | 19/19 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-25 | Período n de la VPD configurable por categoría. | Al modificar n, la VPD y el índice se recalculan. | 4 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-26 | Clasificación bajo, medio o alto con umbrales configurables. | Cada producto queda en un nivel y un cambio de umbral modifica la clasificación. | 4 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-28 | Dashboard general en Power BI (R1). | Muestra los indicadores con la última carga e indica fecha y hora de actualización. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
-| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Usuarios operativos |
+| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 8 | 8/8 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RF-30 | Filtros por categoría, producto, período y nivel. | Al aplicar un filtro, todos los elementos del reporte se actualizan. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-31 | Destacar los productos de riesgo alto. | Un producto de riesgo alto aparece resaltado con un indicador visual. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-32 | Reporte histórico de merma con tendencias (R3). | El gráfico muestra la evolución de la merma por período y categoría. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
+| RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 8 | 8/8 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
-| RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 12 | 12/12 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
-| RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
-| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 27 | 27/27 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
-| RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 22 | 22/22 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 18 | 18/18 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 51 | 51/51 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
-| RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter | Gerente de Tienda y profesor guía |
+| RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Prueba de la app con usuarios operativos | Gerente de Tienda y profesor guía |
 | RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
-| RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render), Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición de tiempos de respuesta en la app, Medición en la nube (Supabase + Render), Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
-| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter, Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 
-Resumen: 🟡 16 · ✅ 22 · ⏳ 11
+Resumen: 🟡 6 · ✅ 32 · ⏳ 11
 
 Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.
 
@@ -86,6 +89,15 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-01 · Autenticación de usuarios para acceder a la aplicación móvil y a los reportes.
 
+- ✅ `app/test/estado/sesion_test.dart` · `Iniciar y cerrar sesión RF-01: con credenciales incorrectas sigue sin sesión`
+- ✅ `app/test/estado/sesion_test.dart` · `Iniciar y cerrar sesión RF-01: iniciar sesión guarda token, usuario y vencimiento`
+- ✅ `app/test/modelos/modelos_test.dart` · `RespuestaLogin RF-01: lee el token, la expiración y el usuario`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-01: cerrar sesión desde el menú borra el token y la copia local`
+- ✅ `app/test/pantallas/pantalla_login_test.dart` · `RF-01: ingresa, muestra nombre y rol, y cierra sesión`
+- ✅ `app/test/pantallas/pantalla_login_test.dart` · `RF-01: muestra el error de la API con credenciales incorrectas`
+- ✅ `app/test/pantallas/pantalla_login_test.dart` · `RF-01: pide usuario y contraseña antes de llamar a la API`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Inicio de sesión RF-01: credenciales incorrectas dan ErrorNoAutorizado con el detail`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Inicio de sesión RF-01: envía usuario y contraseña como formulario y guarda el token`
 - ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[no-existe-ClaveSegura123]`
 - ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[operario-]`
 - ✅ `api/tests/test_auth.py` · `test_credenciales_incorrectas_se_rechazan[operario-otra-clave]`
@@ -105,6 +117,10 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-02 · Cargar y consultar información de productos perecibles.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `RF-02: ProductoBusqueda lee el resultado de la búsqueda`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-02: busca por nombre sin tildes ni mayúsculas, y por SKU`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-02: buscarProductos envía q y devuelve la lista`
+- ✅ `app/test/utilidades/formato_test.dart` · `RF-02: normaliza sin tildes ni mayúsculas`
 - ✅ `api/tests/test_consultas.py` · `test_busqueda_por_categoria`
 - ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[20999999-20999999]`
 - ✅ `api/tests/test_consultas.py` · `test_busqueda_por_sku_o_nombre[LECHE ENTERA-20010001]`
@@ -115,14 +131,37 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-03 · Visualizar el stock disponible de los productos.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-03: tocar una alerta abre el detalle del producto`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra UR 45, IR 38 % y medio`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03: muestra "—" en los campos que vienen en null`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
 
 ### RF-04 · Cargar y consultar las fechas de vencimiento.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
 
 ### RF-05 · Consultar información histórica de rotación, ventas y merma.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `RF-05: Historial lee los días, con stock en null`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial`
+- ✅ `app/test/pantallas/pantalla_historial_test.dart` · `RF-05: muestra el gráfico, los totales y la lista de días`
+- ✅ `app/test/pantallas/pantalla_historial_test.dart` · `RF-05: parseo del historial con MockClient (últimos 30 días)`
+- ✅ `app/test/pantallas/pantalla_historial_test.dart` · `RF-05: sin días, avisa que no hay movimientos`
+- ✅ `app/test/pantallas/pantalla_historial_test.dart` · `RF-05: tocar un día del gráfico muestra sus valores`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-05: obtenerHistorial envía las fechas en formato AAAA-MM-DD`
+- ✅ `app/test/widgets/grafico_historial_test.dart` · `RF-05: decimales de los números del eje`
+- ✅ `app/test/widgets/grafico_historial_test.dart` · `RF-05: el toque se traduce al día correcto`
+- ✅ `app/test/widgets/grafico_historial_test.dart` · `RF-05: fechas del eje sin superponerse, con la primera y la última`
+- ✅ `app/test/widgets/grafico_historial_test.dart` · `RF-05: la escala del eje se redondea a un número redondo`
 - ✅ `api/tests/test_consultas.py` · `test_historial_de_producto_con_varios_lotes_no_duplica_ventas`
 - ✅ `api/tests/test_consultas.py` · `test_historial_del_producto`
 
@@ -378,6 +417,11 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-27 · Mostrar las variables que explican el índice.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra UR 45, IR 38 % y medio`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
 - ✅ `datos/tests/test_indice.py` · `test_producto_con_dos_lotes_suma_el_riesgo_de_cada_lote`
@@ -385,17 +429,36 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-29 · Listado de productos en riesgo ordenado de mayor a menor índice.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `ListadoRiesgo RF-29: lee el listado con nivel, DHR, UR e IR`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: los chips muestran el conteo y filtran por nivel`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: ordena de mayor a menor IR y muestra cada dato`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-29: obtenerRiesgo arma los filtros y conserva el orden por IR`
+- ✅ `app/test/utilidades/formato_test.dart` · `RF-29: texto de retiro según DHR`
 - ✅ `api/tests/test_consultas.py` · `test_filtros_del_listado`
 - ✅ `api/tests/test_consultas.py` · `test_listado_ordenado_de_mayor_a_menor_indice`
 - ✅ `datos/tests/test_indice.py` · `test_ordena_de_mayor_a_menor_indice`
 
 ### RF-34 · Ver el detalle de un producto desde cualquier reporte.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-34: LC-A con 10 a retirar (resaltado) y LC-B con 0`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
 
 ### RF-36 · Alertas en la aplicación para productos de riesgo alto.
 
+- ✅ `app/test/modelos/modelos_test.dart` · `RF-36: Alerta lee su estado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-03: tocar una alerta abre el detalle del producto`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-39: Atendida pide la acción, envía PATCH y actualiza solo esa fila`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: Revisada envía PATCH y muestra el nuevo estado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: deslizar hacia abajo recarga la lista`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: lista las alertas del último cálculo con su estado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: si el PATCH falla, avisa y la fila no cambia`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: sin alertas muestra un mensaje claro`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-36: marcarRevisada envía PATCH con JSON`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-36: obtenerAlertas filtra por estado`
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_actualiza_la_automatica_de_hoy_con_instruccion` — Si la automática de hoy recibió una instrucción, el ETL del mismo día actualiza su IR y UR.
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_borra_alertas_con_instruccion` — Al bajar el riesgo, el ETL borra las automáticas sin instrucción pero conserva las instruidas.
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_alerta_de_jefatura_de_hoy` — Una alerta de la jefatura de hoy sin atender evita la automática del mismo producto.
@@ -407,6 +470,23 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-37 · Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías.
 
+- ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-37: /auth/yo trae las áreas nuevas y se guardan`
+- ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-37: actualizarUsuario cambia y guarda solo al mismo usuario`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37, RF-38: texto de las áreas según el rol`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37: el usuario trae sus áreas y las conserva en aJson`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37: una sesión guardada antes de las áreas se lee sin áreas`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37: el administrador ve "Áreas del personal" en el menú`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: "Todas" marca y desmarca todas las áreas`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: cancelar no envía nada`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: lista a cada usuario con su rol y sus áreas`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: marcar áreas y guardar envía PUT y actualiza la fila`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: si la API rechaza el cambio, avisa y la fila no cambia`
+- ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: si la jefatura cambia sus propias áreas, la sesión las conoce`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Áreas y usuarios RF-37: asignarAreas hace PUT con los códigos`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Áreas y usuarios RF-37: el 422 por un área inexistente llega con su mensaje`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Áreas y usuarios RF-37: obtenerAreas lee la lista de áreas`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Áreas y usuarios RF-37: obtenerUsuarios lee los usuarios con sus áreas`
 - ✅ `datos/tests/test_areas_alertas.py` · `test_area_de_la_alerta_es_la_categoria_del_producto` — Cada alerta pertenece a la categoría de su producto; cada usuario ve las de sus áreas.
 - ✅ `api/tests/test_areas_alertas.py` · `test_asignar_areas_errores` — Código inexistente → 422 sin cambiar nada; usuario inexistente → 404; operativo → 403.
 - ✅ `api/tests/test_areas_alertas.py` · `test_jefatura_asigna_areas` — PUT /usuarios/{id}/areas reemplaza las áreas y guarda quién las asignó.
@@ -422,6 +502,13 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-38 · El rol operativo solo ve las alertas y los productos de sus áreas.
 
+- ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-38: sinAreas solo vale para el operativo`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37, RF-38: texto de las áreas según el rol`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: con áreas y sin alertas, muestra el mensaje normal`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: la jefatura y el administrador filtran por área`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: un operativo sin áreas ve el aviso en el listado y en Alertas`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-38: obtenerAlertas filtra por área`
 - ✅ `api/tests/test_areas_alertas.py` · `test_alertas_filtradas_por_area` — El operativo ve solo las alertas de sus áreas; la jefatura todas, y puede filtrar con ?area=.
 - ✅ `api/tests/test_areas_alertas.py` · `test_busqueda_filtrada_por_area_y_detalle_libre` — La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área.
 - ✅ `api/tests/test_areas_alertas.py` · `test_operativo_no_cambia_alertas_de_otra_area` — PATCH sobre una alerta de otra área responde 403 y no la modifica.
@@ -429,6 +516,30 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-39 · Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas.
 
+- ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-39: avisarCambioAlertas sube la versión`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: "sin_accion" de la API es AccionAlerta.sinAccion`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: Alerta lee la acción registrada al atenderla`
+- ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: Alerta lee la instrucción de la jefatura`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-39: muestra el área, el origen y la instrucción de la jefatura`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-39: una alerta atendida muestra lo que se hizo`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: "Sin acción" desactiva y borra las unidades`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: cancelar el formulario no cambia la alerta`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: en productos por kilo acepta decimales con coma`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: sin acción no se envía y muestra el aviso`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-39: Atendida pide la acción, envía PATCH y actualiza solo esa fila`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: abrir el detalle sin enviar no recarga las alertas`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: al volver a la pestaña Alertas aparece la alerta enviada desde el listado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: al volver del detalle abierto desde Alertas, la lista se recarga`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: el personal de sala no ve el botón`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: la instrucción es obligatoria; el lote no`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: la jefatura envía la instrucción con lote y comentario`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: si la API rechaza el envío, el formulario sigue abierto con el mensaje`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-39: el 422 de la API llega con su mensaje`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-39: enviarAlerta hace POST con la instrucción`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-39: enviarAlerta sin lote ni comentario no los envía`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-39: marcarAtendida envía la acción, las unidades y el comentario`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-39: marcarAtendida sin unidades ni comentario no los envía`
+- ✅ `app/test/utilidades/formato_test.dart` · `RF-39: lee números con coma decimal y punto de miles`
 - ✅ `api/tests/test_areas_alertas.py` · `test_alertas_con_instruccion_de_dias_anteriores` — Por defecto se listan las del último cálculo más las instrucciones sin atender de días anteriores.
 - ✅ `datos/tests/test_areas_alertas.py` · `test_area_de_la_alerta_es_la_categoria_del_producto` — Cada alerta pertenece a la categoría de su producto; cada usuario ve las de sus áreas.
 - ✅ `api/tests/test_areas_alertas.py` · `test_atender_registra_la_accion` — Atendida exige la acción; se guardan acción, unidades y comentario, y se limpian al pasar a revisada.
@@ -459,6 +570,15 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RNF-01 · Mecanismo de autenticación.
 
+- ✅ `app/test/estado/sesion_test.dart` · `Borrado de datos locales (alCerrar) RNF-01: se ejecuta al abrir la app sin sesión o con ella vencida`
+- ✅ `app/test/estado/sesion_test.dart` · `Borrado de datos locales (alCerrar) RNF-01: se ejecuta al cerrar sesión`
+- ✅ `app/test/estado/sesion_test.dart` · `Iniciar y cerrar sesión RNF-01: un 401 en cualquier ruta protegida cierra la sesión`
+- ✅ `app/test/estado/sesion_test.dart` · `Restaurar al abrir la app RNF-01: si /auth/yo responde 401 cierra la sesión`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `Copia local RNF-01: cerrar sesión desde el menú borra la copia`
+- ✅ `app/test/pantallas/pantalla_login_test.dart` · `RNF-01: si la sesión expira vuelve al login con el motivo`
+- ✅ `app/test/pantallas/pantalla_login_test.dart` · `RNF-01: sin sesión se muestra el inicio de sesión y ningún dato`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RNF-01: envía el token como Authorization: Bearer`
+- ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RNF-01: un 401 lanza ErrorNoAutorizado y avisa para volver al login`
 - ✅ `api/tests/test_auth.py` · `test_accesos_quedan_registrados`
 - ✅ `api/tests/test_auth.py` · `test_login_correcto_entrega_token_con_expiracion`
 - ✅ `api/tests/test_auth.py` · `test_mensaje_no_revela_si_el_usuario_existe`

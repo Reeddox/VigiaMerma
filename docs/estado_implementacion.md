@@ -15,7 +15,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Índice de riesgo (VPD, DHR, DC, UR, IR, reparto FEFO por lote, niveles) | ✅ | ✅ (lo calcula el ETL) | `datos/merma_etl/indice.py`; productos de control `20999999` y `20999998` | Validar umbrales y cálculo manual con Perecibles |
 | Esquema `app`: usuarios, roles, categorías, umbrales, alertas, bitácora, accesos | ✅ | ✅ Supabase | `datos/sql/02_app.sql`, `04`, `08` | — |
 | API FastAPI con JWT y bcrypt | ✅ | ✅ Render: `https://vigiamerma-api.onrender.com` | `api/`; documentación en `/docs` | Plan pagado de Render para las pruebas con usuarios (el gratuito se duerme) |
-| Aplicación móvil Flutter (Android) | 🟡 En desarrollo: inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 155 pruebas en `app/test/` | Prueba con usuarios operativos (RNF-04), medición de tiempos (RNF-06), capturas para el informe |
+| Aplicación móvil Flutter (Android) | ✅ Inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 155 pruebas en `app/test/`, incluidas en la matriz de trazabilidad | Prueba con usuarios operativos (RNF-04) y medición de tiempos (RNF-06) |
 | Alertas en la aplicación | ✅ | API ✅ · app en emulador | `GET /alertas`; tabla `app.alerta`; `app/lib/pantallas/pantalla_alertas.dart` | Notificaciones en el teléfono (ver abajo) |
 | Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | **Notificaciones** en el teléfono |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
@@ -31,9 +31,9 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | 4 · 08/10–21/10 | Indicadores e índice validados contra cálculo manual | ✅ automatizado | Productos de control; `test_indice.py`; FEFO por lote; tasa de merma (RF-23) | **Planilla de cálculo manual** revisada por la Jefa de Departamento |
 | 5 · 22/10–04/11 | API con autenticación y app con listado y detalle | 🟡 API sí, app no | API desplegada; 45 pruebas de la API | App Flutter; prueba con usuarios operativos |
 | 6 · 05/11–18/11 | Alertas en la app y reportes R1 y R3 | 🟡 Alertas en la app sí | `app/test/pantallas/pantalla_alertas_test.dart` | Reportes R1 y R3 |
-| 8 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39) | ✅ sin notificaciones | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37, RF-38 y RF-39 | Notificaciones; validación con la Jefa de Departamento |
+| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39) | ✅ sin notificaciones | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37, RF-38 y RF-39 | Notificaciones; validación con la Jefa de Departamento |
 
-La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`.
+La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`, que ejecuta las pruebas de `datos/`, `api/` y `app/`.
 
 ## Flujo de alertas por área
 

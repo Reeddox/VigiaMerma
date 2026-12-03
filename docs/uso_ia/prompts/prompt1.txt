@@ -1,0 +1,18 @@
+Vamos a implementar el flujo de alertas por área que pidió el profesor. En este paso solo base de datos y ETL: te autorizo a modificar datos/. Trabajamos en la rama main.
+
+Reglas del negocio:
+- Las áreas son las 9 categorías de app.categoria. Un usuario puede tener varias áreas (el operario omnicanal, todas). Las asignan la jefatura o el administrador.
+- El ETL sigue creando alertas automáticas para los productos en riesgo alto. El área de una alerta es la categoría del producto.
+- La jefatura puede enviar una alerta de un producto con una instrucción (retirar, rebajar, reubicar o revisar), un comentario opcional y, si quiere, un lote. Si el producto ya tiene una alerta sin atender, la instrucción se agrega a esa alerta (no se duplica) y la alerta vuelve a quedar pendiente.
+- Al marcar una alerta como atendida, el trabajador registra la acción realizada (retiro, rebaja, reubicación o sin acción), las unidades y un comentario opcional.
+
+Qué hacer:
+1. Crea datos/sql/09_areas_alertas.sql, idempotente como los demás scripts y que solo agregue (sin borrar datos existentes):
+   - tabla app.usuario_area (usuario_id, categoria_id, asignada_por, asignada_en; llave primaria compuesta);
+   - columnas nuevas en app.alerta: origen ('automatica' o 'jefatura'), instruccion, comentario, lote, enviada_por, enviada_en, accion, unidades_accion y comentario_atencion, con sus CHECK.
+   Como ahora puede existir una alerta automática y otra de la jefatura del mismo producto y día, reemplaza la restricción única uq_alerta por un índice único parcial que aplique solo a las automáticas.
+2. Ajusta calcular_indice en datos/merma_etl/carga.py: el ON CONFLICT debe usar ese índice parcial, y al limpiar alertas solo debe borrar las automáticas pendientes sin instrucción. No crees una alerta automática si el producto ya tiene una alerta de un día anterior con instrucción de la jefatura sin atender.
+3. Comprueba que reiniciar-dw conserve las áreas asignadas.
+4. Agrega pruebas en datos/tests con @pytest.mark.requisito y los IDs nuevos: RF-37 (áreas por usuario) y RF-39 (alertas enviadas por la jefatura). Agrega esos requisitos en docs/trazabilidad/requisitos.json.
+
+Antes de escribir código, explícame el diseño y qué archivos vas a cambiar. Para las pruebas necesitas PostgreSQL local, con TEST_DATABASE_URL apuntando a una base con "test" en el nombre: revisa si lo tengo instalado y, si no, dime cómo instalarlo en Windows. Nunca uses Supabase para las pruebas. Al terminar, corre todas las pruebas de datos/ y explícame qué hiciste y por qué. No hagas commit hasta que te lo diga.

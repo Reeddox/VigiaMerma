@@ -1,14 +1,20 @@
 """Genera la matriz de trazabilidad: requerimiento → criterio → pruebas → resultado → estado.
 
-Ejecuta las pruebas automáticas de datos/ y api/, registra qué requerimientos
-verifica cada prueba (marca @pytest.mark.requisito) y cruza el resultado con el
-catálogo docs/trazabilidad/requisitos.json.
+Ejecuta las pruebas automáticas de datos/, api/ y app/, registra qué
+requerimientos verifica cada prueba y cruza el resultado con el catálogo
+docs/trazabilidad/requisitos.json:
+
+- datos/ y api/ (pytest): la marca @pytest.mark.requisito("RF-24", ...).
+- app/ (flutter test --machine): los IDs RF-xx o RNF-xx escritos en el nombre
+  de la prueba, por ejemplo testWidgets('RF-39: ...'). Solo cuenta el nombre de
+  la prueba, no el del grupo que la contiene.
 
     python herramientas/trazabilidad.py
 
 Para que se ejecuten también las pruebas de integración, defina TEST_DATABASE_URL
 (PostgreSQL local con "test" en el nombre de la base). Sin ella, esas pruebas
-quedan como "no ejecutadas" en la matriz.
+quedan como "no ejecutadas" en la matriz. Para las pruebas de la app, el comando
+flutter debe estar en el PATH.
 
 Resultado:
     docs/trazabilidad/matriz_trazabilidad.md   la matriz para el informe
@@ -19,6 +25,8 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +38,83 @@ from zoneinfo import ZoneInfo
 RAIZ = Path(__file__).resolve().parents[1]
 CARPETA = RAIZ / "docs" / "trazabilidad"
 SUITES = {"datos": RAIZ / "datos", "api": RAIZ / "api"}
+CARPETA_APP = RAIZ / "app"
 ICONO = {"passed": "✅", "failed": "❌", "skipped": "⏭️"}
+ID_REQUISITO = re.compile(r"\b(RN?F-\d{2})\b")
+
+
+def requisitos_en(nombre: str) -> list[str]:
+    """IDs de requerimiento escritos en el nombre de una prueba, sin repetir."""
+    return list(dict.fromkeys(ID_REQUISITO.findall(nombre)))
+
+
+def leer_eventos_flutter(lineas: list[str]) -> list[dict]:
+    """Convierte la salida de `flutter test --machine` en resultados como los de pytest.
+
+    Cada línea es un evento JSON. Se usan:
+      suite     → ruta del archivo de pruebas;
+      group     → nombre completo de cada grupo, para separarlo del nombre de la prueba;
+      testStart → la prueba (nombre completo = grupos + nombre propio);
+      testDone  → su resultado. Las pruebas ocultas ("loading …") se omiten.
+    """
+    suites: dict[int, str] = {}
+    grupos: set[str] = set()
+    inicios: dict[int, dict] = {}
+    resultados = []
+    for linea in lineas:
+        linea = linea.strip()
+        if not linea.startswith("{"):
+            continue  # p. ej. "Resolving dependencies..."
+        try:
+            evento = json.loads(linea)
+        except json.JSONDecodeError:
+            continue
+        tipo = evento.get("type")
+        if tipo == "suite":
+            ruta = Path(evento["suite"]["path"])
+            try:
+                ruta = ruta.relative_to(CARPETA_APP)
+            except ValueError:
+                pass
+            suites[evento["suite"]["id"]] = ruta.as_posix()
+        elif tipo == "group":
+            if evento["group"].get("name"):
+                grupos.add(evento["group"]["name"])
+        elif tipo == "testStart":
+            inicios[evento["test"]["id"]] = evento["test"]
+        elif tipo == "testDone" and not evento.get("hidden"):
+            prueba = inicios.get(evento["testID"])
+            if prueba is None:
+                continue
+            completo = prueba["name"]
+            grupo = max((g for g in grupos if completo.startswith(g + " ")), key=len, default="")
+            propio = completo[len(grupo):].strip()
+            if evento.get("skipped"):
+                resultado = "skipped"
+            else:
+                resultado = "passed" if evento.get("result") == "success" else "failed"
+            resultados.append({
+                "prueba": f"{suites.get(prueba['suiteID'], '?')}::{completo}",
+                "requisitos": requisitos_en(propio),
+                "resultado": resultado,
+                "descripcion": "",
+                "suite": "app",
+            })
+    return resultados
+
+
+def ejecutar_pruebas_app() -> tuple[list[dict], dict]:
+    flutter = shutil.which("flutter")
+    if flutter is None:
+        print("  ADVERTENCIA: no se encontró el comando flutter; las pruebas de la app no se ejecutan.")
+        return [], {"codigo_salida": None}
+    proceso = subprocess.run([flutter, "test", "--machine"], cwd=CARPETA_APP,
+                             capture_output=True, encoding="utf-8", errors="replace")
+    pruebas = leer_eventos_flutter(proceso.stdout.splitlines())
+    conteo = defaultdict(int)
+    for p in pruebas:
+        conteo[p["resultado"]] += 1
+    return pruebas, {"codigo_salida": proceso.returncode, **conteo}
 
 
 def ejecutar_pruebas() -> tuple[list[dict], dict]:
@@ -54,6 +138,8 @@ def ejecutar_pruebas() -> tuple[list[dict], dict]:
         for p in pruebas:
             conteo[p["resultado"]] += 1
         resumen[suite] = {"codigo_salida": proceso.returncode, **conteo}
+    pruebas_app, resumen["app"] = ejecutar_pruebas_app()
+    resultados.extend(pruebas_app)
     return resultados, resumen
 
 
@@ -133,7 +219,7 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
 
 def main() -> int:
     catalogo = json.loads((CARPETA / "requisitos.json").read_text(encoding="utf-8"))
-    print("Ejecutando pruebas de datos/ y api/ …")
+    print("Ejecutando pruebas de datos/, api/ y app/ …")
     resultados, resumen = ejecutar_pruebas()
     for suite, s in resumen.items():
         print(f"  {suite}: aprobadas {s.get('passed', 0)}, fallidas {s.get('failed', 0)}, "

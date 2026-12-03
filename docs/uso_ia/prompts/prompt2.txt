@@ -1,0 +1,25 @@
+Paso 2 del flujo de alertas por área: la API. Te autorizo a modificar api/, app/ESPECIFICACION.md, api/README.md y docs/trazabilidad/requisitos.json. La base de datos ya tiene el script 09 aplicado, también en Supabase. Trabajamos en main.
+
+Requisitos: RF-37 (áreas por usuario), RF-38 (el rol operativo solo ve las alertas y los productos de sus áreas; agrégalo a requisitos.json, sprint 8) y RF-39 (alertas enviadas por la jefatura y registro de la acción al atenderlas).
+
+Qué hacer:
+1. Usuario: agrega "areas" (lista de {codigo, nombre}) en la respuesta del login, en GET /auth/yo y en /usuarios.
+2. GET /areas: lista de áreas (las categorías activas), para cualquier usuario con sesión.
+3. Usuarios: GET /usuarios lo pueden usar la jefatura y el administrador; crear y modificar usuarios sigue siendo solo del administrador. Nuevo PUT /usuarios/{id}/areas, para la jefatura y el administrador, con el cuerpo {"areas": ["carnes", ...]}: reemplaza las áreas del usuario y guarda quién las asignó. Responde 422 si un código no existe.
+4. GET /riesgo: el rol operativo recibe solo los productos de sus áreas, y el resumen por nivel se cuenta con ese mismo filtro. La jefatura y el administrador ven todo. Un operativo sin áreas recibe la lista vacía.
+5. GET /alertas:
+   - el operativo ve solo las de sus áreas; la jefatura y el administrador, todas (con un filtro opcional ?area=);
+   - por defecto muestra las del último cálculo más las que tienen instrucción de la jefatura y siguen sin atender, aunque sean de días anteriores;
+   - agrega a la respuesta: area, origen, instruccion, comentario, lote, enviada_por (nombre), enviada_en, accion, unidades_accion, comentario_atencion y unidad_medida.
+6. POST /alertas, solo para la jefatura y el administrador, con el cuerpo {"sku", "instruccion", "comentario"?, "lote"?}: usa la función app.enviar_alerta y responde con la alerta resultante. Traduce sus errores: rol sin permiso → 403, lote inexistente → 422, producto inexistente o sin cálculo → 404.
+7. PATCH /alertas/{id}, con el cuerpo {"estado", "accion"?, "unidades"?, "comentario"?}:
+   - para marcar "atendida", la acción es obligatoria (422 con el mensaje "Indique la acción realizada");
+   - si el estado no es "atendida", deja vacíos la acción, las unidades y el comentario de atención;
+   - un operativo solo puede cambiar alertas de sus áreas (403).
+8. En api/app/cli.py agrega el comando asignar-areas (--username y --areas separadas por coma, o "todas"), y muestra las áreas en listar-usuarios.
+9. Pruebas en api/tests con @pytest.mark.requisito para cada caso. En conftest, asigna las 9 áreas al usuario "operario" para que las pruebas existentes sigan valiendo, y crea usuarios nuevos para probar el filtrado por área.
+10. Actualiza el contrato de la API en app/ESPECIFICACION.md (rutas nuevas y cambiadas, con ejemplos JSON) y la tabla de rutas de api/README.md.
+
+Ten en cuenta que, al hacer push a main, Render despliega la API. La app actual envía PATCH solo con el estado, así que "Atendida" dará 422 hasta que actualicemos la app. Eso está bien, pero el mensaje de error debe ser claro.
+
+Antes de escribir código, dime qué archivos vas a cambiar. Al terminar, corre todas las pruebas de api/ y de datos/, explícame qué hiciste y por qué, y no hagas commit hasta que te lo diga.
