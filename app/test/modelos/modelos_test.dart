@@ -141,5 +141,95 @@ void main() {
     expect(a.unidadesRiesgo, 22);
     expect(a.atendidaPor, isNull);
     expect(a.actualizadaEn, DateTime.utc(2026, 11, 12, 5, 5, 10, 500));
+    expect(a.area, 'frutas_verduras');
+    expect(a.unidadMedida, 'UN');
+    expect(a.origen, OrigenAlerta.automatica);
+    expect(a.instruccion, isNull);
+    expect(a.accion, isNull);
+  });
+
+  group('Áreas y alertas de la jefatura', () {
+    test('RF-37: el usuario trae sus áreas y las conserva en aJson', () {
+      final u = Usuario.desdeJson(jsonUsuarioCarnes);
+      expect(u.areas.single.codigo, 'carnes');
+      expect(u.areas.single.nombre, 'Carnes');
+      expect(u.esOperativo, isTrue);
+      expect(u.sinAreas, isFalse);
+      expect(u.puedeGestionar, isFalse);
+
+      final copia = Usuario.desdeJson(u.aJson());
+      expect(copia.areas.map((a) => a.nombre), ['Carnes']);
+    });
+
+    test('RF-37: una sesión guardada antes de las áreas se lee sin áreas', () {
+      final antiguo = Map<String, dynamic>.from(jsonUsuarioCarnes)
+        ..remove('areas');
+      expect(Usuario.desdeJson(antiguo).areas, isEmpty);
+    });
+
+    test('RF-37, RF-38: texto de las áreas según el rol', () {
+      expect(Usuario.desdeJson(jsonUsuarioCarnes).textoAreas(), 'Carnes');
+      expect(
+        Usuario.desdeJson(jsonUsuarioSinAreas).textoAreas(),
+        'Sin áreas asignadas',
+      );
+      expect(Usuario.desdeJson(jsonUsuarioSinAreas).sinAreas, isTrue);
+      expect(
+        Usuario.desdeJson(jsonUsuarioJefa).textoAreas(),
+        'Ve todas las áreas',
+      );
+      expect(Usuario.desdeJson(jsonUsuarioJefa).puedeGestionar, isTrue);
+      final todas = Usuario.desdeJson({
+        ...jsonUsuarioCarnes,
+        'areas': jsonAreas,
+      });
+      expect(todas.textoAreas(totalAreas: 3), 'Todas las áreas');
+      expect(todas.textoAreas(), 'Carnes, Frutas y verduras, Lácteos');
+    });
+
+    test('RF-39: Alerta lee la instrucción de la jefatura', () {
+      final a = Alerta.desdeJson(jsonAlertaJefatura);
+      expect(a.origen, OrigenAlerta.jefatura);
+      expect(a.instruccion, Instruccion.retirar);
+      expect(a.comentario, 'Retirar antes de abrir');
+      expect(a.lote, 'LC-1');
+      expect(a.enviadaPor, 'Jefa de Departamento');
+      expect(a.enviadaEn, DateTime.utc(2026, 11, 12, 11, 15));
+    });
+
+    test('RF-39: Alerta lee la acción registrada al atenderla', () {
+      final a = Alerta.desdeJson(jsonAlertaAtendida);
+      expect(a.estado, EstadoAlerta.atendida);
+      expect(a.accion, AccionAlerta.rebaja);
+      expect(a.unidadesAccion, 2.5);
+      expect(a.comentarioAtencion, 'Rebajado al 50 %');
+      expect(a.unidadMedida, 'KG');
+    });
+
+    test('RF-39: "sin_accion" de la API es AccionAlerta.sinAccion', () {
+      final a = Alerta.desdeJson({
+        ...jsonAlertaAtendida,
+        'accion': 'sin_accion',
+        'unidades_accion': null,
+      });
+      expect(a.accion, AccionAlerta.sinAccion);
+      expect(AccionAlerta.sinAccion.json, 'sin_accion');
+      expect(AccionAlerta.sinAccion.etiqueta, 'Sin acción');
+    });
+
+    test('rechaza origen, instrucción o acción desconocidos', () {
+      expect(
+        () => Alerta.desdeJson({...jsonAlerta, 'origen': 'manual'}),
+        throwsFormatException,
+      );
+      expect(
+        () => Alerta.desdeJson({...jsonAlerta, 'instruccion': 'tirar'}),
+        throwsFormatException,
+      );
+      expect(
+        () => Alerta.desdeJson({...jsonAlerta, 'accion': 'botar'}),
+        throwsFormatException,
+      );
+    });
   });
 }

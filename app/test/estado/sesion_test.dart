@@ -208,6 +208,76 @@ void main() {
     );
   });
 
+  group('Áreas del usuario (RF-37, RF-38)', () {
+    test('RF-37: /auth/yo trae las áreas nuevas y se guardan', () async {
+      final almacen = AlmacenSesionEnMemoria(
+        sesionGuardada(usuario: jsonUsuarioSinAreas),
+      );
+      final sesion = sesionDePrueba(
+        (_) async => respuestaJson({
+          ...jsonUsuarioSinAreas,
+          'areas': [jsonAreaCarnes],
+        }),
+        almacen: almacen,
+      );
+      await sesion.restaurar();
+      expect(sesion.sinAreas, isTrue);
+
+      await sesion.validacion;
+
+      expect(sesion.sinAreas, isFalse);
+      expect(sesion.usuario!.areas.single.nombre, 'Carnes');
+      expect(almacen.guardada!.usuario.areas.single.codigo, 'carnes');
+    });
+
+    test('RF-38: sinAreas solo vale para el operativo', () async {
+      final jefa = sesionDePrueba(
+        apiFalsa(usuario: jsonUsuarioJefa),
+        almacen: AlmacenSesionEnMemoria(
+          sesionGuardada(usuario: jsonUsuarioJefa),
+        ),
+      );
+      await jefa.restaurar();
+      expect(jefa.usuario!.areas, isEmpty);
+      expect(jefa.sinAreas, isFalse);
+    });
+
+    test('RF-37: actualizarUsuario cambia y guarda solo al mismo usuario', () async {
+      final almacen = AlmacenSesionEnMemoria(
+        sesionGuardada(usuario: jsonUsuarioJefa),
+      );
+      final sesion = sesionDePrueba(
+        apiFalsa(usuario: jsonUsuarioJefa),
+        almacen: almacen,
+      );
+      await sesion.restaurar();
+      await sesion.validacion;
+      var avisos = 0;
+      sesion.addListener(() => avisos++);
+
+      // Otro usuario: no cambia nada.
+      sesion.actualizarUsuario(usuarioDe(jsonUsuarioCarnes));
+      expect(sesion.usuario!.username, 'jefa');
+      expect(avisos, 0);
+
+      sesion.actualizarUsuario(
+        usuarioDe({...jsonUsuarioJefa, 'areas': [jsonAreaLacteos]}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(sesion.usuario!.areas.single.nombre, 'Lácteos');
+      expect(avisos, 1);
+      expect(almacen.guardada!.usuario.areas.single.codigo, 'lacteos');
+      expect(almacen.guardada!.token, 'guardado');
+    });
+
+    test('RF-39: avisarCambioAlertas sube la versión', () {
+      final sesion = sesionDePrueba(apiFalsa());
+      final antes = sesion.versionAlertas;
+      sesion.avisarCambioAlertas();
+      expect(sesion.versionAlertas, antes + 1);
+    });
+  });
+
   test('AlmacenSesionSeguro guarda, lee y borra la sesión', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final almacen = AlmacenSesionSeguro();

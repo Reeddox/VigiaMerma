@@ -11,6 +11,7 @@ import '../utilidades/formato.dart';
 import '../widgets/fila_producto.dart';
 import '../widgets/menu_usuario.dart';
 import '../widgets/nivel.dart';
+import '../widgets/sin_areas.dart';
 import 'pantalla_detalle.dart';
 
 /// Listado priorizado de productos (RF-29), con filtros, búsqueda (RF-02) y
@@ -50,12 +51,15 @@ class _PantallaListadoState extends State<PantallaListado> {
   /// Abre el detalle del producto (RF-03). Necesita conexión: sin ella, el
   /// detalle muestra el aviso y el botón para reintentar.
   void _abrirDetalle(ProductoRiesgo producto) {
+    final sesion = widget.sesion;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PantallaDetalle(
-          api: widget.sesion.api,
+          api: sesion.api,
           sku: producto.sku,
           descripcion: producto.descripcion,
+          puedeEnviarAlertas: sesion.usuario?.puedeGestionar ?? false,
+          alEnviarAlerta: sesion.avisarCambioAlertas,
         ),
       ),
     );
@@ -74,7 +78,9 @@ class _PantallaListadoState extends State<PantallaListado> {
         actions: [MenuUsuario(sesion: widget.sesion)],
       ),
       body: ListenableBuilder(
-        listenable: _estado,
+        // También la sesión: al confirmarse el usuario con /auth/yo pueden
+        // llegar sus áreas, y con ellas cambia el aviso de "sin áreas".
+        listenable: Listenable.merge([_estado, widget.sesion]),
         builder: (context, _) {
           if (_estado.listado == null) return _sinListado(context);
           return Column(
@@ -155,6 +161,10 @@ class _PantallaListadoState extends State<PantallaListado> {
 
   Widget _lista(BuildContext context) {
     final productos = _estado.productos;
+    // Operativo sin áreas: la API le manda el listado vacío (RF-38).
+    if (_estado.listado!.productos.isEmpty && widget.sesion.sinAreas) {
+      return const AvisoSinAreas();
+    }
     if (productos.isEmpty) {
       final tema = Theme.of(context);
       return ListView(

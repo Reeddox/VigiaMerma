@@ -25,8 +25,70 @@ const Map<String, dynamic> jsonLogin = {
     'email': null,
     'rol': 'administrador',
     'activo': true,
+    'areas': [],
   },
 };
+
+// ---------------------------------------------------------------- áreas (RF-37)
+
+const Map<String, dynamic> jsonAreaCarnes = {
+  'codigo': 'carnes',
+  'nombre': 'Carnes',
+};
+const Map<String, dynamic> jsonAreaFrutas = {
+  'codigo': 'frutas_verduras',
+  'nombre': 'Frutas y verduras',
+};
+const Map<String, dynamic> jsonAreaLacteos = {
+  'codigo': 'lacteos',
+  'nombre': 'Lácteos',
+};
+
+/// `GET /areas` (en la tienda real son 9; aquí bastan 3).
+const List<Map<String, dynamic>> jsonAreas = [
+  jsonAreaCarnes,
+  jsonAreaFrutas,
+  jsonAreaLacteos,
+];
+
+const Map<String, dynamic> jsonUsuarioJefa = {
+  'usuario_id': 2,
+  'username': 'jefa',
+  'nombre': 'Jefa de Departamento',
+  'email': null,
+  'rol': 'jefatura',
+  'activo': true,
+  'areas': [],
+};
+
+/// Operativo del área Carnes.
+const Map<String, dynamic> jsonUsuarioCarnes = {
+  'usuario_id': 5,
+  'username': 'carnes',
+  'nombre': 'Ana Carnes',
+  'email': null,
+  'rol': 'operativo',
+  'activo': true,
+  'areas': [jsonAreaCarnes],
+};
+
+/// Operativo al que todavía no le asignan áreas.
+const Map<String, dynamic> jsonUsuarioSinAreas = {
+  'usuario_id': 6,
+  'username': 'nuevo',
+  'nombre': 'Repositor Nuevo',
+  'email': null,
+  'rol': 'operativo',
+  'activo': true,
+  'areas': [],
+};
+
+/// `GET /usuarios`.
+const List<Map<String, dynamic>> jsonUsuarios = [
+  jsonUsuarioCarnes,
+  jsonUsuarioJefa,
+  jsonUsuarioSinAreas,
+];
 
 const Map<String, dynamic> jsonRiesgo = {
   'fecha_calculo': '2026-11-12',
@@ -198,15 +260,37 @@ const Map<String, dynamic> jsonHistorial = {
   ],
 };
 
+/// Campos de la alerta que solo tienen valor si la jefatura la envió.
+const Map<String, dynamic> _sinInstruccion = {
+  'instruccion': null,
+  'comentario': null,
+  'lote': null,
+  'enviada_por': null,
+  'enviada_en': null,
+};
+
+/// Campos de la alerta que solo tienen valor si se atendió.
+const Map<String, dynamic> _sinAtencion = {
+  'accion': null,
+  'unidades_accion': null,
+  'comentario_atencion': null,
+};
+
+/// Alerta automática pendiente.
 const Map<String, dynamic> jsonAlerta = {
+  ..._sinInstruccion,
+  ..._sinAtencion,
   'alerta_id': 7,
   'fecha': '2026-11-12',
   'sku': '20080004',
   'descripcion': 'Lechuga costina',
   'categoria': 'Frutas y verduras',
+  'area': 'frutas_verduras',
+  'unidad_medida': 'UN',
   'indice_riesgo': 1.0,
   'unidades_riesgo': 22.0,
   'estado': 'pendiente',
+  'origen': 'automatica',
   'atendida_por': null,
   'actualizada_en': '2026-11-12T02:05:10.5-03:00',
 };
@@ -214,16 +298,65 @@ const Map<String, dynamic> jsonAlerta = {
 /// Una alerta ya revisada, para comprobar que los estados se muestran
 /// distinto y que marcar otra alerta no la cambia.
 const Map<String, dynamic> jsonAlertaRevisada = {
+  ..._sinInstruccion,
+  ..._sinAtencion,
   'alerta_id': 8,
   'fecha': '2026-11-12',
   'sku': '20999998',
   'descripcion': 'Yogur control FEFO (caso de prueba)',
   'categoria': 'Lácteos',
+  'area': 'lacteos',
+  'unidad_medida': 'UN',
   'indice_riesgo': 0.62,
   'unidades_riesgo': 18.0,
   'estado': 'revisada',
+  'origen': 'automatica',
   'atendida_por': 'Sebastián Ojeda',
   'actualizada_en': '2026-11-12T08:30:00-03:00',
+};
+
+/// Alerta enviada por la jefatura con instrucción, comentario y lote (RF-39).
+const Map<String, dynamic> jsonAlertaJefatura = {
+  ..._sinAtencion,
+  'alerta_id': 9,
+  'fecha': '2026-11-11',
+  'sku': '20999999',
+  'descripcion': 'Yogur control (caso de prueba)',
+  'categoria': 'Lácteos',
+  'area': 'lacteos',
+  'unidad_medida': 'UN',
+  'indice_riesgo': 0.375,
+  'unidades_riesgo': 45.0,
+  'estado': 'pendiente',
+  'origen': 'jefatura',
+  'instruccion': 'retirar',
+  'comentario': 'Retirar antes de abrir',
+  'lote': 'LC-1',
+  'enviada_por': 'Jefa de Departamento',
+  'enviada_en': '2026-11-12T08:15:00-03:00',
+  'atendida_por': null,
+  'actualizada_en': '2026-11-12T08:15:00-03:00',
+};
+
+/// Alerta atendida de un producto por kilo, con la acción registrada (RF-39).
+const Map<String, dynamic> jsonAlertaAtendida = {
+  ..._sinInstruccion,
+  'alerta_id': 10,
+  'fecha': '2026-11-12',
+  'sku': '20500001',
+  'descripcion': 'Plátano',
+  'categoria': 'Frutas y verduras',
+  'area': 'frutas_verduras',
+  'unidad_medida': 'KG',
+  'indice_riesgo': 0.8,
+  'unidades_riesgo': 12.5,
+  'estado': 'atendida',
+  'origen': 'automatica',
+  'atendida_por': 'Ana Carnes',
+  'accion': 'rebaja',
+  'unidades_accion': 2.5,
+  'comentario_atencion': 'Rebajado al 50 %',
+  'actualizada_en': '2026-11-12T11:00:00-03:00',
 };
 
 const List<Map<String, dynamic>> jsonBusqueda = [

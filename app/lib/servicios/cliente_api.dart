@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../modelos/alerta.dart';
+import '../modelos/area.dart';
 import '../modelos/historial.dart';
 import '../modelos/json.dart';
 import '../modelos/listado_riesgo.dart';
@@ -129,31 +130,69 @@ class ClienteApi {
     },
   );
 
-  /// `GET /alertas`: alertas del último cálculo, opcionalmente por estado.
-  Future<List<Alerta>> obtenerAlertas({EstadoAlerta? estado}) => _get(
-    '/alertas',
-    (json) => leerLista(json, Alerta.desdeJson),
-    consulta: {'estado': ?estado?.name},
-  );
-
-  /// `PATCH /alertas/{id}`: marca la alerta como revisada o atendida.
-  Future<Alerta> cambiarEstadoAlerta(int alertaId, EstadoAlerta estado) {
-    if (estado == EstadoAlerta.pendiente) {
-      throw ArgumentError.value(
-        estado,
-        'estado',
-        'Solo se puede marcar como revisada o atendida',
+  /// `GET /alertas`: alertas del último cálculo más las instrucciones de la
+  /// jefatura sin atender. El rol operativo recibe solo las de sus áreas.
+  Future<List<Alerta>> obtenerAlertas({EstadoAlerta? estado, String? area}) =>
+      _get(
+        '/alertas',
+        (json) => leerLista(json, Alerta.desdeJson),
+        consulta: {'estado': ?estado?.name, 'area': ?area},
       );
-    }
-    return _enviar(
-      () => _http.patch(
-        _uri('/alertas/$alertaId'),
-        headers: _encabezados(json: true),
-        body: jsonEncode({'estado': estado.name}),
-      ),
-      convertir: (json) => Alerta.desdeJson(json as Map<String, dynamic>),
-    );
-  }
+
+  /// `PATCH /alertas/{id}` con `{"estado": "revisada"}`.
+  Future<Alerta> marcarRevisada(int alertaId) =>
+      _enviarJson('PATCH', '/alertas/$alertaId', {
+        'estado': EstadoAlerta.revisada.name,
+      }, _alerta);
+
+  /// `PATCH /alertas/{id}` como atendida, con la acción realizada (RF-39).
+  /// Las [unidades] y el [comentario] son opcionales.
+  Future<Alerta> marcarAtendida(
+    int alertaId, {
+    required AccionAlerta accion,
+    double? unidades,
+    String? comentario,
+  }) => _enviarJson('PATCH', '/alertas/$alertaId', {
+    'estado': EstadoAlerta.atendida.name,
+    'accion': accion.json,
+    'unidades': ?unidades,
+    if (comentario != null && comentario.trim().isNotEmpty)
+      'comentario': comentario.trim(),
+  }, _alerta);
+
+  /// `POST /alertas` (jefatura y administrador): envía una instrucción al
+  /// área del producto (RF-39). Devuelve la alerta resultante, nueva o la que
+  /// ya estaba abierta.
+  Future<Alerta> enviarAlerta({
+    required String sku,
+    required Instruccion instruccion,
+    String? comentario,
+    String? lote,
+  }) => _enviarJson('POST', '/alertas', {
+    'sku': sku,
+    'instruccion': instruccion.json,
+    if (comentario != null && comentario.trim().isNotEmpty)
+      'comentario': comentario.trim(),
+    'lote': ?lote,
+  }, _alerta);
+
+  /// `GET /areas`: las áreas (categorías activas), ordenadas por nombre.
+  Future<List<Area>> obtenerAreas() =>
+      _get('/areas', (json) => leerLista(json, Area.desdeJson));
+
+  /// `GET /usuarios` (jefatura y administrador): usuarios con sus áreas.
+  Future<List<Usuario>> obtenerUsuarios() =>
+      _get('/usuarios', (json) => leerLista(json, Usuario.desdeJson));
+
+  /// `PUT /usuarios/{id}/areas` (jefatura y administrador): deja al usuario
+  /// exactamente con las áreas [codigos] (RF-37).
+  Future<Usuario> asignarAreas(int usuarioId, List<String> codigos) =>
+      _enviarJson(
+        'PUT',
+        '/usuarios/$usuarioId/areas',
+        {'areas': codigos},
+        (json) => Usuario.desdeJson(json as Map<String, dynamic>),
+      );
 
   /// `GET /salud` (sin sesión). Sirve para despertar el servidor de Render.
   Future<Salud> obtenerSalud() =>
@@ -178,6 +217,27 @@ class ClienteApi {
     if (json) 'Content-Type': 'application/json',
     if (token != null) 'Authorization': 'Bearer $token',
   };
+
+  static Alerta _alerta(Object? json) =>
+      Alerta.desdeJson(json as Map<String, dynamic>);
+
+  /// POST, PUT o PATCH con un cuerpo JSON.
+  Future<T> _enviarJson<T>(
+    String metodo,
+    String ruta,
+    Map<String, Object?> cuerpo,
+    T Function(Object? json) convertir,
+  ) => _enviar(() {
+    final uri = _uri(ruta);
+    final encabezados = _encabezados(json: true);
+    final body = jsonEncode(cuerpo);
+    return switch (metodo) {
+      'POST' => _http.post(uri, headers: encabezados, body: body),
+      'PUT' => _http.put(uri, headers: encabezados, body: body),
+      'PATCH' => _http.patch(uri, headers: encabezados, body: body),
+      _ => throw ArgumentError.value(metodo, 'metodo'),
+    };
+  }, convertir: convertir);
 
   Future<T> _get<T>(
     String ruta,

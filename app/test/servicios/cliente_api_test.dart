@@ -239,34 +239,199 @@ void main() {
       expect(a.single.alertaId, 7);
     });
 
-    test('RF-36: cambiarEstadoAlerta envía PATCH con JSON', () async {
+    test('RF-36: marcarRevisada envía PATCH con JSON', () async {
       final solicitudes = <http.Request>[];
       final api = _cliente(
         (_) async => respuestaJson({
           ...jsonAlerta,
-          'estado': 'atendida',
+          'estado': 'revisada',
           'atendida_por': 'Oscar Acevedo',
         }),
         solicitudes: solicitudes,
       )..token = 't';
 
-      final a = await api.cambiarEstadoAlerta(7, EstadoAlerta.atendida);
+      final a = await api.marcarRevisada(7);
 
       final s = solicitudes.single;
       expect(s.method, 'PATCH');
       expect(s.url.path, '/alertas/7');
       expect(s.headers['content-type'], startsWith('application/json'));
       expect(s.headers['authorization'], 'Bearer t');
-      expect(jsonDecode(s.body), {'estado': 'atendida'});
-      expect(a.estado, EstadoAlerta.atendida);
+      expect(jsonDecode(s.body), {'estado': 'revisada'});
+      expect(a.estado, EstadoAlerta.revisada);
       expect(a.atendidaPor, 'Oscar Acevedo');
     });
 
-    test('cambiarEstadoAlerta no permite volver a pendiente', () {
-      final api = _cliente((_) async => respuestaJson(jsonAlerta));
-      expect(
-        () => api.cambiarEstadoAlerta(7, EstadoAlerta.pendiente),
-        throwsArgumentError,
+    test(
+      'RF-39: marcarAtendida envía la acción, las unidades y el comentario',
+      () async {
+        final solicitudes = <http.Request>[];
+        final api = _cliente(
+          (_) async => respuestaJson(jsonAlertaAtendida),
+          solicitudes: solicitudes,
+        )..token = 't';
+
+        final a = await api.marcarAtendida(
+          10,
+          accion: AccionAlerta.rebaja,
+          unidades: 2.5,
+          comentario: '  Rebajado al 50 %  ',
+        );
+
+        final s = solicitudes.single;
+        expect(s.method, 'PATCH');
+        expect(s.url.path, '/alertas/10');
+        expect(jsonDecode(s.body), {
+          'estado': 'atendida',
+          'accion': 'rebaja',
+          'unidades': 2.5,
+          'comentario': 'Rebajado al 50 %',
+        });
+        expect(a.accion, AccionAlerta.rebaja);
+      },
+    );
+
+    test('RF-39: marcarAtendida sin unidades ni comentario no los envía', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson(jsonAlertaAtendida),
+        solicitudes: solicitudes,
+      );
+
+      await api.marcarAtendida(10, accion: AccionAlerta.sinAccion);
+
+      expect(jsonDecode(solicitudes.single.body), {
+        'estado': 'atendida',
+        'accion': 'sin_accion',
+      });
+    });
+
+    test('RF-39: el 422 de la API llega con su mensaje', () async {
+      final api = _cliente(
+        (_) async =>
+            respuestaJson({'detail': 'Indique la acción realizada'}, 422),
+      );
+      await expectLater(
+        api.marcarAtendida(7, accion: AccionAlerta.retiro),
+        throwsA(
+          isA<ErrorServidor>()
+              .having((e) => e.codigo, 'codigo', 422)
+              .having((e) => e.mensaje, 'mensaje', 'Indique la acción realizada'),
+        ),
+      );
+    });
+
+    test('RF-38: obtenerAlertas filtra por área', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson([jsonAlerta]),
+        solicitudes: solicitudes,
+      );
+      await api.obtenerAlertas(area: 'carnes');
+      expect(solicitudes.single.url.queryParameters, {'area': 'carnes'});
+    });
+
+    test('RF-39: enviarAlerta hace POST con la instrucción', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson(jsonAlertaJefatura),
+        solicitudes: solicitudes,
+      )..token = 't';
+
+      final a = await api.enviarAlerta(
+        sku: '20999999',
+        instruccion: Instruccion.retirar,
+        comentario: 'Retirar antes de abrir',
+        lote: 'LC-1',
+      );
+
+      final s = solicitudes.single;
+      expect(s.method, 'POST');
+      expect(s.url.path, '/alertas');
+      expect(s.headers['authorization'], 'Bearer t');
+      expect(jsonDecode(s.body), {
+        'sku': '20999999',
+        'instruccion': 'retirar',
+        'comentario': 'Retirar antes de abrir',
+        'lote': 'LC-1',
+      });
+      expect(a.origen, OrigenAlerta.jefatura);
+    });
+
+    test('RF-39: enviarAlerta sin lote ni comentario no los envía', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson(jsonAlertaJefatura),
+        solicitudes: solicitudes,
+      );
+      await api.enviarAlerta(
+        sku: '20999999',
+        instruccion: Instruccion.revisar,
+        comentario: '   ',
+      );
+      expect(jsonDecode(solicitudes.single.body), {
+        'sku': '20999999',
+        'instruccion': 'revisar',
+      });
+    });
+  });
+
+  group('Áreas y usuarios', () {
+    test('RF-37: obtenerAreas lee la lista de áreas', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson(jsonAreas),
+        solicitudes: solicitudes,
+      );
+      final areas = await api.obtenerAreas();
+      expect(solicitudes.single.url.path, '/areas');
+      expect(areas.map((a) => a.codigo), ['carnes', 'frutas_verduras', 'lacteos']);
+      expect(areas.last.nombre, 'Lácteos');
+    });
+
+    test('RF-37: obtenerUsuarios lee los usuarios con sus áreas', () async {
+      final api = _cliente((_) async => respuestaJson(jsonUsuarios));
+      final usuarios = await api.obtenerUsuarios();
+      expect(usuarios.map((u) => u.username), ['carnes', 'jefa', 'nuevo']);
+      expect(usuarios.first.areas.single.nombre, 'Carnes');
+    });
+
+    test('RF-37: asignarAreas hace PUT con los códigos', () async {
+      final solicitudes = <http.Request>[];
+      final api = _cliente(
+        (_) async => respuestaJson({
+          ...jsonUsuarioCarnes,
+          'areas': [jsonAreaCarnes, jsonAreaLacteos],
+        }),
+        solicitudes: solicitudes,
+      )..token = 't';
+
+      final u = await api.asignarAreas(5, ['carnes', 'lacteos']);
+
+      final s = solicitudes.single;
+      expect(s.method, 'PUT');
+      expect(s.url.path, '/usuarios/5/areas');
+      expect(s.headers['content-type'], startsWith('application/json'));
+      expect(s.headers['authorization'], 'Bearer t');
+      expect(jsonDecode(s.body), {
+        'areas': ['carnes', 'lacteos'],
+      });
+      expect(u.areas.map((a) => a.codigo), ['carnes', 'lacteos']);
+    });
+
+    test('RF-37: el 422 por un área inexistente llega con su mensaje', () async {
+      final api = _cliente(
+        (_) async => respuestaJson({'detail': 'No existe el área: flores'}, 422),
+      );
+      await expectLater(
+        api.asignarAreas(5, ['flores']),
+        throwsA(
+          isA<ErrorServidor>().having(
+            (e) => e.mensaje,
+            'mensaje',
+            'No existe el área: flores',
+          ),
+        ),
       );
     });
   });

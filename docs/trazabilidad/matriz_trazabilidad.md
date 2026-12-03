@@ -1,13 +1,13 @@
 # Matriz de trazabilidad
 
-Generada el 12-11-2026 01:51 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.18.
+Generada el 03-12-2026 03:25 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 197 · aprobadas 197 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 239 · aprobadas 239 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 152 | 0 | 0 |
-| `api` | 45 | 0 | 0 |
+| `datos` | 176 | 0 | 0 |
+| `api` | 63 | 0 | 0 |
 
 ## Estado de los componentes
 
@@ -61,9 +61,12 @@ Generada el 12-11-2026 01:51 (hora de Chile) con `python herramientas/trazabilid
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 8 | 8/8 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 12 | 12/12 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 4 | 4/4 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
+| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 27 | 27/27 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter | Jefa de Departamento |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 22 | 22/22 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Aplicación móvil Flutter, Reportes Power BI | Usuarios operativos |
-| RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
 | RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter | Gerente de Tienda y profesor guía |
 | RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
@@ -73,7 +76,7 @@ Generada el 12-11-2026 01:51 (hora de Chile) con `python herramientas/trazabilid
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Aplicación móvil Flutter, Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 
-Resumen: 🟡 13 · ✅ 22 · ⏳ 11
+Resumen: 🟡 16 · ✅ 22 · ⏳ 11
 
 Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.
 
@@ -92,8 +95,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_crea_y_lista`
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_no_puede_desactivarse`
 - ✅ `api/tests/test_usuarios.py` · `test_cambiar_clave_y_rol`
-- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]`
-- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]` — Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]` — Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).
 - ✅ `api/tests/test_usuarios.py` · `test_usuario_duplicado`
 - ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos0]`
 - ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos1]`
@@ -393,10 +396,66 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-36 · Alertas en la aplicación para productos de riesgo alto.
 
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_actualiza_la_automatica_de_hoy_con_instruccion` — Si la automática de hoy recibió una instrucción, el ETL del mismo día actualiza su IR y UR.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_borra_alertas_con_instruccion` — Al bajar el riesgo, el ETL borra las automáticas sin instrucción pero conserva las instruidas.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_alerta_de_jefatura_de_hoy` — Una alerta de la jefatura de hoy sin atender evita la automática del mismo producto.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_instruccion_de_un_dia_anterior` — Una instrucción de un día anterior sin atender evita la automática; al atenderla, vuelve a crearse.
 - ✅ `api/tests/test_consultas.py` · `test_alertas_coinciden_con_riesgo_alto`
 - ✅ `api/tests/test_consultas.py` · `test_marcar_alerta_como_atendida`
 - ✅ `datos/tests/test_integracion.py` · `test_alertas_solo_para_riesgo_alto`
 - ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
+
+### RF-37 · Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías.
+
+- ✅ `datos/tests/test_areas_alertas.py` · `test_area_de_la_alerta_es_la_categoria_del_producto` — Cada alerta pertenece a la categoría de su producto; cada usuario ve las de sus áreas.
+- ✅ `api/tests/test_areas_alertas.py` · `test_asignar_areas_errores` — Código inexistente → 422 sin cambiar nada; usuario inexistente → 404; operativo → 403.
+- ✅ `api/tests/test_areas_alertas.py` · `test_jefatura_asigna_areas` — PUT /usuarios/{id}/areas reemplaza las áreas y guarda quién las asignó.
+- ✅ `api/tests/test_areas_alertas.py` · `test_jefatura_lista_usuarios_con_sus_areas` — La jefatura lista los usuarios con sus áreas; el operativo no puede.
+- ✅ `api/tests/test_areas_alertas.py` · `test_listar_areas` — Cualquier usuario con sesión obtiene las áreas (categorías activas).
+- ✅ `api/tests/test_areas_alertas.py` · `test_login_y_yo_incluyen_las_areas` — El inicio de sesión y GET /auth/yo devuelven las áreas del usuario.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reaplicar_esquema_conserva_areas_y_alertas` — Los scripts son idempotentes: volver a aplicarlos no borra áreas ni instrucciones.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_areas` — No se repite un área, la categoría debe existir y las áreas se borran con el usuario.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_usuario_con_varias_areas` — Un usuario puede tener varias áreas y el operario omnicanal tiene las nueve.
+- ✅ `api/tests/test_cli.py` · `test_asignar_areas_con_errores`
+- ✅ `api/tests/test_cli.py` · `test_asignar_areas_desde_la_terminal` — asignar-areas acepta códigos separados por coma o "todas", y listar-usuarios las muestra.
+- ✅ `datos/tests/test_reiniciar.py` · `test_reiniciar_dw_conserva_usuarios_y_umbrales` — reiniciar-dw conserva usuarios, áreas asignadas y umbrales, y borra el DW.
+
+### RF-38 · El rol operativo solo ve las alertas y los productos de sus áreas.
+
+- ✅ `api/tests/test_areas_alertas.py` · `test_alertas_filtradas_por_area` — El operativo ve solo las alertas de sus áreas; la jefatura todas, y puede filtrar con ?area=.
+- ✅ `api/tests/test_areas_alertas.py` · `test_busqueda_filtrada_por_area_y_detalle_libre` — La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área.
+- ✅ `api/tests/test_areas_alertas.py` · `test_operativo_no_cambia_alertas_de_otra_area` — PATCH sobre una alerta de otra área responde 403 y no la modifica.
+- ✅ `api/tests/test_areas_alertas.py` · `test_riesgo_filtrado_por_area` — El operativo recibe solo los productos de sus áreas, con el resumen contado igual.
+
+### RF-39 · Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas.
+
+- ✅ `api/tests/test_areas_alertas.py` · `test_alertas_con_instruccion_de_dias_anteriores` — Por defecto se listan las del último cálculo más las instrucciones sin atender de días anteriores.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_area_de_la_alerta_es_la_categoria_del_producto` — Cada alerta pertenece a la categoría de su producto; cada usuario ve las de sus áreas.
+- ✅ `api/tests/test_areas_alertas.py` · `test_atender_registra_la_accion` — Atendida exige la acción; se guardan acción, unidades y comentario, y se limpian al pasar a revisada.
+- ✅ `api/tests/test_areas_alertas.py` · `test_enviar_alerta_errores` — Operativo → 403; SKU inexistente o sin cálculo → 404; lote inexistente o instrucción inválida → 422.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_enviar_alerta_valida_usuario_lote_y_producto` — Solo la jefatura o el administrador envían; el lote y el cálculo del producto deben existir.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_actualiza_la_automatica_de_hoy_con_instruccion` — Si la automática de hoy recibió una instrucción, el ETL del mismo día actualiza su IR y UR.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_borra_alertas_con_instruccion` — Al bajar el riesgo, el ETL borra las automáticas sin instrucción pero conserva las instruidas.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_alerta_de_jefatura_de_hoy` — Una alerta de la jefatura de hoy sin atender evita la automática del mismo producto.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_instruccion_de_un_dia_anterior` — Una instrucción de un día anterior sin atender evita la automática; al atenderla, vuelve a crearse.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_instruccion_crea_alerta_si_no_hay_sin_atender` — Sin alertas abiertas se crea una de la jefatura, aunque haya una automática atendida del mismo día.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_instruccion_se_agrega_a_la_alerta_sin_atender` — Si el producto tiene una alerta sin atender, la instrucción se agrega a ella y queda pendiente.
+- ✅ `api/tests/test_areas_alertas.py` · `test_instruccion_sobre_alerta_automatica_revisada` — La instrucción se agrega a la alerta automática abierta, que vuelve a quedar pendiente.
+- ✅ `api/tests/test_areas_alertas.py` · `test_jefatura_envia_alerta_nueva_y_agrega_instruccion` — Sin alerta abierta se crea una de la jefatura; un segundo envío se agrega a la misma.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reaplicar_esquema_conserva_areas_y_alertas` — Los scripts son idempotentes: volver a aplicarlos no borra áreas ni instrucciones.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_registrar_la_atencion` — Al atender se guardan la acción, las unidades y el comentario.
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql0-ck_alerta_origen]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql1-ck_alerta_instruccion]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql10-ck_alerta_sin_accion]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql11-uq_alerta_automatica]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql2-ck_alerta_envio]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql3-fk_alerta_enviada_por]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql4-ck_alerta_jefatura]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql5-ck_alerta_lote]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql6-ck_alerta_atencion]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql7-ck_alerta_accion]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql8-ck_alerta_unidades_accion]`
+- ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql9-ck_alerta_unidades_con_accion]`
 
 ### RNF-01 · Mecanismo de autenticación.
 
@@ -415,8 +474,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_crea_y_lista`
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_no_puede_desactivarse`
 - ✅ `api/tests/test_usuarios.py` · `test_cambiar_clave_y_rol`
-- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]`
-- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]`
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[jefa]` — Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).
+- ✅ `api/tests/test_usuarios.py` · `test_solo_administrador_gestiona_usuarios[operario]` — Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).
 - ✅ `api/tests/test_usuarios.py` · `test_usuario_duplicado`
 - ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos0]`
 - ✅ `api/tests/test_usuarios.py` · `test_validacion_de_datos[datos1]`
@@ -426,6 +485,10 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RNF-02 · Protección de credenciales.
 
 - ✅ `api/tests/test_auth.py` · `test_contrasenas_guardadas_con_bcrypt`
+- ✅ `api/tests/test_cli.py` · `test_asignar_areas_con_errores`
+- ✅ `api/tests/test_cli.py` · `test_asignar_areas_desde_la_terminal` — asignar-areas acepta códigos separados por coma o "todas", y listar-usuarios las muestra.
+- ✅ `api/tests/test_cli.py` · `test_cambiar_clave_de_usuario_inexistente_o_clave_corta`
+- ✅ `api/tests/test_cli.py` · `test_crear_listar_y_cambiar_clave`
 
 ### RNF-03 · Integridad de los datos cargados.
 

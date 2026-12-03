@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -31,6 +33,9 @@ Future<void> _abrirDetalle(
   Future<http.Response> Function(http.Request) responder, {
   String sku = '20999998',
   double ancho = 392,
+  bool puedeEnviarAlertas = false,
+  VoidCallback? alEnviarAlerta,
+  List<http.Request>? solicitudes,
 }) async {
   // Un teléfono típico (en puntos lógicos), para probar el diseño real.
   tester.view.physicalSize = Size(ancho * 3, 800 * 3);
@@ -39,9 +44,22 @@ Future<void> _abrirDetalle(
 
   await tester.pumpWidget(
     MaterialApp(
-      home: PantallaDetalle(api: _api(responder), sku: sku),
+      home: PantallaDetalle(
+        api: _api(responder, solicitudes: solicitudes),
+        sku: sku,
+        puedeEnviarAlertas: puedeEnviarAlertas,
+        alEnviarAlerta: alEnviarAlerta,
+      ),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Toca el botón "Enviar alerta al área" (está al final del detalle).
+Future<void> _tocarEnviarAlerta(WidgetTester tester) async {
+  final boton = find.byKey(const ValueKey('boton_enviar_alerta'));
+  await tester.ensureVisible(boton);
+  await tester.tap(boton);
   await tester.pumpAndSettle();
 }
 
@@ -361,5 +379,118 @@ void main() {
         expect(find.text('Historial'), findsOneWidget);
       },
     );
+  });
+
+  group('Enviar alerta al área (RF-39)', () {
+    testWidgets('RF-39: el personal de sala no ve el botón', (tester) async {
+      await _abrirDetalle(tester, apiFalsa());
+      expect(find.byKey(const ValueKey('boton_enviar_alerta')), findsNothing);
+    });
+
+    testWidgets(
+      'RF-39: la jefatura envía la instrucción con lote y comentario',
+      (tester) async {
+        final solicitudes = <http.Request>[];
+        var avisos = 0;
+        await _abrirDetalle(
+          tester,
+          apiFalsa(),
+          puedeEnviarAlertas: true,
+          alEnviarAlerta: () => avisos++,
+          solicitudes: solicitudes,
+        );
+        await _tocarEnviarAlerta(tester);
+        expect(
+          find.byKey(const ValueKey('formulario_enviar_alerta')),
+          findsOneWidget,
+        );
+
+        // El lote se elige de los lotes del producto.
+        expect(find.text('LC-A · vence 16-11-2026'), findsOneWidget);
+        expect(find.text('LC-B · vence 19-11-2026'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('instruccion_rebajar')));
+        await tester.tap(find.byKey(const ValueKey('lote_LC-A')));
+        await tester.enterText(
+          find.byKey(const ValueKey('campo_comentario_alerta')),
+          'Rebajar al 30 %',
+        );
+        await tester.tap(find.byKey(const ValueKey('confirmar_enviar_alerta')));
+        await tester.pumpAndSettle();
+
+        final post = solicitudes.singleWhere((s) => s.method == 'POST');
+        expect(post.url.path, '/alertas');
+        expect(post.headers['Authorization'], 'Bearer tkn');
+        expect(jsonDecode(post.body), {
+          'sku': '20999998',
+          'instruccion': 'rebajar',
+          'comentario': 'Rebajar al 30 %',
+          'lote': 'LC-A',
+        });
+        expect(
+          find.byKey(const ValueKey('formulario_enviar_alerta')),
+          findsNothing,
+        );
+        expect(find.text('Alerta enviada al área Lácteos'), findsOneWidget);
+        expect(avisos, 1);
+      },
+    );
+
+    testWidgets('RF-39: la instrucción es obligatoria; el lote no', (
+      tester,
+    ) async {
+      final solicitudes = <http.Request>[];
+      await _abrirDetalle(
+        tester,
+        apiFalsa(),
+        puedeEnviarAlertas: true,
+        solicitudes: solicitudes,
+      );
+      await _tocarEnviarAlerta(tester);
+
+      await tester.tap(find.byKey(const ValueKey('confirmar_enviar_alerta')));
+      await tester.pumpAndSettle();
+      expect(find.text('Elige una instrucción'), findsOneWidget);
+      expect(solicitudes.where((s) => s.method == 'POST'), isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('instruccion_revisar')));
+      await tester.tap(find.byKey(const ValueKey('confirmar_enviar_alerta')));
+      await tester.pumpAndSettle();
+      final post = solicitudes.singleWhere((s) => s.method == 'POST');
+      expect(jsonDecode(post.body), {
+        'sku': '20999998',
+        'instruccion': 'revisar',
+      });
+    });
+
+    testWidgets('RF-39: si la API rechaza el envío, el formulario sigue abierto '
+        'con el mensaje', (tester) async {
+      var avisos = 0;
+      final base = apiFalsa();
+      await _abrirDetalle(tester, (s) async {
+        if (s.method == 'POST') {
+          return respuestaJson({
+            'detail': 'No existe el lote LC-A para este producto',
+          }, 422);
+        }
+        return base(s);
+      }, puedeEnviarAlertas: true, alEnviarAlerta: () => avisos++);
+      await _tocarEnviarAlerta(tester);
+
+      await tester.tap(find.byKey(const ValueKey('instruccion_retirar')));
+      await tester.tap(find.byKey(const ValueKey('lote_LC-A')));
+      await tester.tap(find.byKey(const ValueKey('confirmar_enviar_alerta')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('formulario_enviar_alerta')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No existe el lote LC-A para este producto'),
+        findsOneWidget,
+      );
+      expect(avisos, 0);
+    });
   });
 }

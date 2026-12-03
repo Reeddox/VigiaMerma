@@ -6,6 +6,7 @@ import '../modelos/producto.dart';
 import '../servicios/cliente_api.dart';
 import '../servicios/errores_api.dart';
 import '../utilidades/formato.dart';
+import '../widgets/formulario_enviar_alerta.dart';
 import '../widgets/nivel.dart';
 import '../widgets/vista_error.dart';
 import 'pantalla_historial.dart';
@@ -22,10 +23,20 @@ class PantallaDetalle extends StatefulWidget {
     required this.api,
     required this.sku,
     this.descripcion,
+    this.puedeEnviarAlertas = false,
+    this.alEnviarAlerta,
   });
 
   final ClienteApi api;
   final String sku;
+
+  /// Muestra el botón "Enviar alerta al área" (jefatura y administrador,
+  /// RF-39).
+  final bool puedeEnviarAlertas;
+
+  /// Se llama después de enviar una alerta, para que la pestaña de alertas
+  /// se recargue al volver a ella.
+  final VoidCallback? alEnviarAlerta;
 
   /// Nombre conocido de antemano (por ejemplo, desde el listado), para
   /// mostrarlo en la barra mientras carga.
@@ -87,6 +98,21 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
     );
   }
 
+  Future<void> _enviarAlerta(DetalleProducto d) async {
+    final alerta = await pedirEnvioAlerta(
+      context,
+      api: widget.api,
+      producto: d,
+    );
+    if (alerta == null || !mounted) return;
+    widget.alEnviarAlerta?.call();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Alerta enviada al área ${alerta.categoria}')),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final titulo = _detalle?.descripcion ?? widget.descripcion ?? 'Producto';
@@ -137,6 +163,15 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
               icon: const Icon(Icons.bar_chart),
               label: const Text('Ver historial'),
             ),
+            if (widget.puedeEnviarAlertas) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('boton_enviar_alerta'),
+                onPressed: () => _enviarAlerta(d),
+                icon: const Icon(Icons.campaign_outlined),
+                label: const Text('Enviar alerta al área'),
+              ),
+            ],
           ],
         ),
       ),

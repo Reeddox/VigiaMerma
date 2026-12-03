@@ -35,6 +35,11 @@ class Sesion extends ChangeNotifier {
 
   static const mensajeExpirada = 'Tu sesión expiró. Inicia sesión nuevamente.';
 
+  /// Aviso para un operativo sin áreas, que recibe el listado y las alertas
+  /// vacíos (RF-38).
+  static const mensajeSinAreas =
+      'No tienes áreas asignadas. Pídeselas a tu jefatura.';
+
   final ClienteApi api;
   final AlmacenSesion _almacen;
   final DateTime Function() _reloj;
@@ -48,6 +53,7 @@ class Sesion extends ChangeNotifier {
   DateTime? _expiraEn;
   String? _mensaje;
   Future<void>? _validacion;
+  int _versionAlertas = 0;
 
   EstadoSesion get estado => _estado;
   bool get activa => _estado == EstadoSesion.activa;
@@ -58,6 +64,30 @@ class Sesion extends ChangeNotifier {
   /// Motivo del último cierre automático (por ejemplo, sesión expirada), para
   /// mostrarlo en el inicio de sesión.
   String? get mensaje => _mensaje;
+
+  /// `true` si el usuario es operativo y no tiene áreas asignadas.
+  bool get sinAreas => _usuario?.sinAreas ?? false;
+
+  /// Aumenta cada vez que alguna pantalla cambia las alertas en el servidor
+  /// (por ejemplo, al enviar una desde el detalle). La pestaña de alertas la
+  /// compara con la versión que cargó para saber si debe recargarse.
+  int get versionAlertas => _versionAlertas;
+
+  /// Avisa que las alertas del servidor cambiaron. No llama a
+  /// `notifyListeners`: la pestaña de alertas lo revisa al volver a mostrarse.
+  void avisarCambioAlertas() => _versionAlertas++;
+
+  /// Reemplaza los datos del usuario de la sesión si [usuario] es el mismo
+  /// (por ejemplo, cuando la jefatura cambia sus propias áreas).
+  void actualizarUsuario(Usuario usuario) {
+    final actual = _usuario;
+    final token = api.token;
+    if (!activa || actual == null || token == null) return;
+    if (actual.usuarioId != usuario.usuarioId) return;
+    _usuario = usuario;
+    notifyListeners();
+    unawaited(_guardar(token));
+  }
 
   /// Validación en segundo plano que lanza [restaurar]. Solo para pruebas.
   @visibleForTesting

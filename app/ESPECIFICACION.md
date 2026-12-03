@@ -229,7 +229,7 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 
 ## Avance
 
-*Actualizado el 18-11-2026.*
+*Actualizado el 03-12-2026.*
 
 ### Hecho
 
@@ -247,10 +247,13 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | Historial: gráfico de barras de ventas y merma con `CustomPaint` (tocar un día muestra sus valores), totales y lista de días | RF-05 | `test/pantallas/pantalla_historial_test.dart`, `test/widgets/grafico_historial_test.dart` |
 | Alertas: lista del último cálculo con su estado, botones *Revisada* y *Atendida* (PATCH que actualiza solo esa fila), deslizar para recargar, mensaje si no hay alertas y apertura del detalle | RF-36 | `test/pantallas/pantalla_alertas_test.dart` |
 | Barra inferior con *Riesgo* y *Alertas*; las pestañas conservan su estado | — | `test/pantallas/pantalla_alertas_test.dart` |
+| Áreas del usuario en el menú; *Áreas del personal* (jefatura y administrador): lista de usuarios con sus áreas y casillas con "Todas" para asignarlas (`PUT /usuarios/{id}/areas`) | RF-37 | `test/pantallas/pantalla_areas_personal_test.dart`, `test/estado/sesion_test.dart` |
+| Operativo sin áreas: aviso "No tienes áreas asignadas. Pídeselas a tu jefatura." en el listado y en *Alertas*; filtro por área en *Alertas* para la jefatura y el administrador | RF-38 | `test/pantallas/pantalla_alertas_test.dart` |
+| Alertas con área, origen (automática o de la jefatura, con quién y cuándo), instrucción, lote y comentario; *Atendida* abre un formulario con acción obligatoria, unidades opcionales (con coma decimal en productos por kilo) y comentario, y la alerta muestra lo que se hizo | RF-39 | `test/pantallas/pantalla_alertas_test.dart`, `test/servicios/cliente_api_test.dart` |
+| *Enviar alerta al área* en el detalle (jefatura y administrador): instrucción, lote opcional de los lotes del producto y comentario; la pestaña *Alertas* se recarga al volver a ella | RF-39 | `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
 
 ### Pendiente
 
-- **Alertas por área (RF-37 a RF-39):** la API ya filtra por área y exige la acción al marcar una alerta como atendida. Hasta que la app envíe `accion` en el `PATCH`, el botón *Atendida* recibe 422 con "Indique la acción realizada". Falta en la app: pedir la acción, las unidades y el comentario al atender; mostrar la instrucción, el comentario, el lote y quién la envió; y, para la jefatura, enviar alertas y asignar áreas.
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
 - **Medición de tiempos** (RNF-06) y **prueba con un usuario nuevo** (RNF-04).
 - **Capturas** de cada pantalla en `docs/evidencias/`.

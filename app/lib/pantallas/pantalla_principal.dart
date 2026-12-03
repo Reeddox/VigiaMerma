@@ -45,7 +45,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         children: [
           PantallaListado(sesion: widget.sesion, copia: widget.copia),
           if (_alertasAbiertas)
-            PantallaAlertas(sesion: widget.sesion)
+            PantallaAlertas(sesion: widget.sesion, visible: _pestana == 1)
           else
             const SizedBox.shrink(),
         ],

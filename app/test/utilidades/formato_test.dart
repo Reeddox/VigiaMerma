@@ -62,4 +62,21 @@ void main() {
     expect(textoDias(0), '0 días');
     expect(textoDias(-1), '-1 día');
   });
+
+  test('RF-39: lee números con coma decimal y punto de miles', () {
+    expect(leerNumero('2,5'), 2.5);
+    expect(leerNumero(' 10 '), 10);
+    expect(leerNumero('1.234,5'), 1234.5);
+    expect(leerNumero('12.345.678'), 12345678);
+    expect(leerNumero(',5'), 0.5);
+    expect(leerNumero('2,'), 2);
+    expect(leerNumero(''), isNull);
+    expect(leerNumero(','), isNull);
+    expect(leerNumero('2,5,1'), isNull);
+    expect(leerNumero('2.5'), isNull); // el punto es de miles, no decimal
+    expect(leerNumero('abc'), isNull);
+    expect(leerNumero('-3'), isNull);
+    // Lo que se escribe es lo que se muestra.
+    expect(leerNumero(formatearNumero(1234.5, decimales: 1)), 1234.5);
+  });
 }

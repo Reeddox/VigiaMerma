@@ -1,18 +1,240 @@
 {
- "generado": "2026-11-12T01:51:59-03:00",
- "python": "3.11.18",
+ "generado": "2026-12-03T03:25:43-03:00",
+ "python": "3.11.9",
  "resumen": {
   "datos": {
    "codigo_salida": 0,
-   "passed": 152
+   "passed": 176
   },
   "api": {
    "codigo_salida": 0,
-   "passed": 45
+   "passed": 63
   }
  },
- "pruebas_de_soporte_sin_requerimiento": 7,
+ "pruebas_de_soporte_sin_requerimiento": 6,
  "pruebas": [
+  {
+   "prueba": "tests/test_areas_alertas.py::test_usuario_con_varias_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "Un usuario puede tener varias áreas y el operario omnicanal tiene las nueve.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "No se repite un área, la categoría debe existir y las áreas se borran con el usuario.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_area_de_la_alerta_es_la_categoria_del_producto",
+   "requisitos": [
+    "RF-37",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Cada alerta pertenece a la categoría de su producto; cada usuario ve las de sus áreas.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql0-ck_alerta_origen]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql1-ck_alerta_instruccion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql2-ck_alerta_envio]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql3-fk_alerta_enviada_por]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql4-ck_alerta_jefatura]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql5-ck_alerta_lote]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql6-ck_alerta_atencion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql7-ck_alerta_accion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql8-ck_alerta_unidades_accion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql9-ck_alerta_unidades_con_accion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql10-ck_alerta_sin_accion]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reglas_de_las_alertas[sql11-uq_alerta_automatica]",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_registrar_la_atencion",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Al atender se guardan la acción, las unidades y el comentario.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_instruccion_se_agrega_a_la_alerta_sin_atender",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Si el producto tiene una alerta sin atender, la instrucción se agrega a ella y queda pendiente.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_instruccion_crea_alerta_si_no_hay_sin_atender",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Sin alertas abiertas se crea una de la jefatura, aunque haya una automática atendida del mismo día.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_enviar_alerta_valida_usuario_lote_y_producto",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Solo la jefatura o el administrador envían; el lote y el cálculo del producto deben existir.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_etl_actualiza_la_automatica_de_hoy_con_instruccion",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Si la automática de hoy recibió una instrucción, el ETL del mismo día actualiza su IR y UR.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_etl_no_crea_automatica_si_hay_alerta_de_jefatura_de_hoy",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Una alerta de la jefatura de hoy sin atender evita la automática del mismo producto.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_etl_no_crea_automatica_si_hay_instruccion_de_un_dia_anterior",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Una instrucción de un día anterior sin atender evita la automática; al atenderla, vuelve a crearse.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_reaplicar_esquema_conserva_areas_y_alertas",
+   "requisitos": [
+    "RF-37",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Los scripts son idempotentes: volver a aplicarlos no borra áreas ni instrucciones.",
+   "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_etl_no_borra_alertas_con_instruccion",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Al bajar el riesgo, el ETL borra las automáticas sin instrucción pero conserva las instruidas.",
+   "suite": "datos"
+  },
   {
    "prueba": "tests/test_exportar_modelo.py::test_exporta_todas_las_tablas_y_restricciones",
    "requisitos": [
@@ -1294,9 +1516,11 @@
   },
   {
    "prueba": "tests/test_reiniciar.py::test_reiniciar_dw_conserva_usuarios_y_umbrales",
-   "requisitos": [],
+   "requisitos": [
+    "RF-37"
+   ],
    "resultado": "passed",
-   "descripcion": "",
+   "descripcion": "reiniciar-dw conserva usuarios, áreas asignadas y umbrales, y borra el DW.",
    "suite": "datos"
   },
   {
@@ -1438,6 +1662,132 @@
    "resultado": "passed",
    "descripcion": "",
    "suite": "datos"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_login_y_yo_incluyen_las_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "El inicio de sesión y GET /auth/yo devuelven las áreas del usuario.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_listar_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "Cualquier usuario con sesión obtiene las áreas (categorías activas).",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_jefatura_lista_usuarios_con_sus_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "La jefatura lista los usuarios con sus áreas; el operativo no puede.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_jefatura_asigna_areas",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "PUT /usuarios/{id}/areas reemplaza las áreas y guarda quién las asignó.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_asignar_areas_errores",
+   "requisitos": [
+    "RF-37"
+   ],
+   "resultado": "passed",
+   "descripcion": "Código inexistente → 422 sin cambiar nada; usuario inexistente → 404; operativo → 403.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_riesgo_filtrado_por_area",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "El operativo recibe solo los productos de sus áreas, con el resumen contado igual.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_busqueda_filtrada_por_area_y_detalle_libre",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_alertas_filtradas_por_area",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "El operativo ve solo las alertas de sus áreas; la jefatura todas, y puede filtrar con ?area=.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_operativo_no_cambia_alertas_de_otra_area",
+   "requisitos": [
+    "RF-38"
+   ],
+   "resultado": "passed",
+   "descripcion": "PATCH sobre una alerta de otra área responde 403 y no la modifica.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_jefatura_envia_alerta_nueva_y_agrega_instruccion",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Sin alerta abierta se crea una de la jefatura; un segundo envío se agrega a la misma.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_instruccion_sobre_alerta_automatica_revisada",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "La instrucción se agrega a la alerta automática abierta, que vuelve a quedar pendiente.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_enviar_alerta_errores",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Operativo → 403; SKU inexistente o sin cálculo → 404; lote inexistente o instrucción inválida → 422.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_atender_registra_la_accion",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Atendida exige la acción; se guardan acción, unidades y comentario, y se limpian al pasar a revisada.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_areas_alertas.py::test_alertas_con_instruccion_de_dias_anteriores",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "Por defecto se listan las del último cálculo más las instrucciones sin atender de días anteriores.",
+   "suite": "api"
   },
   {
    "prueba": "tests/test_auth.py::test_login_correcto_entrega_token_con_expiracion",
@@ -1597,6 +1947,44 @@
    "prueba": "tests/test_auth.py::test_usuario_desactivado_pierde_acceso_aunque_tenga_token",
    "requisitos": [
     "RNF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_cli.py::test_crear_listar_y_cambiar_clave",
+   "requisitos": [
+    "RNF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_cli.py::test_cambiar_clave_de_usuario_inexistente_o_clave_corta",
+   "requisitos": [
+    "RNF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_cli.py::test_asignar_areas_desde_la_terminal",
+   "requisitos": [
+    "RF-37",
+    "RNF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "asignar-areas acepta códigos separados por coma o \"todas\", y listar-usuarios las muestra.",
+   "suite": "api"
+  },
+  {
+   "prueba": "tests/test_cli.py::test_asignar_areas_con_errores",
+   "requisitos": [
+    "RF-37",
+    "RNF-02"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -1768,7 +2156,7 @@
     "RNF-01"
    ],
    "resultado": "passed",
-   "descripcion": "",
+   "descripcion": "Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).",
    "suite": "api"
   },
   {
@@ -1778,7 +2166,7 @@
     "RNF-01"
    ],
    "resultado": "passed",
-   "descripcion": "",
+   "descripcion": "Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37).",
    "suite": "api"
   },
   {

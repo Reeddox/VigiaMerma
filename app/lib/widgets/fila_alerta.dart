@@ -19,14 +19,36 @@ NivelRiesgo _colorEstado(EstadoAlerta estado) => switch (estado) {
   EstadoAlerta.atendida => NivelRiesgo.bajo,
 };
 
-/// Una alerta de riesgo alto (RF-36): producto, IR, unidades en riesgo,
-/// estado y los botones *Revisada* y *Atendida*.
+/// Qué se hizo con la alerta, por ejemplo
+/// `Atendida por Ana: retiro de 10 u. · 12-11-2026 10:15`.
+///
+/// Las alertas atendidas antes de que se registrara la acción no la traen:
+/// para ellas se muestra solo quién y cuándo.
+String textoEstado(Alerta a) {
+  final quien = a.atendidaPor == null ? '' : ' por ${a.atendidaPor}';
+  final cuando = formatearFechaHora(a.actualizadaEn.toLocal());
+  final accion = a.accion;
+  if (a.estado != EstadoAlerta.atendida || accion == null) {
+    return '${etiquetaEstado(a.estado)}$quien el $cuando';
+  }
+  final unidades = a.unidadesAccion;
+  final hecho = accion == AccionAlerta.sinAccion || unidades == null
+      ? accion.etiqueta.toLowerCase()
+      : '${accion.etiqueta.toLowerCase()} de '
+            '${formatearCantidad(unidades, a.unidadMedida)}';
+  return 'Atendida$quien: $hecho · $cuando';
+}
+
+/// Una alerta (RF-36, RF-39): producto y área, si fue automática o enviada
+/// por la jefatura, la instrucción con su comentario y lote, el estado con lo
+/// que se hizo, y los botones *Revisada* y *Atendida*.
 class FilaAlerta extends StatelessWidget {
   const FilaAlerta({
     super.key,
     required this.alerta,
     required this.enProceso,
-    required this.alCambiarEstado,
+    required this.alRevisar,
+    required this.alAtender,
     this.alTocar,
   });
 
@@ -35,7 +57,10 @@ class FilaAlerta extends StatelessWidget {
   /// `true` mientras se envía un cambio de estado: los botones se
   /// desactivan para no mandarlo dos veces.
   final bool enProceso;
-  final void Function(EstadoAlerta estado) alCambiarEstado;
+  final VoidCallback alRevisar;
+
+  /// Abre el formulario de atención.
+  final VoidCallback alAtender;
   final VoidCallback? alTocar;
 
   @override
@@ -46,12 +71,8 @@ class FilaAlerta extends StatelessWidget {
     final secundario = tema.textTheme.bodySmall?.copyWith(
       color: tema.colorScheme.onSurfaceVariant,
     );
-    // La alerta no trae la unidad de medida: se muestra el número solo, con
-    // un decimal si no es entero (productos en kg).
-    final ur = formatearNumero(
-      a.unidadesRiesgo,
-      decimales: a.unidadesRiesgo == a.unidadesRiesgo.roundToDouble() ? 0 : 1,
-    );
+    final ur = formatearCantidad(a.unidadesRiesgo, a.unidadMedida);
+    final deJefatura = a.origen == OrigenAlerta.jefatura;
 
     return Card(
       key: ValueKey('alerta_${a.alertaId}'),
@@ -83,7 +104,8 @@ class FilaAlerta extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'SKU ${a.sku} · ${a.categoria}',
+                          'SKU ${a.sku} · Área ${a.categoria}',
+                          key: ValueKey('area_alerta_${a.alertaId}'),
                           style: secundario,
                         ),
                       ],
@@ -96,22 +118,48 @@ class FilaAlerta extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
+              Row(
+                key: ValueKey('origen_alerta_${a.alertaId}'),
+                children: [
+                  Icon(
+                    deJefatura ? Icons.campaign_outlined : Icons.auto_graph,
+                    size: 16,
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      deJefatura
+                          ? 'Enviada por la jefatura'
+                          : 'Automática por riesgo alto',
+                      style: secundario,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               Text(
                 '${formatearPorcentaje(a.indiceRiesgo)} en riesgo · '
-                '$ur unidades en riesgo · ${formatearFecha(a.fecha)}',
+                '$ur en riesgo · ${formatearFecha(a.fecha)}',
                 style: tema.textTheme.bodyMedium,
               ),
+              if (a.instruccion != null) _Instruccion(alerta: a),
               if (a.estado != EstadoAlerta.pendiente)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    '${etiquetaEstado(a.estado)}'
-                    '${a.atendidaPor == null ? '' : ' por ${a.atendidaPor}'}'
-                    ' el ${formatearFechaHora(a.actualizadaEn.toLocal())}',
+                    textoEstado(a),
                     key: ValueKey('detalle_estado_${a.alertaId}'),
                     style: secundario,
                   ),
+                ),
+              if (a.estado == EstadoAlerta.atendida &&
+                  a.comentarioAtencion != null)
+                Text(
+                  '“${a.comentarioAtencion}”',
+                  key: ValueKey('comentario_atencion_${a.alertaId}'),
+                  style: secundario?.copyWith(fontStyle: FontStyle.italic),
                 ),
               // Wrap: con letra grande, los botones bajan a otra línea en vez
               // de desbordarse.
@@ -133,7 +181,7 @@ class FilaAlerta extends StatelessWidget {
                     key: ValueKey('revisada_${a.alertaId}'),
                     onPressed: enProceso || a.estado != EstadoAlerta.pendiente
                         ? null
-                        : () => alCambiarEstado(EstadoAlerta.revisada),
+                        : alRevisar,
                     icon: const Icon(Icons.visibility_outlined, size: 18),
                     label: const Text('Revisada'),
                   ),
@@ -141,7 +189,7 @@ class FilaAlerta extends StatelessWidget {
                     key: ValueKey('atendida_${a.alertaId}'),
                     onPressed: enProceso || a.estado == EstadoAlerta.atendida
                         ? null
-                        : () => alCambiarEstado(EstadoAlerta.atendida),
+                        : alAtender,
                     icon: const Icon(Icons.check, size: 18),
                     label: const Text('Atendida'),
                   ),
@@ -150,6 +198,61 @@ class FilaAlerta extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Recuadro con la instrucción de la jefatura: qué hacer, el lote, quién la
+/// envió y cuándo, y el comentario.
+class _Instruccion extends StatelessWidget {
+  const _Instruccion({required this.alerta});
+
+  final Alerta alerta;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final a = alerta;
+    final estilo = tema.textTheme.bodySmall?.copyWith(
+      color: esquema.onSecondaryContainer,
+    );
+    final enviada = [
+      'Enviada por ${a.enviadaPor ?? 'la jefatura'}',
+      if (a.enviadaEn != null)
+        'el ${formatearFechaHora(a.enviadaEn!.toLocal())}',
+    ].join(' ');
+
+    return Container(
+      key: ValueKey('instruccion_${a.alertaId}'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: esquema.secondaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              a.instruccion!.etiqueta,
+              if (a.lote != null) 'lote ${a.lote}',
+            ].join(' · '),
+            style: tema.textTheme.titleSmall?.copyWith(
+              color: esquema.onSecondaryContainer,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(enviada, style: estilo),
+          if (a.comentario != null)
+            Text(
+              '“${a.comentario}”',
+              style: estilo?.copyWith(fontStyle: FontStyle.italic),
+            ),
+        ],
       ),
     );
   }

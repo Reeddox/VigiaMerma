@@ -35,6 +35,29 @@ String formatearNumero(num valor, {int decimales = 0}) {
   return esNegativo ? '-$resultado' : resultado;
 }
 
+/// Lee un número escrito al estilo chileno, el inverso de [formatearNumero]:
+/// `2,5` → 2.5 y `1.234,5` → 1234.5. Devuelve `null` si el texto está vacío
+/// o no es un número.
+double? leerNumero(String texto) {
+  final limpio = texto.trim().replaceAll(' ', '');
+  if (limpio.isEmpty) return null;
+  final partes = limpio.split(',');
+  if (partes.length > 2) return null;
+  // El punto solo se acepta como separador de miles: 1.234 o 12.345.678.
+  final entero = partes[0];
+  if (entero.contains('.') &&
+      !RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(entero)) {
+    return null;
+  }
+  final normalizado =
+      entero.replaceAll('.', '') + (partes.length == 2 ? '.${partes[1]}' : '');
+  if (!RegExp(r'^\d*(\.\d*)?$').hasMatch(normalizado) ||
+      !RegExp(r'\d').hasMatch(normalizado)) {
+    return null;
+  }
+  return double.tryParse(normalizado);
+}
+
 bool esKilos(String unidadMedida) => unidadMedida.toUpperCase() == 'KG';
 
 /// Cantidad con su unidad: `KG` con 1 decimal y `kg`; `UN` entero y `u.`.
