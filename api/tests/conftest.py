@@ -42,10 +42,16 @@ def base(tmp_path_factory):
     from psycopg.rows import dict_row
 
     from app.esquemas import UsuarioNuevo
-    from app.rutas.usuarios import crear_usuario
+    from app.rutas.usuarios import crear_usuario, reemplazar_areas
+    # "operario" tiene las 9 áreas (como el operario omnicanal), así que ve todo; los otros dos
+    # operativos sirven para probar el filtrado por área (RF-38).
+    usuarios = [("operario", "operativo", "todas"), ("jefa", "jefatura", []), ("admin", "administrador", []),
+                ("operario_lacteos", "operativo", ["lacteos"]), ("operario_sin_areas", "operativo", [])]
     with psycopg.connect(URL, row_factory=dict_row) as conn:
-        for username, rol in [("operario", "operativo"), ("jefa", "jefatura"), ("admin", "administrador")]:
-            crear_usuario(conn, UsuarioNuevo(username=username, nombre=username.title(), rol=rol, clave=CLAVE))
+        todas = [r["codigo"] for r in conn.execute("SELECT codigo FROM app.categoria")]
+        for username, rol, areas in usuarios:
+            u = crear_usuario(conn, UsuarioNuevo(username=username, nombre=username.title(), rol=rol, clave=CLAVE))
+            reemplazar_areas(conn, u["usuario_id"], todas if areas == "todas" else areas, asignada_por=None)
     return URL
 
 
@@ -77,6 +83,16 @@ def jefa(cliente):
 @pytest.fixture(scope="session")
 def admin(cliente):
     return _token(cliente, "admin")
+
+
+@pytest.fixture(scope="session")
+def operario_lacteos(cliente):
+    return _token(cliente, "operario_lacteos")
+
+
+@pytest.fixture(scope="session")
+def operario_sin_areas(cliente):
+    return _token(cliente, "operario_sin_areas")
 
 
 # ---------------------------------------------------------------- matriz de trazabilidad

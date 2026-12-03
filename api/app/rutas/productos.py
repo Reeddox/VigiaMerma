@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from ..db import obtener_conexion
 from ..esquemas import DetalleProducto, HistorialProducto, LoteRiesgo, ProductoBusqueda
-from ..seguridad import usuario_actual
+from ..seguridad import areas_visibles, usuario_actual
 
 router = APIRouter(prefix="/productos", tags=["Productos"], dependencies=[Depends(usuario_actual)])
 
@@ -19,7 +19,10 @@ _ULTIMO = "(SELECT max(fecha_key) FROM dw.hechos_riesgo)"
 def buscar(q: str | None = Query(None, min_length=1, max_length=60, description="SKU o parte del nombre"),
            categoria: str | None = None,
            limite: int = Query(50, ge=1, le=500),
-           conn: psycopg.Connection = Depends(obtener_conexion)):
+           conn: psycopg.Connection = Depends(obtener_conexion),
+           usuario: dict = Depends(usuario_actual)):
+    """El rol operativo encuentra solo productos de sus áreas (RF-38). El detalle y el
+    historial no se filtran: se pueden abrir por SKU desde cualquier área."""
     patron = f"%{q.strip()}%" if q else None
     return conn.execute(f"""
         SELECT p.sku, p.descripcion, p.categoria, p.marca, p.unidad_medida, i.stock, i.nivel
@@ -29,9 +32,10 @@ def buscar(q: str | None = Query(None, min_length=1, max_length=60, description=
           AND (%(patron)s::text IS NULL OR p.sku ILIKE %(patron)s OR
                dw.sin_tildes(p.descripcion) LIKE dw.sin_tildes(%(patron)s))
           AND (%(cat)s::text IS NULL OR p.categoria_codigo = %(cat)s::text)
+          AND (%(areas)s::text[] IS NULL OR p.categoria_codigo = ANY(%(areas)s::text[]))
         ORDER BY (p.sku = %(exacto)s) DESC, p.descripcion
         LIMIT %(lim)s""",
-        {"patron": patron, "exacto": (q or "").strip(), "cat": categoria, "lim": limite}).fetchall()
+        {"patron": patron, "exacto": (q or "").strip(), "cat": categoria, "areas": areas_visibles(usuario), "lim": limite}).fetchall()
 
 
 def _producto_o_404(conn, sku: str) -> dict:

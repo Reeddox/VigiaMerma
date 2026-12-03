@@ -6,28 +6,35 @@ Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee 
 |---|---|
 | RF-01, RNF-01 | `POST /auth/login` entrega un token JWT que dura 8 horas; todas las rutas, salvo `/salud`, lo exigen |
 | RNF-02 | Contraseñas con hash bcrypt (12 rondas), nunca en texto plano |
-| Roles | `operativo`, `jefatura`, `administrador`; solo el administrador gestiona usuarios |
+| Roles | `operativo`, `jefatura`, `administrador`; solo el administrador crea y modifica usuarios |
 | Trazabilidad | Cada intento de inicio de sesión queda en `app.registro_acceso` |
 | RF-29 | `GET /riesgo`: listado priorizado, de mayor a menor índice |
 | RF-02 | `GET /productos?q=`: búsqueda por SKU o nombre, sin distinguir tildes |
 | RF-03, RF-04, RF-27, RF-34 | `GET /productos/{sku}`: stock, vencimiento, días restantes, fecha de retiro, VPD, DHR, DC, UR, IR y nivel, más el detalle de cada lote (unidades vendibles y a retirar) |
 | RF-05 | `GET /productos/{sku}/historial`: stock, ventas y merma por día |
 | RF-36 | `GET /alertas` y `PATCH /alertas/{id}` (marcar como revisada o atendida) |
+| RF-37 | Áreas por usuario: `areas` en el inicio de sesión, `/auth/yo` y `/usuarios`; `GET /areas`; `PUT /usuarios/{id}/areas` (jefatura y administrador); comando `asignar-areas` |
+| RF-38 | El rol `operativo` recibe solo lo de sus áreas en `GET /riesgo` (y su resumen), `GET /alertas` y `GET /productos?q=`; el detalle y el historial no se filtran |
+| RF-39 | `POST /alertas`: la jefatura envía una instrucción (usa `app.enviar_alerta`); `PATCH /alertas/{id}` registra la acción, las unidades y un comentario al atender |
 
 ## Endpoints
 
 | Método | Ruta | Quién | Descripción |
 |---|---|---|---|
 | POST | `/auth/login` | todos | Formulario `username` y `password` → `access_token` |
-| GET | `/auth/yo` | con sesión | Datos del usuario actual |
-| GET | `/riesgo?nivel=alto&categoria=lacteos&limite=200` | con sesión | Listado priorizado con conteo por nivel, fecha de cálculo y hora de actualización |
-| GET | `/productos?q=yogur&categoria=lacteos` | con sesión | Búsqueda |
+| GET | `/auth/yo` | con sesión | Datos del usuario actual, con sus áreas |
+| GET | `/areas` | con sesión | Áreas (categorías activas): `[{"codigo", "nombre"}]` |
+| GET | `/riesgo?nivel=alto&categoria=lacteos&limite=200` | con sesión | Listado priorizado con conteo por nivel, fecha de cálculo y hora de actualización. Operativo: solo sus áreas |
+| GET | `/productos?q=yogur&categoria=lacteos` | con sesión | Búsqueda. Operativo: solo sus áreas |
 | GET | `/productos/{sku}` | con sesión | Detalle e indicadores |
 | GET | `/productos/{sku}/historial?desde=&hasta=` | con sesión | Últimos 30 días por defecto (máximo un año) |
-| GET | `/alertas?estado=pendiente` | con sesión | Alertas de riesgo alto del último cálculo |
-| PATCH | `/alertas/{id}` | con sesión | `{"estado": "revisada" \| "atendida"}` |
-| GET / POST | `/usuarios` | administrador | Listar y crear usuarios |
+| GET | `/alertas?estado=pendiente&area=carnes` | con sesión | Alertas del último cálculo más las instrucciones de la jefatura sin atender. Operativo: solo sus áreas |
+| POST | `/alertas` | jefatura, administrador | `{"sku", "instruccion", "comentario"?, "lote"?}`: envía una instrucción (403 sin permiso, 404 producto inexistente o sin cálculo, 422 lote inexistente) |
+| PATCH | `/alertas/{id}` | con sesión | `{"estado": "revisada" \| "atendida", "accion"?, "unidades"?, "comentario"?}`; `atendida` exige `accion` (422 "Indique la acción realizada"). Operativo: solo sus áreas (403) |
+| GET | `/usuarios` | jefatura, administrador | Listar usuarios con sus áreas |
+| POST | `/usuarios` | administrador | Crear usuario |
 | PATCH | `/usuarios/{id}` | administrador | Cambiar nombre, rol o clave, o desactivar |
+| PUT | `/usuarios/{id}/areas` | jefatura, administrador | `{"areas": ["carnes", "lacteos"]}`: reemplaza las áreas (422 si un código no existe) |
 | GET | `/salud` | público | Estado del servicio y hora de la última carga |
 
 La documentación interactiva está en `/docs`. Para probar ahí, aprieten **Authorize** e ingresen usuario y contraseña.
@@ -57,9 +64,18 @@ Con el administrador creado, los demás usuarios se crean desde `/docs` con `POS
 Las contraseñas se guardan como hash bcrypt, así que **no se pueden ver ni recuperar**, solo reemplazar:
 
 ```powershell
-python -m app.cli listar-usuarios                  # usuarios, rol y último acceso
+python -m app.cli listar-usuarios                  # usuarios, rol, último acceso y áreas
 python -m app.cli cambiar-clave --username oscar   # pide la contraseña nueva por teclado
 ```
+
+Las áreas de un usuario (RF-37) se asignan desde `/docs` con `PUT /usuarios/{id}/areas`, o desde la terminal. El comando reemplaza las áreas que tenía:
+
+```powershell
+python -m app.cli asignar-areas --username repositor1 --areas lacteos,quesos
+python -m app.cli asignar-areas --username omnicanal --areas todas
+```
+
+Un usuario operativo sin áreas no ve productos ni alertas en la app.
 
 ## Despliegue en Render
 
@@ -83,4 +99,4 @@ pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/merma_test python -m pytest
 ```
 
-Son 47 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas y tiempo de respuesta.
+Son 63 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas, áreas por usuario, filtrado por área, alertas de la jefatura con registro de la acción y tiempo de respuesta.

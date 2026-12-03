@@ -1,4 +1,4 @@
-"""Contraseñas con bcrypt (RNF-02), tokens JWT con expiración (RNF-01) y control por rol."""
+"""Contraseñas con bcrypt (RNF-02), tokens JWT con expiración (RNF-01), control por rol y por área (RF-38)."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -23,6 +23,15 @@ esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login")
 # Hash de una clave cualquiera: se compara contra él cuando el usuario no existe,
 # para que la respuesta tarde lo mismo y no revele qué usuarios existen.
 _HASH_FICTICIO = bcrypt.hashpw(b"usuario-inexistente", bcrypt.gensalt()).decode()
+
+# Datos públicos de un usuario, con sus áreas como lista de {codigo, nombre} (RF-37).
+SQL_USUARIO = """
+    SELECT u.usuario_id, u.username, u.nombre, u.email, r.nombre AS rol, u.activo,
+           coalesce((SELECT json_agg(json_build_object('codigo', c.codigo, 'nombre', c.nombre)
+                                     ORDER BY c.nombre)
+                     FROM app.usuario_area ua JOIN app.categoria c USING (categoria_id)
+                     WHERE ua.usuario_id = u.usuario_id), '[]'::json) AS areas
+    FROM app.usuario u JOIN app.rol r USING (rol_id)"""
 
 
 def hashear_clave(clave: str) -> str:
@@ -64,10 +73,7 @@ def usuario_actual(token: str = Depends(esquema_oauth2),
         usuario_id = int(carga["sub"])
     except (jwt.PyJWTError, ValueError):
         raise _NO_AUTORIZADO from None
-    usuario = conn.execute("""
-        SELECT u.usuario_id, u.username, u.nombre, u.email, r.nombre AS rol, u.activo
-        FROM app.usuario u JOIN app.rol r USING (rol_id) WHERE u.usuario_id = %s""",
-        (usuario_id,)).fetchone()
+    usuario = conn.execute(SQL_USUARIO + " WHERE u.usuario_id = %s", (usuario_id,)).fetchone()
     if usuario is None or not usuario["activo"]:
         raise _NO_AUTORIZADO
     return usuario
@@ -80,3 +86,14 @@ def requiere_rol(*roles: str) -> Callable[..., dict]:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Su rol no tiene permiso para esta acción")
         return usuario
     return verificar
+
+
+def areas_visibles(usuario: dict) -> list[str] | None:
+    """Códigos de las áreas que puede ver el usuario (RF-38).
+
+    El rol operativo ve solo sus áreas (una lista vacía si no tiene ninguna); la
+    jefatura y el administrador ven todo, lo que se indica con None (sin filtro).
+    """
+    if usuario["rol"] == "operativo":
+        return [a["codigo"] for a in usuario["areas"]]
+    return None

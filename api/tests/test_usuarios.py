@@ -6,10 +6,12 @@ pytestmark = pytest.mark.requisito("RF-01", "RNF-01")
 
 @pytest.mark.parametrize("quien", ["operario", "jefa"])
 def test_solo_administrador_gestiona_usuarios(cliente, request, quien):
+    """Crear y modificar usuarios es solo del administrador; la jefatura puede listarlos (RF-37)."""
     cabecera = request.getfixturevalue(quien)
-    assert cliente.get("/usuarios", headers=cabecera).status_code == 403
+    assert cliente.get("/usuarios", headers=cabecera).status_code == (403 if quien == "operario" else 200)
     assert cliente.post("/usuarios", headers=cabecera, json={"username": "x", "nombre": "X",
                                                              "clave": "ClaveLarga1"}).status_code == 403
+    assert cliente.patch("/usuarios/1", headers=cabecera, json={"nombre": "Otro"}).status_code == 403
 
 
 def test_administrador_crea_y_lista(cliente, admin):

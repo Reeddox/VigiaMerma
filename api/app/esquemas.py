@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 Nivel = Literal["bajo", "medio", "alto"]
 Rol = Literal["operativo", "jefatura", "administrador"]
 EstadoAlerta = Literal["pendiente", "revisada", "atendida"]
+OrigenAlerta = Literal["automatica", "jefatura"]
+Instruccion = Literal["retirar", "rebajar", "reubicar", "revisar"]
+Accion = Literal["retiro", "rebaja", "reubicacion", "sin_accion"]
 
 
 class Token(BaseModel):
@@ -18,6 +21,12 @@ class Token(BaseModel):
     usuario: "Usuario"
 
 
+class Area(BaseModel):
+    """Un área de la tienda: una categoría de productos (RF-37)."""
+    codigo: str = Field(description="Código de la categoría, p. ej. lacteos")
+    nombre: str
+
+
 class Usuario(BaseModel):
     usuario_id: int
     username: str
@@ -25,6 +34,12 @@ class Usuario(BaseModel):
     email: str | None = None
     rol: Rol
     activo: bool = True
+    areas: list[Area] = Field(default_factory=list, description="Áreas asignadas al usuario (RF-37)")
+
+
+class AreasCambio(BaseModel):
+    """Reemplaza las áreas de un usuario. Una lista vacía le quita todas."""
+    areas: list[str] = Field(description="Códigos de categoría, p. ej. [\"carnes\", \"lacteos\"]")
 
 
 class UsuarioNuevo(BaseModel):
@@ -141,15 +156,40 @@ class Alerta(BaseModel):
     sku: str
     descripcion: str
     categoria: str
+    area: str = Field(description="Código del área (categoría) del producto")
+    unidad_medida: str
     indice_riesgo: float
     unidades_riesgo: float
     estado: EstadoAlerta
-    atendida_por: str | None = None
+    origen: OrigenAlerta = Field(description="automatica: la crea el ETL; jefatura: la envía la jefatura")
+    instruccion: Instruccion | None = Field(None, description="Última instrucción de la jefatura")
+    comentario: str | None = Field(None, description="Comentario de la jefatura")
+    lote: str | None = Field(None, description="Lote al que se refiere la instrucción")
+    enviada_por: str | None = Field(None, description="Nombre de quien envió la instrucción")
+    enviada_en: datetime | None = None
+    atendida_por: str | None = Field(None, description="Nombre de quien la marcó como revisada o atendida")
+    accion: Accion | None = Field(None, description="Acción registrada al atenderla")
+    unidades_accion: float | None = None
+    comentario_atencion: str | None = None
     actualizada_en: datetime
 
 
+class AlertaNueva(BaseModel):
+    """Alerta enviada por la jefatura (RF-39)."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    sku: str = Field(min_length=1, max_length=20)
+    instruccion: Instruccion
+    comentario: str | None = Field(None, max_length=500)
+    lote: str | None = Field(None, max_length=30)
+
+
 class AlertaCambio(BaseModel):
+    """Cambio de estado. Para marcarla como atendida hay que indicar la acción realizada (RF-39)."""
+    model_config = ConfigDict(str_strip_whitespace=True)
     estado: Literal["revisada", "atendida"]
+    accion: Accion | None = None
+    unidades: float | None = Field(None, ge=0, description="Unidades retiradas, rebajadas o reubicadas")
+    comentario: str | None = Field(None, max_length=500)
 
 
 class Salud(BaseModel):

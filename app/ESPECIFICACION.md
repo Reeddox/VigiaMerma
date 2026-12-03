@@ -77,17 +77,32 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
 
 Todas las rutas, salvo `/auth/login` y `/salud`, requieren el encabezado `Authorization: Bearer <token>`. Los errores llegan como `{"detail": "mensaje"}`. La documentación interactiva está en `/docs`.
 
+**Áreas (RF-37, RF-38).** Cada usuario tiene una o más áreas, que son las categorías de productos. El rol `operativo` solo recibe los productos y las alertas de sus áreas en `GET /riesgo`, `GET /alertas` y `GET /productos?q=`; si no tiene áreas, esas listas vienen vacías. La jefatura y el administrador ven todo. El detalle y el historial de un producto (`GET /productos/{sku}` y `/historial`) no se filtran.
+
 ### `POST /auth/login`
 
 Formulario `application/x-www-form-urlencoded` con `username` y `password`. Respuesta:
 
 ```json
 {"access_token": "eyJ...", "token_type": "bearer", "expira_en": 28800,
- "usuario": {"usuario_id": 1, "username": "oscar", "nombre": "Oscar Acevedo", "email": null,
-             "rol": "administrador", "activo": true}}
+ "usuario": {"usuario_id": 3, "username": "repositor1", "nombre": "Repositor Uno", "email": null,
+             "rol": "operativo", "activo": true,
+             "areas": [{"codigo": "lacteos", "nombre": "Lácteos"}, {"codigo": "quesos", "nombre": "Quesos"}]}}
 ```
 
 Con credenciales incorrectas responde 401 y `{"detail": "Usuario o contraseña incorrectos"}`.
+
+### `GET /auth/yo`
+
+Devuelve el mismo objeto `usuario` del inicio de sesión, con sus `areas`.
+
+### `GET /areas`
+
+Las áreas (categorías activas), ordenadas por nombre. Para cualquier usuario con sesión.
+
+```json
+[{"codigo": "carnes", "nombre": "Carnes"}, {"codigo": "congelados", "nombre": "Congelados"}]
+```
 
 ### `GET /riesgo`
 
@@ -104,7 +119,11 @@ Admite `?nivel=alto&nivel=medio`, `categoria=lacteos` y `limite=200`.
 
 `dhr` y `fecha_vencimiento` pueden venir en `null` si no hay stock. La lista ya viene ordenada de mayor a menor `ir`.
 
+Para el rol `operativo`, `productos`, `total` y `resumen` cuentan solo los productos de sus áreas. Sin áreas, `productos` viene vacío y el resumen en cero; `fecha_calculo` viene igual.
+
 ### `GET /productos?q=yogur&categoria=lacteos`
+
+Para el rol `operativo`, solo encuentra productos de sus áreas.
 
 ```json
 [{"sku": "20999999", "descripcion": "Yogur control (caso de prueba)", "categoria": "Lácteos",
@@ -139,17 +158,59 @@ Por defecto devuelve los últimos 30 días.
  "dias": [{"fecha": "2026-10-13", "stock": 90.0, "ventas": 20.0, "merma": 0.0}]}
 ```
 
-### `GET /alertas?estado=pendiente`
+### `GET /alertas?estado=pendiente&area=carnes`
+
+Por defecto devuelve las alertas del último cálculo **más** las que tienen una instrucción de la jefatura y siguen sin atender, aunque sean de días anteriores. Con `solo_ultimo_calculo=false` devuelve todas. El rol `operativo` recibe solo las de sus áreas; `area` filtra por el código de un área.
 
 ```json
 [{"alerta_id": 7, "fecha": "2026-11-12", "sku": "20080004", "descripcion": "Lechuga costina",
-  "categoria": "Frutas y verduras", "indice_riesgo": 1.0, "unidades_riesgo": 22.0, "estado": "pendiente",
-  "atendida_por": null, "actualizada_en": "2026-11-12T02:05:10.5-03:00"}]
+  "categoria": "Frutas y verduras", "area": "frutas_verduras", "unidad_medida": "UN",
+  "indice_riesgo": 1.0, "unidades_riesgo": 22.0, "estado": "pendiente", "origen": "automatica",
+  "instruccion": "retirar", "comentario": "Retirar antes de abrir", "lote": "L-1102",
+  "enviada_por": "Jefa de Departamento", "enviada_en": "2026-11-12T08:15:00-03:00",
+  "atendida_por": null, "accion": null, "unidades_accion": null, "comentario_atencion": null,
+  "actualizada_en": "2026-11-12T08:15:00-03:00"}]
 ```
+
+- `origen`: `automatica` (la crea el ETL por riesgo alto) o `jefatura` (la envió la jefatura).
+- `instruccion`: `retirar`, `rebajar`, `reubicar` o `revisar`, o `null` si la jefatura no ha enviado ninguna. `comentario`, `lote`, `enviada_por` y `enviada_en` acompañan a la instrucción.
+- `accion`: `retiro`, `rebaja`, `reubicacion` o `sin_accion`; con `unidades_accion` y `comentario_atencion`, solo vienen en una alerta atendida.
+- `atendida_por`: quien la marcó como revisada o atendida.
+
+### `POST /alertas` (jefatura y administrador)
+
+Envía una alerta con una instrucción (RF-39). Si el producto ya tiene una alerta sin atender, la instrucción se agrega a esa alerta (no se duplica) y vuelve a quedar pendiente, sin `atendida_por`; si no, se crea una alerta con `origen: "jefatura"`. La instrucción nueva reemplaza a la anterior. Responde 200 con la alerta.
+
+```json
+{"sku": "20080004", "instruccion": "retirar", "comentario": "Retirar antes de abrir", "lote": "L-1102"}
+```
+
+`comentario` y `lote` son opcionales. Errores: 403 si el rol no es jefatura ni administrador; 404 si el producto no existe o no tiene cálculo de riesgo; 422 si el lote no existe para ese producto o la instrucción no es válida.
 
 ### `PATCH /alertas/{alerta_id}`
 
-Cuerpo JSON `{"estado": "revisada"}` o `{"estado": "atendida"}`. Devuelve la alerta actualizada.
+```json
+{"estado": "atendida", "accion": "retiro", "unidades": 12, "comentario": "Retirado de la góndola"}
+```
+
+- `estado`: `revisada` o `atendida`.
+- Para `atendida`, `accion` es obligatoria (`retiro`, `rebaja`, `reubicacion` o `sin_accion`); sin ella responde 422 con `{"detail": "Indique la acción realizada"}`. `unidades` (≥ 0) y `comentario` son opcionales; con `sin_accion`, las unidades deben ser 0.
+- Con `revisada`, la acción, las unidades y el comentario de atención quedan vacíos: `{"estado": "revisada"}` basta.
+- El rol `operativo` solo puede cambiar alertas de sus áreas (403). Responde 404 si la alerta no existe.
+
+Devuelve la alerta actualizada.
+
+### `GET /usuarios` (jefatura y administrador)
+
+Lista los usuarios con sus `areas`, con el mismo formato del objeto `usuario` del inicio de sesión. Crear (`POST /usuarios`) y modificar (`PATCH /usuarios/{id}`) usuarios es solo del administrador.
+
+### `PUT /usuarios/{usuario_id}/areas` (jefatura y administrador)
+
+Reemplaza las áreas del usuario por las indicadas y registra quién las asignó. Una lista vacía le quita todas. Responde con el usuario actualizado; 422 si un código no existe (`{"detail": "No existe el área: flores"}`) y 404 si el usuario no existe.
+
+```json
+{"areas": ["carnes", "lacteos"]}
+```
 
 ### `GET /salud`
 
@@ -189,6 +250,7 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 
 ### Pendiente
 
+- **Alertas por área (RF-37 a RF-39):** la API ya filtra por área y exige la acción al marcar una alerta como atendida. Hasta que la app envíe `accion` en el `PATCH`, el botón *Atendida* recibe 422 con "Indique la acción realizada". Falta en la app: pedir la acción, las unidades y el comentario al atender; mostrar la instrucción, el comentario, el lote y quién la envió; y, para la jefatura, enviar alertas y asignar áreas.
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
 - **Medición de tiempos** (RNF-06) y **prueba con un usuario nuevo** (RNF-04).
 - **Capturas** de cada pantalla en `docs/evidencias/`.

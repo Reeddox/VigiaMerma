@@ -89,16 +89,20 @@ def test_historial_del_producto(cliente, operario):  # RF-05
 
 @pytest.mark.requisito("RF-36")
 def test_alertas_coinciden_con_riesgo_alto(cliente, operario):  # RF-36
-    alertas = cliente.get("/alertas", headers=operario).json()
-    altos = cliente.get("/riesgo", params={"nivel": "alto"}, headers=operario).json()["productos"]
-    assert {a["sku"] for a in alertas} == {p["sku"] for p in altos}
-    assert all(a["estado"] == "pendiente" for a in alertas)
+    # Las alertas automáticas del último cálculo son exactamente los productos de riesgo alto
+    # (otras pruebas agregan alertas de la jefatura, que no cuentan aquí).
+    r = cliente.get("/riesgo", params={"nivel": "alto"}, headers=operario).json()
+    alertas = [a for a in cliente.get("/alertas", headers=operario).json()
+               if a["origen"] == "automatica" and a["fecha"] == r["fecha_calculo"]]
+    assert {a["sku"] for a in alertas} == {p["sku"] for p in r["productos"]}
+    assert all(a["estado"] == "pendiente" for a in alertas if a["atendida_por"] is None)
 
 
 @pytest.mark.requisito("RF-36")
 def test_marcar_alerta_como_atendida(cliente, operario):
     alerta = cliente.get("/alertas", headers=operario).json()[0]
-    r = cliente.patch(f"/alertas/{alerta['alerta_id']}", json={"estado": "atendida"}, headers=operario)
+    r = cliente.patch(f"/alertas/{alerta['alerta_id']}", json={"estado": "atendida", "accion": "retiro"},
+                      headers=operario)
     assert r.status_code == 200
     assert r.json()["estado"] == "atendida" and r.json()["atendida_por"] == "Operario"
     pendientes = cliente.get("/alertas", params={"estado": "pendiente"}, headers=operario).json()

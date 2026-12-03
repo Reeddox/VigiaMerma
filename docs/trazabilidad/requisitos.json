@@ -423,6 +423,17 @@
       "valida": "Jefa de Departamento"
     },
     {
+      "id": "RF-38",
+      "requerimiento": "El rol operativo solo ve las alertas y los productos de sus áreas.",
+      "criterio": "El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área.",
+      "sprint": 8,
+      "componentes": [
+        "api",
+        "app"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
       "id": "RF-39",
       "requerimiento": "Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas.",
       "criterio": "La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario.",

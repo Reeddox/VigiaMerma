@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from ..db import obtener_conexion
 from ..esquemas import Token, Usuario
-from ..seguridad import crear_token, usuario_actual, verificar_clave
+from ..seguridad import SQL_USUARIO, crear_token, usuario_actual, verificar_clave
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
@@ -35,9 +35,11 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(),
 
     conn.execute("UPDATE app.usuario SET ultimo_acceso = now() WHERE usuario_id = %s", (fila["usuario_id"],))
     token, expira_en = crear_token(fila["usuario_id"], fila["username"], fila["rol"])
-    return Token(access_token=token, expira_en=expira_en, usuario=Usuario(**fila))
+    usuario = conn.execute(SQL_USUARIO + " WHERE u.usuario_id = %s", (fila["usuario_id"],)).fetchone()
+    return Token(access_token=token, expira_en=expira_en, usuario=Usuario(**usuario))
 
 
 @router.get("/yo", response_model=Usuario, summary="Usuario de la sesión actual")
 def yo(usuario: dict = Depends(usuario_actual)):
+    """Incluye las áreas asignadas al usuario (RF-37)."""
     return usuario

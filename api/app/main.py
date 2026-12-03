@@ -15,7 +15,7 @@ from . import __version__
 from .config import config
 from .db import abrir_pool, cerrar_pool, obtener_conexion
 from .esquemas import Salud
-from .rutas import alertas, auth, productos, riesgo, usuarios
+from .rutas import alertas, areas, auth, productos, riesgo, usuarios
 
 
 @asynccontextmanager
@@ -36,9 +36,9 @@ app = FastAPI(
 
 if config.origenes_cors:  # solo hace falta para clientes web (la app Android no lo necesita)
     app.add_middleware(CORSMiddleware, allow_origins=config.origenes_cors,
-                       allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type"])
+                       allow_methods=["GET", "POST", "PATCH", "PUT"], allow_headers=["Authorization", "Content-Type"])
 
-for modulo in (auth, riesgo, productos, alertas, usuarios):
+for modulo in (auth, riesgo, productos, alertas, areas, usuarios):
     app.include_router(modulo.router)
 
 
