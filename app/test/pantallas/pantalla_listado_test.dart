@@ -50,19 +50,68 @@ Future<http.Response> _sinConexion(http.Request _) async =>
 double _y(WidgetTester tester, String texto) =>
     tester.getTopLeft(find.text(texto)).dy;
 
+/// Pantalla alta, para que la lista (que construye solo lo visible) muestre
+/// todas las secciones.
+void _pantallaAlta(WidgetTester tester) {
+  tester.view.physicalSize = const Size(400 * 3, 1600 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// Frase de acción de la tarjeta del producto [sku].
+String? _accion(WidgetTester tester, String sku) =>
+    tester.widget<Text>(find.byKey(ValueKey('accion_$sku'))).data;
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('RF-29: ordena de mayor a menor IR y muestra cada dato', (
-    tester,
-  ) async {
+  testWidgets('RF-29: agrupa por cuándo actuar y muestra la acción de cada '
+      'producto', (tester) async {
+    _pantallaAlta(tester);
     await _abrirListado(tester, apiFalsa(riesgo: _riesgoDesordenado));
 
-    // Orden: alto (IR 100 %), medio (38 %), bajo (0 %).
-    expect(_y(tester, _lechuga), lessThan(_y(tester, _yogur)));
-    expect(_y(tester, _yogur), lessThan(_y(tester, _platano)));
+    // Secciones: Hoy (lechuga) antes que Esta semana (yogur); Sin stock al
+    // final y plegada.
+    expect(find.text('Hoy · 1'), findsOneWidget);
+    expect(find.text('Esta semana · 1'), findsOneWidget);
+    expect(find.text('Sin stock · 1'), findsOneWidget);
+    expect(_y(tester, 'Hoy · 1'), lessThan(_y(tester, _lechuga)));
+    expect(_y(tester, _lechuga), lessThan(_y(tester, 'Esta semana · 1')));
+    expect(_y(tester, 'Esta semana · 1'), lessThan(_y(tester, _yogur)));
+    expect(_y(tester, _yogur), lessThan(_y(tester, 'Sin stock · 1')));
 
-    // Encabezado con fecha de cálculo y hora de actualización.
+    // Lechuga: la acción en grande, nivel en color y palabra, % secundario.
+    expect(_accion(tester, '20080004'), 'Retirar 22 u. hoy');
+    expect(find.text('Riesgo alto'), findsOneWidget);
+    expect(find.text('· 100 % del stock'), findsOneWidget);
+
+    // Yogur: retiro en 2 días (14-11) y 45 u. que no se venderían.
+    expect(
+      _accion(tester, '20999999'),
+      '45 u. no se venderían antes del retiro (14-11)',
+    );
+    expect(find.text('Riesgo medio'), findsOneWidget);
+    expect(find.text('· 38 % del stock'), findsOneWidget);
+
+    // Plátano (sin stock) no se ve hasta desplegar la sección.
+    expect(find.text(_platano), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('seccion_sinStock')));
+    await tester.pumpAndSettle();
+    expect(find.text(_platano), findsOneWidget);
+    expect(_accion(tester, '20500001'), 'Sin stock');
+    expect(find.text('Riesgo bajo'), findsOneWidget);
+
+    // El porcentaje ya no es el dato principal ("100 % en riesgo").
+    expect(find.textContaining('% en riesgo'), findsNothing);
+  });
+
+  testWidgets('RF-29: la fecha del cálculo y la leyenda están en el ícono de '
+      'información', (tester) async {
+    await _abrirListado(tester, apiFalsa());
+    expect(find.text(PantallaListado.leyendaPorcentaje), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('boton_info_listado')));
+    await tester.pumpAndSettle();
     final hora = formatearHora(
       DateTime.parse('2026-11-12T02:05:10.123456-03:00').toLocal(),
     );
@@ -70,33 +119,61 @@ void main() {
       find.text('Cálculo del 12-11-2026 · actualizado $hora'),
       findsOneWidget,
     );
-
-    // Leyenda que explica el porcentaje, una sola vez sobre el listado.
     expect(find.text(PantallaListado.leyendaPorcentaje), findsOneWidget);
-
-    // Lechuga: alto, retirar hoy, 22 u., 1 lote, 100 % en riesgo.
-    expect(find.text('100 % en riesgo'), findsOneWidget);
-    expect(find.text('Retirar hoy'), findsOneWidget);
-    expect(find.text('22 u. en riesgo'), findsOneWidget);
-    expect(find.text('1 lote'), findsNWidgets(2));
-    expect(find.text('Alto'), findsOneWidget);
-
-    // Yogur: medio, retiro en 2 días, 45 u., 38 % en riesgo.
-    expect(find.text('38 % en riesgo'), findsOneWidget);
-    expect(find.text('Retiro en 2 días'), findsOneWidget);
-    expect(find.text('45 u. en riesgo'), findsOneWidget);
-    expect(find.text('Medio'), findsOneWidget);
-
-    // Plátano: KG con 1 decimal, sin stock.
-    expect(find.text('0,0 kg en riesgo'), findsOneWidget);
-    expect(find.text('Sin stock'), findsOneWidget);
-    expect(find.text('0 lotes'), findsOneWidget);
-    expect(find.text('0 % en riesgo'), findsOneWidget);
+    await tester.tap(find.text('Entendido'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dialogo_info_listado')), findsNothing);
   });
 
-  testWidgets('las filas caben en un teléfono angosto (360 px)', (
-    tester,
-  ) async {
+  testWidgets('RF-29: con más productos, cada sección en su orden y los de '
+      'más unidades primero', (tester) async {
+    Map<String, dynamic> producto(String sku, int? dhr, double ur) => {
+      ...(jsonRiesgo['productos'] as List).first as Map<String, dynamic>,
+      'sku': sku,
+      'descripcion': 'Producto $sku',
+      'dhr': dhr,
+      'ur': ur,
+      'stock': dhr == null ? 0.0 : 50.0,
+      'ir': ur / 50,
+    };
+    _pantallaAlta(tester);
+    await _abrirListado(
+      tester,
+      apiFalsa(
+        riesgo: {
+          ...jsonRiesgo,
+          'productos': [
+            producto('1', 8, 30),
+            producto('2', 0, 5),
+            producto('3', -1, 10),
+            producto('4', 0, 12),
+            producto('5', 1, 2),
+          ],
+        },
+      ),
+    );
+
+    final secciones = [
+      'seccion_atrasados',
+      'seccion_hoy',
+      'seccion_manana',
+      'seccion_masAdelante',
+    ];
+    for (var i = 1; i < secciones.length; i++) {
+      expect(
+        tester.getTopLeft(find.byKey(ValueKey(secciones[i - 1]))).dy,
+        lessThan(tester.getTopLeft(find.byKey(ValueKey(secciones[i]))).dy),
+      );
+    }
+    expect(find.byKey(const ValueKey('seccion_semana')), findsNothing);
+    // En "Hoy", 12 u. antes que 5 u.
+    expect(_y(tester, 'Producto 4'), lessThan(_y(tester, 'Producto 2')));
+    expect(_accion(tester, '3'), 'Retirar 10 u. hoy (debió ser el 11-11)');
+    expect(_accion(tester, '5'), '2 u. no se venderían antes del retiro (13-11)');
+  });
+
+  testWidgets('las tarjetas caben en un teléfono angosto (360 px) y su '
+      'texto es de al menos 14 sp', (tester) async {
     tester.view.physicalSize = const Size(360 * 3, 740 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -105,7 +182,22 @@ void main() {
 
     // Un desborde de diseño haría fallar la prueba con una excepción.
     expect(tester.takeException(), isNull);
-    expect(find.text('100 % en riesgo'), findsOneWidget);
+    expect(find.text('Retirar 22 u. hoy'), findsOneWidget);
+
+    final textos = tester.widgetList<RichText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('producto_20080004')),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(textos, isNotEmpty);
+    for (final t in textos) {
+      expect(
+        t.text.style?.fontSize,
+        greaterThanOrEqualTo(14),
+        reason: t.text.toPlainText(),
+      );
+    }
   });
 
   testWidgets('RF-29: los chips muestran el conteo y filtran por nivel', (
@@ -129,10 +221,19 @@ void main() {
     expect(find.text(_yogur), findsOneWidget);
     expect(find.text(_platano), findsNothing);
 
+    // Con un filtro, la sección "Sin stock" se muestra abierta.
     await tester.tap(find.byKey(const ValueKey('chip_alto')));
     await tester.tap(find.byKey(const ValueKey('chip_medio')));
+    await tester.tap(find.byKey(const ValueKey('chip_bajo')));
     await tester.pumpAndSettle();
     expect(find.text(_platano), findsOneWidget);
+    expect(find.text(_lechuga), findsNothing);
+
+    // Sin filtros vuelve a plegarse.
+    await tester.tap(find.byKey(const ValueKey('chip_bajo')));
+    await tester.pumpAndSettle();
+    expect(find.text(_lechuga), findsOneWidget);
+    expect(find.text(_platano), findsNothing);
   });
 
   testWidgets('RF-02: busca por nombre sin tildes ni mayúsculas, y por SKU', (
@@ -171,10 +272,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_lechuga), findsOneWidget);
     expect(find.text(_yogur), findsOneWidget);
-    expect(find.text(_platano), findsOneWidget);
+    // Sin búsqueda, "Sin stock" vuelve a quedar plegada.
+    expect(find.text('Sin stock · 1'), findsOneWidget);
+    expect(find.text(_platano), findsNothing);
   });
 
-  testWidgets('filtra por categoría', (tester) async {
+  testWidgets('filtra por área', (tester) async {
     await _abrirListado(tester, apiFalsa());
 
     await tester.tap(find.byKey(const ValueKey('filtro_categoria')));
@@ -188,7 +291,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('filtro_categoria')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Todas las categorías'));
+    await tester.tap(find.text('Todas las áreas'));
     await tester.pumpAndSettle();
     expect(find.text(_lechuga), findsOneWidget);
   });

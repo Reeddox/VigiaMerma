@@ -13,6 +13,56 @@ class Atencion {
   final String? comentario;
 }
 
+/// Lo que el formulario trae marcado de antemano, para que casi siempre
+/// baste con confirmar.
+class Prellenado {
+  const Prellenado({this.accion, this.unidades});
+
+  final AccionAlerta? accion;
+  final double? unidades;
+}
+
+/// Calcula el prellenado de la alerta [a]:
+///
+/// - Con instrucción de la jefatura, la acción que corresponde (Retirar →
+///   Retiro, Rebajar → Rebaja, Reubicar → Reubicación) y las unidades a
+///   retirar del lote indicado ([urLote]) o, si no se conocen, las del
+///   producto. "Revisar" no marca acción ni unidades.
+/// - Automática: "Retiro" solo si el retiro está atrasado o es hoy ([dhr] ≤
+///   0); si quedan días no se marca acción (puede convenir rebajar), pero sí
+///   las unidades.
+///
+/// Las unidades del producto son las del listado actual ([urProducto]) o, si
+/// no está, las de la alerta. Cero unidades no se prellenan.
+Prellenado prellenarAtencion(
+  Alerta a, {
+  int? dhr,
+  double? urProducto,
+  double? urLote,
+}) {
+  double? positivo(double? v) => v != null && v > 0 ? v : null;
+  final delProducto = positivo(urProducto ?? a.unidadesRiesgo);
+  final instruccion = a.instruccion;
+  if (instruccion == Instruccion.revisar) return const Prellenado();
+  if (instruccion != null) {
+    return Prellenado(
+      accion: switch (instruccion) {
+        Instruccion.retirar => AccionAlerta.retiro,
+        Instruccion.rebajar => AccionAlerta.rebaja,
+        Instruccion.reubicar => AccionAlerta.reubicacion,
+        Instruccion.revisar => null,
+      },
+      unidades: a.lote != null && urLote != null
+          ? positivo(urLote)
+          : delProducto,
+    );
+  }
+  return Prellenado(
+    accion: dhr != null && dhr <= 0 ? AccionAlerta.retiro : null,
+    unidades: delProducto,
+  );
+}
+
 /// Deja escribir solo dígitos y una coma decimal (`2,5`). El punto se
 /// convierte en coma, porque en muchos teléfonos el teclado numérico solo
 /// trae punto. Si el cambio no es válido, se mantiene el texto anterior.
@@ -32,22 +82,39 @@ class FormatoDecimalConComa extends TextInputFormatter {
   }
 }
 
-/// Abre el formulario de atención de [alerta]. Devuelve `null` si se cancela.
-Future<Atencion?> pedirAtencion(BuildContext context, Alerta alerta) =>
-    showDialog<Atencion>(
-      context: context,
-      builder: (_) => FormularioAtencion(alerta: alerta),
-    );
+/// Abre el formulario de atención de [alerta], con [prellenado] y la frase
+/// de qué había que hacer ([queHacer]). Devuelve `null` si se cancela.
+Future<Atencion?> pedirAtencion(
+  BuildContext context,
+  Alerta alerta, {
+  Prellenado prellenado = const Prellenado(),
+  String? queHacer,
+}) => showDialog<Atencion>(
+  context: context,
+  builder: (_) => FormularioAtencion(
+    alerta: alerta,
+    prellenado: prellenado,
+    queHacer: queHacer,
+  ),
+);
 
-/// Formulario del botón *Atendida*: la acción realizada (obligatoria), las
-/// unidades (opcional; se desactiva con *Sin acción*) y un comentario.
+/// Formulario del botón *Listo*: la acción realizada (obligatoria), las
+/// unidades (opcional; se oculta con *Sin acción*) y un comentario. Llega
+/// prellenado según la instrucción o el riesgo (ver [prellenarAtencion]).
 ///
 /// En productos por kilo, las unidades aceptan decimales con coma (`2,5`),
 /// como el resto de la app; en productos por unidad, solo enteros.
 class FormularioAtencion extends StatefulWidget {
-  const FormularioAtencion({super.key, required this.alerta});
+  const FormularioAtencion({
+    super.key,
+    required this.alerta,
+    this.prellenado = const Prellenado(),
+    this.queHacer,
+  });
 
   final Alerta alerta;
+  final Prellenado prellenado;
+  final String? queHacer;
 
   static const mensajeSinAccion = 'Indique la acción realizada';
 
@@ -56,9 +123,16 @@ class FormularioAtencion extends StatefulWidget {
 }
 
 class _FormularioAtencionState extends State<FormularioAtencion> {
-  final _unidades = TextEditingController();
+  late final _unidades = TextEditingController(
+    text: widget.prellenado.unidades == null
+        ? ''
+        : cantidadParaCampo(
+            widget.prellenado.unidades!,
+            widget.alerta.unidadMedida,
+          ),
+  );
   final _comentario = TextEditingController();
-  AccionAlerta? _accion;
+  late AccionAlerta? _accion = widget.prellenado.accion;
   String? _errorAccion;
   String? _errorUnidades;
 
@@ -117,32 +191,42 @@ class _FormularioAtencionState extends State<FormularioAtencion> {
 
     return AlertDialog(
       key: const ValueKey('formulario_atencion'),
-      title: const Text('Marcar como atendida'),
+      title: Text('¿Qué hiciste con ${a.descripcion}?'),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(a.descripcion, style: tema.textTheme.titleSmall),
-          Text(
-            [
-              '${formatearCantidad(a.unidadesRiesgo, a.unidadMedida)} en riesgo',
-              if (a.instruccion != null) 'Instrucción: ${a.instruccion!.etiqueta}',
-              if (a.lote != null) 'Lote ${a.lote}',
-            ].join(' · '),
-            style: tema.textTheme.bodySmall,
-          ),
+          if (widget.queHacer != null)
+            Text(
+              widget.queHacer!,
+              key: const ValueKey('que_hacer_atencion'),
+              style: tema.textTheme.bodyLarge,
+            ),
+          if (a.comentario != null)
+            Text(
+              '“${a.comentario}”',
+              style: tema.textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           const SizedBox(height: 16),
-          Text('Acción realizada', style: tema.textTheme.labelLarge),
+          Text('Qué hiciste', style: tema.textTheme.titleSmall),
           const SizedBox(height: 6),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final accion in AccionAlerta.values)
                 ChoiceChip(
                   key: ValueKey('accion_${accion.json}'),
                   label: Text(accion.etiqueta),
+                  labelStyle: tema.textTheme.bodyLarge,
+                  // Alto mínimo de 48 dp, para tocarlo con una mano.
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 10,
+                  ),
                   selected: _accion == accion,
                   onSelected: (_) => _elegir(accion),
                 ),
@@ -154,34 +238,41 @@ class _FormularioAtencionState extends State<FormularioAtencion> {
               child: Text(
                 _errorAccion!,
                 key: const ValueKey('error_accion'),
-                style: tema.textTheme.bodySmall?.copyWith(
+                style: tema.textTheme.bodyMedium?.copyWith(
                   color: tema.colorScheme.error,
                 ),
               ),
             ),
           const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('campo_unidades'),
-            controller: _unidades,
-            enabled: !sinAccion,
-            keyboardType: TextInputType.numberWithOptions(decimal: _kilos),
-            inputFormatters: [
-              _kilos
-                  ? const FormatoDecimalConComa()
-                  : FilteringTextInputFormatter.digitsOnly,
-            ],
-            decoration: InputDecoration(
-              labelText: _kilos ? 'Kilos (opcional)' : 'Unidades (opcional)',
-              helperText: sinAccion
-                  ? 'Sin acción: no se registran unidades.'
-                  : _kilos
-                  ? 'Usa coma para los decimales, por ejemplo 2,5.'
-                  : null,
-              suffixText: _kilos ? 'kg' : 'u.',
-              errorText: _errorUnidades,
-              border: const OutlineInputBorder(),
+          // Con "Sin acción" no se registran unidades (la API las rechaza):
+          // el campo se oculta y se vacía.
+          if (sinAccion)
+            Text(
+              'Sin acción: no se registran unidades.',
+              key: const ValueKey('aviso_sin_unidades'),
+              style: tema.textTheme.bodyMedium,
+            )
+          else
+            TextField(
+              key: const ValueKey('campo_unidades'),
+              controller: _unidades,
+              style: tema.textTheme.titleMedium,
+              keyboardType: TextInputType.numberWithOptions(decimal: _kilos),
+              inputFormatters: [
+                _kilos
+                    ? const FormatoDecimalConComa()
+                    : FilteringTextInputFormatter.digitsOnly,
+              ],
+              decoration: InputDecoration(
+                labelText: _kilos ? 'Kilos (opcional)' : 'Unidades (opcional)',
+                helperText: _kilos
+                    ? 'Usa coma para los decimales, por ejemplo 2,5.'
+                    : null,
+                suffixText: _kilos ? 'kg' : 'u.',
+                errorText: _errorUnidades,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey('campo_comentario_atencion'),

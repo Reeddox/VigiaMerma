@@ -1,0 +1,29 @@
+Paso 4: rediseño de la app para que sea más fácil de usar para el personal de sala. Personas que conocen la gestión de merma dijeron que era poco amigable. Solo cambia app/ (no datos/ ni api/). Trabajamos en main.
+
+Objetivo: que un trabajador entienda en segundos qué hacer, con qué producto, cuántas unidades y para cuándo, sin conocer términos técnicos.
+
+1. Lenguaje simple, sin siglas, en toda la app:
+   - VPD → "Se venden unas 15 u. al día"; DHR → "Quedan 5 días para retirarlo"; DC → "El stock alcanza para 8 días"; UR → "45 u. no alcanzarían a venderse"; el IR no se muestra como sigla.
+   - El porcentaje deja de ser el dato principal; puede quedar como dato secundario ("38 % del stock").
+   - Las siglas y fórmulas quedan solo en una sección plegable "¿Cómo se calcula?" al final del detalle.
+2. Listado agrupado por cuándo hay que actuar, no por índice:
+   - secciones "Atrasados", "Hoy", "Mañana", "Esta semana", "Más adelante" y "Sin stock", según el DHR; dentro de cada una, primero los de más unidades en riesgo;
+   - cada tarjeta muestra en grande el nombre y la acción, por ejemplo "Retirar 10 u. hoy" o "45 u. no se venderían antes del retiro (13-11)"; el nivel, como color y palabra;
+   - encabezado, leyenda y filtros más compactos: la leyenda pasa a un ícono de información y los filtros, a una sola fila.
+3. Alertas como lista de tareas:
+   - primero las pendientes; las atendidas abajo, en una sección "Hechas" plegable;
+   - un número en la barra inferior con las alertas pendientes;
+   - cada alerta dice qué hacer en una frase; si la envió la jefatura, su instrucción va primero;
+   - un botón principal grande "Listo" que abre el formulario con la acción ya marcada según la instrucción (Retirar → Retiro) y las unidades prellenadas con las unidades en riesgo, para que casi siempre baste con confirmar;
+   - "Revisada" se marca sola al abrir el detalle desde la alerta (RF-36 se sigue cumpliendo).
+   Si para esto necesitas datos que la alerta no trae (por ejemplo, la fecha de retiro), avísame antes de proponer cambios en la API.
+4. Colores coherentes: rojo, ámbar y verde solo para el nivel de riesgo. Los estados de las alertas usan otros colores e íconos (pendiente: color principal de la app; hecha: gris con un ✓).
+5. Detalle del producto, en este orden:
+   - arriba, qué hacer: la frase de riesgo y los lotes a retirar como tarjetas ("Lote L261105 · vence 16-11 · retirar el 13-11 · 10 u. a retirar"), sin tabla con desplazamiento lateral;
+   - después "¿Por qué está en riesgo?", con los indicadores en lenguaje simple;
+   - al final, la merma de 30 días, el historial y el botón de la jefatura.
+6. Pensado para usarse en sala con una mano: textos importantes de al menos 14 sp, botones de al menos 48 dp de alto, y nada importante en letra pequeña.
+
+Actualiza las pruebas que dependan de textos u orden, sin perder cobertura y conservando los IDs RF. Agrega pruebas del agrupamiento por urgencia y del formulario prellenado. Actualiza la sección de pantallas de app/ESPECIFICACION.md.
+
+Antes de escribir código, muéstrame cómo quedaría cada pantalla con un boceto en texto y espera mi confirmación. Usa tus herramientas de edición. Al terminar, ejecuta flutter analyze y flutter test, explícame los cambios y dime cómo verlos en el emulador. No hagas commit hasta que te lo diga.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../modelos/nivel_riesgo.dart';
+import '../utilidades/lenguaje.dart';
 
 /// Color de fondo de cada nivel: alto rojo, medio ámbar, bajo verde.
 Color colorNivel(NivelRiesgo nivel) => switch (nivel) {
@@ -26,6 +27,41 @@ String etiquetaNivel(NivelRiesgo nivel) => switch (nivel) {
   NivelRiesgo.medio => 'Medio',
   NivelRiesgo.bajo => 'Bajo',
 };
+
+/// Punto del color del nivel y la palabra: `● Riesgo alto`. El color nunca va
+/// solo, para quien no distingue bien los colores.
+class MarcaNivel extends StatelessWidget {
+  const MarcaNivel(this.nivel, {super.key, this.estilo});
+
+  final NivelRiesgo nivel;
+  final TextStyle? estilo;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = estilo ?? Theme.of(context).textTheme.bodyMedium;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: colorNivel(nivel),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          textoNivel(nivel),
+          style: base?.copyWith(
+            color: colorTextoNivel(nivel),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Pastilla con el nombre del nivel sobre su color.
 class EtiquetaNivel extends StatelessWidget {

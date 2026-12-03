@@ -22,35 +22,85 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
    - Usuario, contraseña (con botón para mostrarla) y botón *Ingresar*.
    - Si la espera supera unos 6 segundos, mostrar el aviso: *"El servidor se está activando; la primera vez puede tardar hasta un minuto"*.
    - Mostrar el error de la API (por ejemplo, *"Usuario o contraseña incorrectos"*).
+**Criterios de diseño** (todas las pantallas):
+
+- **Lenguaje simple, sin siglas.** Los indicadores se dicen en palabras:
+  - VPD → *"Se venden unas 15 u. al día"*;
+  - DHR → *"Quedan 5 días para retirarlo"*;
+  - DC → *"El stock alcanza para 8 días"*;
+  - UR → *"45 u. no alcanzarían a venderse"*.
+  - El IR nunca aparece como sigla. Su porcentaje es un dato secundario (*"38 % del stock"*).
+  - Las siglas y fórmulas solo están en el plegable *¿Cómo se calcula?* del detalle.
+- **Colores.**
+  - Rojo, ámbar y verde se usan solo para el nivel de riesgo, y siempre con la palabra (*"Riesgo alto"*).
+  - Las alertas por hacer van en el color principal de la app; las hechas, en gris con ✓.
+- **Uso con una mano.** Los textos importantes tienen al menos 14 sp y los botones al menos 48 dp de alto.
+
 2. **Listado priorizado** (pantalla principal).
-   - **Encabezado:** fecha de cálculo y hora de actualización.
-   - **Filtros:** *chips* alto, medio y bajo con su conteo, filtro de categoría y buscador por SKU o nombre que no distinga tildes ni mayúsculas.
-   - **Cada fila:**
-     - nombre y SKU;
-     - nivel con color (alto rojo, medio ámbar, bajo verde);
-     - texto de retiro: *"Retirar hoy"*, *"Retirar mañana"*, *"Retiro en N días"* o *"Retiro atrasado N días"*;
-     - unidades en riesgo;
-     - cantidad de lotes;
-     - IR en porcentaje.
+   - **Barra superior:** título, ícono de información y menú de usuario.
+     - El ícono de información abre la fecha y hora del cálculo, cómo se ordena la lista, los niveles y qué significa el % del stock.
+   - **Filtros:**
+     - buscador por SKU o nombre, que no distingue tildes ni mayúsculas;
+     - en una sola fila: *chips* alto, medio y bajo con su conteo, y el filtro de área.
+   - **Secciones por cuándo hay que actuar** (según los días hasta el retiro):
+     - *Atrasados*, *Hoy*, *Mañana*, *Esta semana* (2 a 6 días), *Más adelante* (7 días o más) y *Sin stock*.
+     - Cada título lleva el conteo. Las secciones vacías no se muestran.
+     - *Sin stock* empieza plegada; se abre sola si hay una búsqueda o un filtro.
+     - Dentro de cada sección van primero los productos con más unidades en riesgo.
+   - **Cada tarjeta:**
+     - franja del color del nivel y nombre;
+     - la acción en grande, por ejemplo:
+       - *"Retirar 10 u. hoy"*;
+       - *"Retirar 8 u. hoy (debió ser el 11-11)"*;
+       - *"45 u. no se venderían antes del retiro (13-11)"*;
+       - *"Se vendería todo antes del retiro (20-11)"*;
+       - *"Sin stock"*;
+     - nivel con color y palabra, área y, si hay unidades en riesgo, *"38 % del stock"*.
    - **Actualizar:** deslizar hacia abajo para recargar.
    - **Sin conexión:** si no hay conexión, mostrar la copia local con el aviso *"Sin conexión. Mostrando el listado guardado el dd-mm-aaaa hh:mm"*.
-3. **Detalle de producto.**
-   - Nivel e IR destacados.
-   - Una frase que explique el riesgo:
-     - si UR > 0: *"Si no se actúa, X de Y unidades llegarán a la fecha de retiro sin venderse"*;
-     - si no: *"Con la venta actual, el stock alcanza a venderse antes del retiro"*.
-   - Tarjetas con los indicadores y una explicación corta de cada uno.
-   - **Tabla de lotes:** lote, vencimiento, retiro, stock, vendibles y **a retirar** (resaltado si es mayor que 0).
-   - Merma de los últimos 30 días, en unidades y en $.
-   - Botón *Ver historial*.
+3. **Detalle de producto.** El orden es el siguiente.
+   1. **Encabezado:** nombre, nivel (color y palabra), área, SKU y marca.
+   2. **Qué hacer:**
+      - Una frase de riesgo, por ejemplo:
+        - *"10 u. no se venderían antes del retiro (13-11). Retíralas ese día o rebájalas antes."*;
+        - *"Hay que retirar 10 u. hoy."*;
+        - *"Con la venta actual, todo se vende antes del retiro (13-11)."*
+      - Los lotes como tarjetas, sin tabla con desplazamiento lateral: *"Lote L261105 · Vence 16-11 · retirar el 13-11 · 10 u. a retirar"*.
+      - Los lotes con unidades a retirar van resaltados y dicen cuántas se venderían.
+   3. **¿Por qué está en riesgo?** En frases:
+      - el stock;
+      - cuánto se vende al día;
+      - cuándo vence el primer lote;
+      - los días para el retiro;
+      - para cuántos días alcanza el stock;
+      - cuántas unidades no alcanzarían a venderse, con el % del stock como dato secundario.
+   4. **Últimos 30 días:** merma en unidades y en $.
+   5. **Botones:** *Ver historial* y, para la jefatura y el administrador, *Enviar alerta al área*.
+   6. **¿Cómo se calcula?** (plegado): siglas, fórmulas, umbrales de nivel y fecha del cálculo.
 4. **Historial.** Gráfico simple de barras de ventas y merma por día (dibujado con `CustomPaint`, sin librerías de gráficos) y lista de días con stock, ventas y merma.
-5. **Alertas.**
-   - Lista de alertas del último cálculo con su estado.
-   - Botones *Revisada* y *Atendida*.
-   - Al tocar una alerta, se abre el detalle del producto.
+5. **Alertas** (lista de tareas).
+   - **Por hacer:** alertas pendientes y vistas.
+     - Primero van las instrucciones de la jefatura, con la más reciente arriba.
+     - Después, las automáticas, según los días para el retiro (las atrasadas primero).
+   - **Hechas:** las atendidas, en una sección plegable al final, en gris con ✓ y con lo que se hizo.
+   - **Cada alerta dice qué hacer en una frase.**
+     - Si es de la jefatura, la instrucción va primero (*"Retirar el lote LC-1"*), con su comentario y quién la envió.
+     - Las automáticas usan los datos actuales del listado (nivel, unidades y fecha de retiro), cruzados por SKU.
+     - Si el producto no está en el listado, se muestran los datos de la alerta, sin fecha.
+   - **Botón grande *Listo*:** abre el formulario de atención prellenado.
+     - *Revisar*: sin acción marcada y sin unidades.
+     - Instrucción de la jefatura: la acción que corresponde. Las unidades son las del lote (se lee `GET /productos/{sku}`); si no se puede, las del producto.
+     - Automática: *Retiro* marcado solo si el retiro es hoy o está atrasado; si no, ninguna acción marcada, pero con las unidades.
+     - Con *Sin acción*, el campo de unidades se oculta: la API no acepta unidades con esa acción.
+     - Todo se puede cambiar antes de confirmar.
+   - **Vista automática:** cuando un usuario operativo abre el detalle desde una alerta pendiente, esta queda como *vista*. Si falla, no se avisa. La jefatura y el administrador no la marcan.
+   - Para la jefatura y el administrador, hay un filtro por área.
 6. **Menú de usuario.** Nombre, rol y *Cerrar sesión*. Al cerrar sesión se borran el token y la copia local.
 
-**Navegación:** barra inferior con *Riesgo* y *Alertas*.
+**Navegación:**
+- Barra inferior con *Riesgo* y *Alertas*.
+- *Alertas* lleva un número con las alertas por hacer, contando las de todas las áreas.
+- Ese número se actualiza al abrir la app, al volver a la pestaña y después de *Listo*.
 
 ## Decisiones técnicas
 
@@ -251,6 +301,7 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | Operativo sin áreas: aviso "No tienes áreas asignadas. Pídeselas a tu jefatura." en el listado y en *Alertas*; filtro por área en *Alertas* para la jefatura y el administrador | RF-38 | `test/pantallas/pantalla_alertas_test.dart` |
 | Alertas con área, origen (automática o de la jefatura, con quién y cuándo), instrucción, lote y comentario; *Atendida* abre un formulario con acción obligatoria, unidades opcionales (con coma decimal en productos por kilo) y comentario, y la alerta muestra lo que se hizo | RF-39 | `test/pantallas/pantalla_alertas_test.dart`, `test/servicios/cliente_api_test.dart` |
 | *Enviar alerta al área* en el detalle (jefatura y administrador): instrucción, lote opcional de los lotes del producto y comentario; la pestaña *Alertas* se recarga al volver a ella | RF-39 | `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
+| Rediseño para el personal de sala. Reemplaza lo anterior donde no coincide. Incluye: lenguaje sin siglas; listado por secciones según cuándo actuar y tarjetas con la acción; información del cálculo tras un ícono; detalle con *Qué hacer* (lotes como tarjetas), *¿Por qué está en riesgo?* y *¿Cómo se calcula?*; alertas como tareas (*Por hacer*/*Hechas*, botón *Listo* con el formulario prellenado, vista automática del operativo y número en la barra inferior); textos de 14 sp o más y botones de 48 dp | RF-03, RF-27, RF-29, RF-34, RF-36, RF-39 | `test/utilidades/lenguaje_test.dart`, `test/pantallas/pantalla_listado_test.dart`, `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
 
 ### Pendiente
 

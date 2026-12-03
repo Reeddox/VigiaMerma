@@ -8,6 +8,10 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 String formatearFecha(DateTime fecha) =>
     '${_dos(fecha.day)}-${_dos(fecha.month)}-${fecha.year}';
 
+/// Fecha corta, sin el año, para las frases: `13-11`.
+String formatearDiaMes(DateTime fecha) =>
+    '${_dos(fecha.day)}-${_dos(fecha.month)}';
+
 /// `02:05`.
 String formatearHora(DateTime fecha) =>
     '${_dos(fecha.hour)}:${_dos(fecha.minute)}';
@@ -59,6 +63,17 @@ double? leerNumero(String texto) {
 }
 
 bool esKilos(String unidadMedida) => unidadMedida.toUpperCase() == 'KG';
+
+/// Cantidad para escribirla en un campo de texto: sin punto de miles (el
+/// campo lo convertiría en coma decimal) y sin `,0` de sobra. Por unidad,
+/// entera: `45`; por kilo, con un decimal: `2,5`.
+String cantidadParaCampo(double valor, String unidadMedida) {
+  if (!esKilos(unidadMedida)) return valor.round().toString();
+  final texto = valor.toStringAsFixed(1);
+  return texto.endsWith('.0')
+      ? texto.substring(0, texto.length - 2)
+      : texto.replaceAll('.', ',');
+}
 
 /// Cantidad con su unidad: `KG` con 1 decimal y `kg`; `UN` entero y `u.`.
 String formatearCantidad(num valor, String unidadMedida) =>

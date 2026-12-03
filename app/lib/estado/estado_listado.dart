@@ -6,6 +6,7 @@ import '../servicios/cliente_api.dart';
 import '../servicios/copia_local.dart';
 import '../servicios/errores_api.dart';
 import '../utilidades/formato.dart';
+import '../utilidades/lenguaje.dart';
 
 /// Estado de la pantalla del listado priorizado: los datos, de dónde vienen
 /// (API o copia local) y los filtros elegidos.
@@ -77,6 +78,19 @@ class EstadoListado extends ChangeNotifier {
       .where((p) => _niveles.isEmpty || _niveles.contains(p.nivel))
       .toList();
 
+  /// Los productos a mostrar, agrupados por cuándo hay que actuar.
+  List<SeccionUrgencia> get secciones => agruparPorUrgencia(productos);
+
+  /// Producto del listado completo (sin filtros) con ese SKU, o `null`. Las
+  /// alertas lo usan para mostrar las unidades, el nivel y la fecha de
+  /// retiro actuales.
+  ProductoRiesgo? producto(String sku) => _porSku[sku];
+  Map<String, ProductoRiesgo> _porSku = const {};
+
+  /// Fecha de retiro de [p], según la fecha del cálculo.
+  DateTime? fechaRetiro(ProductoRiesgo p) =>
+      fechaRetiroDe(_listado?.fechaCalculo, p.dhr);
+
   void alternarNivel(NivelRiesgo nivel) {
     if (!_niveles.remove(nivel)) _niveles.add(nivel);
     notifyListeners();
@@ -136,6 +150,7 @@ class EstadoListado extends ChangeNotifier {
   void _mostrar(ListadoRiesgo nuevo, {required DateTime? guardadoEn}) {
     _listado = nuevo;
     _ordenados = ordenarPorRiesgo(nuevo.productos);
+    _porSku = {for (final p in nuevo.productos) p.sku: p};
     _guardadoEn = guardadoEn;
     _error = null;
     // Si la categoría elegida ya no existe, se quita el filtro.

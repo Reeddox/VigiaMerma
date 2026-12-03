@@ -2,20 +2,71 @@ import 'package:flutter/foundation.dart';
 
 import '../modelos/alerta.dart';
 import '../modelos/area.dart';
+import '../modelos/listado_riesgo.dart';
 import '../servicios/cliente_api.dart';
 import '../servicios/errores_api.dart';
 import '../utilidades/formato.dart';
 
-/// Estado de la pantalla de alertas (RF-36, RF-39): la lista, el filtro por
-/// área y las alertas que se están marcando en este momento.
+/// Estado de las alertas (RF-36, RF-39): la lista, las secciones "Por hacer"
+/// y "Hechas", el filtro por área, el número de la barra inferior y las
+/// alertas que se están marcando en este momento.
+///
+/// Lo crea la pantalla principal al abrir la app, para que el número de la
+/// barra inferior esté desde el inicio.
 ///
 /// El filtro por área se aplica en el teléfono sobre la lista ya cargada,
 /// igual que los filtros del listado: es inmediato y no vuelve a llamar a la
 /// API. La API ya entrega al rol operativo solo las alertas de sus áreas.
 class EstadoAlertas extends ChangeNotifier {
-  EstadoAlertas({required this.api});
+  EstadoAlertas({required this.api, this.buscarProducto});
 
   final ClienteApi api;
+
+  /// Busca el producto de una alerta en el listado de riesgo, que trae los
+  /// datos actuales: unidades en riesgo, nivel y días para el retiro. Si no
+  /// está (o el listado no cargó), se usan los datos de la alerta.
+  final ProductoRiesgo? Function(String sku)? buscarProducto;
+
+  ProductoRiesgo? producto(Alerta alerta) => buscarProducto?.call(alerta.sku);
+
+  /// Alertas sin atender (pendientes y vistas), de todas las áreas: el
+  /// número de la barra inferior.
+  int get sinAtender =>
+      _alertas?.where((a) => a.estado != EstadoAlerta.atendida).length ?? 0;
+
+  /// "Por hacer": primero las de la jefatura (la más reciente arriba) y
+  /// después las automáticas por días para el retiro (atrasadas primero) y,
+  /// con los mismos días, las de más unidades en riesgo.
+  List<Alerta> get porHacer {
+    final lista = (visibles ?? const <Alerta>[])
+        .where((a) => a.estado != EstadoAlerta.atendida)
+        .toList();
+    int dhr(Alerta a) => producto(a)?.dhr ?? 1 << 30;
+    double ur(Alerta a) => producto(a)?.ur ?? a.unidadesRiesgo;
+    lista.sort((a, b) {
+      final jefaturaA = a.origen == OrigenAlerta.jefatura;
+      final jefaturaB = b.origen == OrigenAlerta.jefatura;
+      if (jefaturaA != jefaturaB) return jefaturaA ? -1 : 1;
+      if (jefaturaA) {
+        return (b.enviadaEn ?? b.actualizadaEn).compareTo(
+          a.enviadaEn ?? a.actualizadaEn,
+        );
+      }
+      final porDias = dhr(a).compareTo(dhr(b));
+      if (porDias != 0) return porDias;
+      final porUr = ur(b).compareTo(ur(a));
+      if (porUr != 0) return porUr;
+      return a.alertaId.compareTo(b.alertaId);
+    });
+    return lista;
+  }
+
+  /// "Hechas": las atendidas, la más reciente arriba.
+  List<Alerta> get hechas =>
+      (visibles ?? const <Alerta>[])
+          .where((a) => a.estado == EstadoAlerta.atendida)
+          .toList()
+        ..sort((a, b) => b.actualizadaEn.compareTo(a.actualizadaEn));
 
   List<Alerta>? _alertas;
   bool _cargando = false;
@@ -84,11 +135,13 @@ class EstadoAlertas extends ChangeNotifier {
     }
   }
 
-  /// Marca la alerta como revisada.
-  ///
-  /// Devuelve `null` si funcionó, o el mensaje de error para mostrarlo.
-  Future<String?> revisar(Alerta alerta) =>
-      _cambiar(alerta, () => api.marcarRevisada(alerta.alertaId));
+  /// Marca como vista (revisada, RF-36) una alerta pendiente. Se hace sola al
+  /// abrir el detalle desde la alerta; si falla, no se avisa, porque el
+  /// trabajador no la pidió.
+  Future<void> marcarVista(Alerta alerta) async {
+    if (alerta.estado != EstadoAlerta.pendiente) return;
+    await _cambiar(alerta, () => api.marcarRevisada(alerta.alertaId));
+  }
 
   /// Marca la alerta como atendida con la acción realizada (RF-39).
   ///

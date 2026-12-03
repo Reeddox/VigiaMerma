@@ -1,0 +1,15 @@
+Los bocetos están bien. Respuestas y ajustes:
+
+1. Datos de la alerta: opción (a), sin tocar la API. Al cruzar, toma del listado de riesgo las unidades, el nivel y la fecha de retiro (son el dato actual); de la alerta toma solo la instrucción, el lote, quién la envió y el estado. Si el producto no está en el listado o el listado no cargó, muestra los datos de la alerta sin fecha.
+   Para una alerta con lote: al abrir "Listo", pide GET /productos/{sku} y prellena las unidades a retirar de ese lote; si falla, usa las del producto.
+
+2. Rangos: de acuerdo ("Esta semana" de 2 a 6 días, "Más adelante" desde 7). Deja la sección "Sin stock" plegada por defecto, porque ahí no hay nada que hacer.
+
+3. Número de la barra: sí, cuenta las pendientes y las vistas. Se actualiza al abrir la app, al volver a la pestaña y después de "Listo". Quita el botón "Revisada".
+   La marca "vista" automática solo la hace un usuario operativo; si la abre jefatura o administrador, no se marca, para que "Vista por…" signifique que alguien del área la vio.
+   Orden de "Por hacer": primero las de jefatura (la más reciente arriba) y después las automáticas por días para el retiro (atrasadas primero).
+
+4. Prellenado: "Revisar" sin acción marcada y con las unidades vacías, de acuerdo. Las automáticas llevan "Retiro" marcado solo si están atrasadas o el retiro es hoy; si quedan días, ninguna acción marcada (puede convenir rebajar), pero con las unidades prellenadas.
+   Las unidades van en la unidad del producto (kg con decimales). Con "Sin acción", el campo de unidades queda vacío u oculto, según lo que ya acepte la API.
+
+Puedes empezar con el código. Al terminar, ejecuta flutter analyze y flutter test. No hagas commit hasta que te lo diga.

@@ -1,49 +1,47 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../estado/estado_listado.dart';
 import '../estado/sesion.dart';
 import '../modelos/listado_riesgo.dart';
 import '../modelos/nivel_riesgo.dart';
-import '../servicios/copia_local.dart';
 import '../utilidades/formato.dart';
+import '../utilidades/lenguaje.dart';
 import '../widgets/fila_producto.dart';
 import '../widgets/menu_usuario.dart';
 import '../widgets/nivel.dart';
 import '../widgets/sin_areas.dart';
 import 'pantalla_detalle.dart';
 
-/// Listado priorizado de productos (RF-29), con filtros, búsqueda (RF-02) y
-/// copia local para usarlo sin conexión.
+/// Listado de productos en riesgo (RF-29), agrupado por cuándo hay que actuar
+/// (atrasados, hoy, mañana, esta semana, más adelante, sin stock), con
+/// filtros, búsqueda (RF-02) y copia local para usarlo sin conexión.
+///
+/// El [estado] lo crea la pantalla principal, porque las alertas también lo
+/// usan para mostrar los datos actuales de cada producto.
 class PantallaListado extends StatefulWidget {
-  const PantallaListado({super.key, required this.sesion, required this.copia});
+  const PantallaListado({super.key, required this.sesion, required this.estado});
 
   final Sesion sesion;
-  final CopiaLocalListado copia;
+  final EstadoListado estado;
 
   static const leyendaPorcentaje =
-      'El % en riesgo es la parte del stock que no alcanzaría a venderse '
-      'antes de la fecha de retiro.';
+      'El % del stock es la parte que no alcanzaría a venderse antes de la '
+      'fecha de retiro.';
 
   @override
   State<PantallaListado> createState() => _PantallaListadoState();
 }
 
 class _PantallaListadoState extends State<PantallaListado> {
-  late final EstadoListado _estado;
   final _buscador = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    _estado = EstadoListado(api: widget.sesion.api, copia: widget.copia);
-    unawaited(_estado.cargar());
-  }
+  /// La sección "Sin stock" empieza plegada: ahí no hay nada que hacer.
+  bool _sinStockAbierta = false;
+
+  EstadoListado get _estado => widget.estado;
 
   @override
   void dispose() {
-    _estado.dispose();
     _buscador.dispose();
     super.dispose();
   }
@@ -70,12 +68,27 @@ class _PantallaListadoState extends State<PantallaListado> {
     _estado.limpiarFiltros();
   }
 
+  void _mostrarInformacion() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => _DialogoInformacion(listado: _estado.listado),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Productos en riesgo'),
-        actions: [MenuUsuario(sesion: widget.sesion)],
+        actions: [
+          IconButton(
+            key: const ValueKey('boton_info_listado'),
+            tooltip: 'Cómo leer el listado',
+            icon: const Icon(Icons.info_outline),
+            onPressed: _mostrarInformacion,
+          ),
+          MenuUsuario(sesion: widget.sesion),
+        ],
       ),
       body: ListenableBuilder(
         // También la sesión: al confirmarse el usuario con /auth/yo pueden
@@ -85,7 +98,6 @@ class _PantallaListadoState extends State<PantallaListado> {
           if (_estado.listado == null) return _sinListado(context);
           return Column(
             children: [
-              _Encabezado(estado: _estado),
               if (_estado.sinConexion)
                 _Aviso(
                   key: const ValueKey('aviso_sin_conexion'),
@@ -101,7 +113,6 @@ class _PantallaListadoState extends State<PantallaListado> {
                   error: true,
                 ),
               _Filtros(estado: _estado, buscador: _buscador),
-              const _Leyenda(),
               const Divider(height: 1),
               Expanded(
                 child: RefreshIndicator(
@@ -132,7 +143,7 @@ class _PantallaListadoState extends State<PantallaListado> {
             Text(
               'Cargando el listado…',
               textAlign: TextAlign.center,
-              style: tema.textTheme.bodyMedium,
+              style: tema.textTheme.bodyLarge,
             ),
           ] else ...[
             Icon(
@@ -160,12 +171,12 @@ class _PantallaListadoState extends State<PantallaListado> {
   }
 
   Widget _lista(BuildContext context) {
-    final productos = _estado.productos;
     // Operativo sin áreas: la API le manda el listado vacío (RF-38).
     if (_estado.listado!.productos.isEmpty && widget.sesion.sinAreas) {
       return const AvisoSinAreas();
     }
-    if (productos.isEmpty) {
+    final secciones = _estado.secciones;
+    if (secciones.isEmpty) {
       final tema = Theme.of(context);
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -188,95 +199,156 @@ class _PantallaListadoState extends State<PantallaListado> {
         ],
       );
     }
+
+    // Con una búsqueda o un filtro se muestra todo lo que coincide, también
+    // lo que no tiene stock.
+    final sinStockAbierta = _sinStockAbierta || _estado.hayFiltros;
+    final filas = <Widget>[];
+    for (final s in secciones) {
+      final plegable = s.urgencia == Urgencia.sinStock;
+      final abierta = !plegable || sinStockAbierta;
+      filas.add(
+        _TituloSeccion(
+          urgencia: s.urgencia,
+          cantidad: s.productos.length,
+          abierta: plegable ? abierta : null,
+          alTocar: plegable && !_estado.hayFiltros
+              ? () => setState(() => _sinStockAbierta = !_sinStockAbierta)
+              : null,
+        ),
+      );
+      if (abierta) {
+        for (final p in s.productos) {
+          filas.add(
+            FilaProducto(
+              producto: p,
+              fechaRetiro: _estado.fechaRetiro(p),
+              alTocar: () => _abrirDetalle(p),
+            ),
+          );
+        }
+      }
+    }
     return ListView.builder(
       key: const ValueKey('lista_productos'),
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
-      itemCount: productos.length,
-      itemBuilder: (context, i) => FilaProducto(
-        producto: productos[i],
-        alTocar: () => _abrirDetalle(productos[i]),
+      padding: const EdgeInsets.only(bottom: 16),
+      itemCount: filas.length,
+      itemBuilder: (context, i) => filas[i],
+    );
+  }
+}
+
+/// Título de una sección: `Hoy · 2`. "Sin stock" se pliega y despliega.
+class _TituloSeccion extends StatelessWidget {
+  const _TituloSeccion({
+    required this.urgencia,
+    required this.cantidad,
+    this.abierta,
+    this.alTocar,
+  });
+
+  final Urgencia urgencia;
+  final int cantidad;
+
+  /// `null` si la sección no se pliega.
+  final bool? abierta;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    // Color principal: el rojo, el ámbar y el verde son solo del nivel.
+    final color = tema.colorScheme.primary;
+    return InkWell(
+      key: ValueKey('seccion_${urgencia.name}'),
+      onTap: alTocar,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${urgencia.titulo} · $cantidad',
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (abierta != null)
+                Icon(abierta! ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.estado});
+/// La leyenda y la fecha del cálculo, detrás del ícono ⓘ.
+class _DialogoInformacion extends StatelessWidget {
+  const _DialogoInformacion({required this.listado});
 
-  final EstadoListado estado;
+  final ListadoRiesgo? listado;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final listado = estado.listado!;
-    final fecha = listado.fechaCalculo;
-    final hora = listado.actualizadoEn?.toLocal();
-
-    final texto = fecha == null
+    final fecha = listado?.fechaCalculo;
+    final hora = listado?.actualizadoEn?.toLocal();
+    final calculo = fecha == null
         ? 'Todavía no hay un cálculo cargado'
         : 'Cálculo del ${formatearFecha(fecha)}'
               '${hora == null ? '' : ' · actualizado ${formatearHora(hora)}'}';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-      child: Row(
-        children: [
-          Icon(
-            Icons.schedule,
-            size: 16,
-            color: tema.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              texto,
-              key: const ValueKey('encabezado_listado'),
-              style: tema.textTheme.bodyMedium?.copyWith(
-                color: tema.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Text(
-            '${estado.productos.length} de ${listado.productos.length}',
-            style: tema.textTheme.bodySmall?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Explica el porcentaje que muestra cada fila.
-class _Leyenda extends StatelessWidget {
-  const _Leyenda();
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final color = tema.colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+    final estilo = tema.textTheme.bodyMedium;
+    return AlertDialog(
+      key: const ValueKey('dialogo_info_listado'),
+      title: const Text('Cómo leer el listado'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 16, color: color),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              PantallaListado.leyendaPorcentaje,
-              key: const ValueKey('leyenda_porcentaje'),
-              style: tema.textTheme.bodySmall?.copyWith(color: color),
+          Text(
+            calculo,
+            key: const ValueKey('encabezado_listado'),
+            style: tema.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Los productos se ordenan por cuándo hay que actuar: primero los '
+            'atrasados, después los de hoy, mañana y esta semana. Dentro de '
+            'cada grupo, primero los que tienen más unidades en riesgo.',
+            style: estilo,
+          ),
+          const SizedBox(height: 12),
+          for (final nivel in NivelRiesgo.values.reversed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: MarcaNivel(nivel),
             ),
+          const SizedBox(height: 8),
+          Text(
+            PantallaListado.leyendaPorcentaje,
+            key: const ValueKey('leyenda_porcentaje'),
+            style: estilo,
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Entendido'),
+        ),
+      ],
     );
   }
 }
 
+/// Buscador y, en una sola fila que se desliza, los filtros por nivel y área.
 class _Filtros extends StatelessWidget {
   const _Filtros({required this.estado, required this.buscador});
 
@@ -295,9 +367,8 @@ class _Filtros extends StatelessWidget {
             onChanged: estado.buscar,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Buscar por SKU o nombre',
+              hintText: 'Buscar producto o SKU',
               prefixIcon: const Icon(Icons.search),
-              isDense: true,
               border: const OutlineInputBorder(),
               suffixIcon: estado.busqueda.isEmpty
                   ? null
@@ -346,6 +417,7 @@ class _Filtros extends StatelessWidget {
   }
 }
 
+/// Filtro por área (la categoría del producto).
 class _FiltroCategoria extends StatelessWidget {
   const _FiltroCategoria({required this.estado});
 
@@ -359,19 +431,19 @@ class _FiltroCategoria extends StatelessWidget {
     final categoria = estado.categoria;
     return PopupMenuButton<String>(
       key: const ValueKey('filtro_categoria'),
-      tooltip: 'Filtrar por categoría',
+      tooltip: 'Filtrar por área',
       onSelected: (v) => estado.elegirCategoria(v == _todas ? null : v),
       itemBuilder: (context) => [
-        const PopupMenuItem(value: _todas, child: Text('Todas las categorías')),
+        const PopupMenuItem(value: _todas, child: Text('Todas las áreas')),
         for (final c in estado.categorias)
           PopupMenuItem(value: c, child: Text(c)),
       ],
       child: Chip(
-        avatar: const Icon(Icons.category_outlined, size: 18),
+        avatar: const Icon(Icons.storefront_outlined, size: 18),
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(categoria ?? 'Categoría'),
+            Text(categoria ?? 'Área'),
             const Icon(Icons.arrow_drop_down, size: 18),
           ],
         ),

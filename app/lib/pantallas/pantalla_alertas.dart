@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../estado/estado_alertas.dart';
+import '../estado/estado_listado.dart';
 import '../estado/sesion.dart';
 import '../modelos/alerta.dart';
+import '../servicios/errores_api.dart';
 import '../widgets/fila_alerta.dart';
 import '../widgets/formulario_atencion.dart';
 import '../widgets/menu_usuario.dart';
@@ -12,8 +14,13 @@ import '../widgets/sin_areas.dart';
 import '../widgets/vista_error.dart';
 import 'pantalla_detalle.dart';
 
-/// Alertas del último cálculo y las instrucciones de la jefatura sin atender
-/// (RF-36, RF-39), con los botones para marcarlas como revisadas o atendidas.
+/// Alertas como lista de tareas (RF-36, RF-39): primero "Por hacer" y abajo
+/// "Hechas", plegada. Cada alerta dice qué hacer en una frase y tiene un
+/// botón *Listo* que abre el formulario ya prellenado.
+///
+/// Los datos del producto (unidades, nivel y fecha de retiro) se toman del
+/// listado de riesgo ([listado]), que es el dato actual; de la alerta, solo
+/// la instrucción, el lote, quién la envió y el estado.
 ///
 /// El rol operativo recibe de la API solo las alertas de sus áreas (RF-38);
 /// la jefatura y el administrador ven todas y tienen un filtro por área.
@@ -21,56 +28,30 @@ class PantallaAlertas extends StatefulWidget {
   const PantallaAlertas({
     super.key,
     required this.sesion,
-    this.visible = true,
+    required this.estado,
+    required this.listado,
   });
 
   final Sesion sesion;
-
-  /// `false` mientras otra pestaña está a la vista. Al volver a mostrarse, la
-  /// lista se recarga si alguien cambió las alertas mientras tanto (por
-  /// ejemplo, al enviar una desde el detalle).
-  final bool visible;
+  final EstadoAlertas estado;
+  final EstadoListado listado;
 
   static const mensajeSinAlertas =
       'No hay alertas de riesgo alto en el último cálculo.';
+  static const mensajeNadaPorHacer = 'No hay alertas por hacer.';
 
   @override
   State<PantallaAlertas> createState() => _PantallaAlertasState();
 }
 
 class _PantallaAlertasState extends State<PantallaAlertas> {
-  late final EstadoAlertas _estado;
+  /// "Hechas" empieza plegada.
+  bool _hechasAbiertas = false;
 
-  /// Versión de [Sesion.versionAlertas] de la última carga.
-  late int _versionCargada;
+  /// Alertas cuyo formulario se está preparando (pidiendo el lote).
+  final Set<int> _preparando = {};
 
-  @override
-  void initState() {
-    super.initState();
-    _estado = EstadoAlertas(api: widget.sesion.api);
-    unawaited(_cargar());
-  }
-
-  @override
-  void didUpdateWidget(PantallaAlertas anterior) {
-    super.didUpdateWidget(anterior);
-    if (widget.visible && !anterior.visible) _recargarSiCambio();
-  }
-
-  @override
-  void dispose() {
-    _estado.dispose();
-    super.dispose();
-  }
-
-  Future<void> _cargar() {
-    _versionCargada = widget.sesion.versionAlertas;
-    return _estado.cargar();
-  }
-
-  void _recargarSiCambio() {
-    if (widget.sesion.versionAlertas != _versionCargada) unawaited(_cargar());
-  }
+  EstadoAlertas get _estado => widget.estado;
 
   void _avisar(String mensaje) {
     ScaffoldMessenger.of(context)
@@ -78,13 +59,46 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
       ..showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
-  Future<void> _revisar(Alerta alerta) async {
-    final error = await _estado.revisar(alerta);
-    if (error != null && mounted) _avisar(error);
+  /// Unidades a retirar del lote de la instrucción, desde el detalle del
+  /// producto; `null` si no se pudieron obtener.
+  Future<double?> _unidadesDelLote(Alerta alerta) async {
+    try {
+      final detalle = await widget.sesion.api.obtenerProducto(alerta.sku);
+      return detalle.lotes
+          .where((l) => l.lote == alerta.lote)
+          .map((l) => l.ur)
+          .firstOrNull;
+    } on ErrorApi {
+      return null;
+    }
   }
 
-  Future<void> _atender(Alerta alerta) async {
-    final atencion = await pedirAtencion(context, alerta);
+  Future<void> _listo(Alerta alerta) async {
+    final producto = _estado.producto(alerta);
+    double? urLote;
+    if (alerta.lote != null && alerta.instruccion != Instruccion.revisar) {
+      setState(() => _preparando.add(alerta.alertaId));
+      urLote = await _unidadesDelLote(alerta);
+      if (!mounted) return;
+      setState(() => _preparando.remove(alerta.alertaId));
+    }
+    final prellenado = prellenarAtencion(
+      alerta,
+      dhr: producto?.dhr,
+      urProducto: producto?.ur,
+      urLote: urLote,
+    );
+    final queHacer = fraseAlerta(
+      alerta,
+      producto,
+      producto == null ? null : widget.listado.fechaRetiro(producto),
+    );
+    final atencion = await pedirAtencion(
+      context,
+      alerta,
+      prellenado: prellenado,
+      queHacer: queHacer,
+    );
     if (atencion == null || !mounted) return;
     final error = await _estado.atender(
       alerta,
@@ -97,6 +111,12 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
 
   Future<void> _abrirDetalle(Alerta alerta) async {
     final sesion = widget.sesion;
+    // "Vista" significa que alguien del área la vio: solo la marca el rol
+    // operativo, no la jefatura ni el administrador.
+    if (sesion.usuario?.esOperativo ?? false) {
+      unawaited(_estado.marcarVista(alerta));
+    }
+    final version = sesion.versionAlertas;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PantallaDetalle(
@@ -109,7 +129,9 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
       ),
     );
     // Si desde el detalle se envió una alerta, se ve al volver.
-    if (mounted) _recargarSiCambio();
+    if (mounted && sesion.versionAlertas != version) {
+      unawaited(_estado.cargar());
+    }
   }
 
   @override
@@ -120,7 +142,7 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
         actions: [MenuUsuario(sesion: widget.sesion)],
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_estado, widget.sesion]),
+        listenable: Listenable.merge([_estado, widget.listado, widget.sesion]),
         builder: (context, _) => _cuerpo(context),
       ),
     );
@@ -130,10 +152,7 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
     final alertas = _estado.visibles;
     if (alertas == null) {
       if (_estado.error != null) {
-        return VistaError(
-          mensaje: _estado.error!,
-          alReintentar: _cargar,
-        );
+        return VistaError(mensaje: _estado.error!, alReintentar: _estado.cargar);
       }
       return const Center(child: CircularProgressIndicator());
     }
@@ -145,24 +164,9 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
     } else if (alertas.isEmpty) {
       contenido = _sinAlertas(context);
     } else {
-      contenido = ListView.builder(
-        key: const ValueKey('lista_alertas'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 8, bottom: 16),
-        itemCount: alertas.length,
-        itemBuilder: (context, i) {
-          final alerta = alertas[i];
-          return FilaAlerta(
-            alerta: alerta,
-            enProceso: _estado.enProceso(alerta.alertaId),
-            alRevisar: () => _revisar(alerta),
-            alAtender: () => _atender(alerta),
-            alTocar: () => _abrirDetalle(alerta),
-          );
-        },
-      );
+      contenido = _lista(context);
     }
-    final lista = RefreshIndicator(onRefresh: _cargar, child: contenido);
+    final lista = RefreshIndicator(onRefresh: _estado.cargar, child: contenido);
 
     final error = _estado.error;
     final esquema = Theme.of(context).colorScheme;
@@ -188,6 +192,60 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
           _FiltroArea(estado: _estado),
         Expanded(child: lista),
       ],
+    );
+  }
+
+  Widget _lista(BuildContext context) {
+    final porHacer = _estado.porHacer;
+    final hechas = _estado.hechas;
+    final tema = Theme.of(context);
+
+    FilaAlerta fila(Alerta a) {
+      final producto = _estado.producto(a);
+      return FilaAlerta(
+        alerta: a,
+        producto: producto,
+        fechaRetiro: producto == null
+            ? null
+            : widget.listado.fechaRetiro(producto),
+        enProceso:
+            _estado.enProceso(a.alertaId) || _preparando.contains(a.alertaId),
+        alListo: () => _listo(a),
+        alTocar: () => _abrirDetalle(a),
+      );
+    }
+
+    final filas = <Widget>[
+      _TituloSeccion(
+        clave: 'seccion_por_hacer',
+        texto: 'Por hacer · ${porHacer.length}',
+      ),
+      if (porHacer.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Text(
+            PantallaAlertas.mensajeNadaPorHacer,
+            key: const ValueKey('nada_por_hacer'),
+            style: tema.textTheme.bodyLarge,
+          ),
+        ),
+      for (final a in porHacer) fila(a),
+      if (hechas.isNotEmpty)
+        _TituloSeccion(
+          clave: 'seccion_hechas',
+          texto: 'Hechas · ${hechas.length}',
+          abierta: _hechasAbiertas,
+          alTocar: () => setState(() => _hechasAbiertas = !_hechasAbiertas),
+        ),
+      if (_hechasAbiertas) for (final a in hechas) fila(a),
+    ];
+
+    return ListView.builder(
+      key: const ValueKey('lista_alertas'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 16),
+      itemCount: filas.length,
+      itemBuilder: (context, i) => filas[i],
     );
   }
 
@@ -222,9 +280,56 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
         Text(
           'Desliza hacia abajo para actualizar.',
           textAlign: TextAlign.center,
-          style: tema.textTheme.bodySmall,
+          style: tema.textTheme.bodyMedium,
         ),
       ],
+    );
+  }
+}
+
+/// Título de una sección: `Por hacer · 2`. "Hechas" se pliega y despliega.
+class _TituloSeccion extends StatelessWidget {
+  const _TituloSeccion({
+    required this.clave,
+    required this.texto,
+    this.abierta,
+    this.alTocar,
+  });
+
+  final String clave;
+  final String texto;
+
+  /// `null` si la sección no se pliega.
+  final bool? abierta;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return InkWell(
+      key: ValueKey(clave),
+      onTap: alTocar,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  texto,
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    color: tema.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (abierta != null)
+                Icon(abierta! ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -288,7 +393,7 @@ class _FiltroArea extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             '$mostradas de $total',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
       ),

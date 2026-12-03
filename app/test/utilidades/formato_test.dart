@@ -63,6 +63,15 @@ void main() {
     expect(textoDias(-1), '-1 día');
   });
 
+  test('fecha corta y cantidad para escribir en un campo', () {
+    expect(formatearDiaMes(DateTime(2026, 3, 5)), '05-03');
+    expect(cantidadParaCampo(45, 'UN'), '45');
+    expect(cantidadParaCampo(1234, 'UN'), '1234'); // sin punto de miles
+    expect(cantidadParaCampo(2.5, 'KG'), '2,5');
+    expect(cantidadParaCampo(3, 'KG'), '3');
+    expect(leerNumero(cantidadParaCampo(1234.5, 'KG')), 1234.5);
+  });
+
   test('RF-39: lee números con coma decimal y punto de miles', () {
     expect(leerNumero('2,5'), 2.5);
     expect(leerNumero(' 10 '), 10);

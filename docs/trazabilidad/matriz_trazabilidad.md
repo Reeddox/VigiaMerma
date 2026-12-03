@@ -1,14 +1,14 @@
 # Matriz de trazabilidad
 
-Generada el 03-12-2026 03:33 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 03-12-2026 04:22 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 394 · aprobadas 394 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 420 · aprobadas 420 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
 | `datos` | 176 | 0 | 0 |
 | `api` | 63 | 0 | 0 |
-| `app` | 155 | 0 | 0 |
+| `app` | 181 | 0 | 0 |
 
 ## Estado de los componentes
 
@@ -55,19 +55,19 @@ Generada el 03-12-2026 03:33 (hora de Chile) con `python herramientas/trazabilid
 | RF-24 | Unidades en riesgo e índice de riesgo. | UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1. | 4 | 19 | 19/19 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-25 | Período n de la VPD configurable por categoría. | Al modificar n, la VPD y el índice se recalculan. | 4 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-26 | Clasificación bajo, medio o alto con umbrales configurables. | Cada producto queda en un nivel y un cambio de umbral modifica la clasificación. | 4 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 10 | 10/10 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-28 | Dashboard general en Power BI (R1). | Muestra los indicadores con la última carga e indica fecha y hora de actualización. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
-| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 8 | 8/8 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RF-30 | Filtros por categoría, producto, período y nivel. | Al aplicar un filtro, todos los elementos del reporte se actualizan. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-31 | Destacar los productos de riesgo alto. | Un producto de riesgo alto aparece resaltado con un indicador visual. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-32 | Reporte histórico de merma con tendencias (R3). | El gráfico muestra la evolución de la merma por período y categoría. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 18 | 18/18 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 25 | 25/25 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 51 | 51/51 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 56 | 56/56 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
@@ -134,9 +134,9 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-03: tocar una alerta abre el detalle del producto`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra UR 45, IR 38 % y medio`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03: muestra "—" en los campos que vienen en null`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: qué hacer y por qué, en lenguaje simple y sin siglas`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra 45 u. en riesgo, 38 % del stock y riesgo medio`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03: un producto sin cálculo lo dice en palabras`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
@@ -144,7 +144,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-04 · Cargar y consultar las fechas de vencimiento.
 
 - ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: qué hacer y por qué, en lenguaje simple y sin siglas`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
@@ -418,10 +418,11 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-27 · Mostrar las variables que explican el índice.
 
 - ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: nivel, IR, frase de riesgo, indicadores y merma`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra UR 45, IR 38 % y medio`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-04, RF-27: qué hacer y por qué, en lenguaje simple y sin siglas`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-03, RF-27: el 20999999 muestra 45 u. en riesgo, 38 % del stock y riesgo medio`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
+- ✅ `app/test/utilidades/lenguaje_test.dart` · `Indicadores sin siglas RF-27: venta diaria, días para el retiro, cobertura y unidades`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
 - ✅ `datos/tests/test_indice.py` · `test_producto_con_dos_lotes_suma_el_riesgo_de_cada_lote`
@@ -430,10 +431,16 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-29 · Listado de productos en riesgo ordenado de mayor a menor índice.
 
 - ✅ `app/test/modelos/modelos_test.dart` · `ListadoRiesgo RF-29: lee el listado con nivel, DHR, UR e IR`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: agrupa por cuándo actuar y muestra la acción de cada producto`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: con más productos, cada sección en su orden y los de más unidades primero`
+- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: la fecha del cálculo y la leyenda están en el ícono de información`
 - ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: los chips muestran el conteo y filtran por nivel`
-- ✅ `app/test/pantallas/pantalla_listado_test.dart` · `RF-29: ordena de mayor a menor IR y muestra cada dato`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-29: obtenerRiesgo arma los filtros y conserva el orden por IR`
 - ✅ `app/test/utilidades/formato_test.dart` · `RF-29: texto de retiro según DHR`
+- ✅ `app/test/utilidades/lenguaje_test.dart` · `Frase de acción RF-29: dice qué hacer, cuántas unidades y para cuándo`
+- ✅ `app/test/utilidades/lenguaje_test.dart` · `Urgencia por días hasta el retiro RF-29: agrupa en orden de urgencia y, dentro de cada sección, primero los de más unidades en riesgo`
+- ✅ `app/test/utilidades/lenguaje_test.dart` · `Urgencia por días hasta el retiro RF-29: cada rango cae en su sección`
+- ✅ `app/test/utilidades/lenguaje_test.dart` · `Urgencia por días hasta el retiro RF-29: no incluye secciones vacías`
 - ✅ `api/tests/test_consultas.py` · `test_filtros_del_listado`
 - ✅ `api/tests/test_consultas.py` · `test_listado_ordenado_de_mayor_a_menor_indice`
 - ✅ `datos/tests/test_indice.py` · `test_ordena_de_mayor_a_menor_indice`
@@ -441,7 +448,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-34 · Ver el detalle de un producto desde cualquier reporte.
 
 - ✅ `app/test/modelos/modelos_test.dart` · `DetalleProducto RF-03, RF-04, RF-27, RF-34: lee indicadores y lotes del 20999998`
-- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-34: LC-A con 10 a retirar (resaltado) y LC-B con 0`
+- ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Pantalla de detalle RF-34: los lotes son tarjetas; LC-A con 10 a retirar (resaltado) y LC-B sin nada que retirar`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Parseo del detalle con MockClient RF-03, RF-04, RF-27, RF-34: lee todos los campos del 20999998`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_del_producto_de_control`
@@ -450,12 +457,19 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-36 · Alertas en la aplicación para productos de riesgo alto.
 
 - ✅ `app/test/modelos/modelos_test.dart` · `RF-36: Alerta lee su estado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-36: si el PATCH falla, avisa y la alerta sigue por hacer`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Vista" automática (RF-36) RF-36: el operativo abre el detalle desde la alerta y queda vista`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Vista" automática (RF-36) RF-36: si falla la marca de vista, no se avisa`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Vista" automática (RF-36) RF-36: si la abre la jefatura o el administrador, no se marca`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Vista" automática (RF-36) RF-36: una alerta ya vista no se vuelve a marcar`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-36, RF-39: primero las de la jefatura (la más reciente arriba) y después las automáticas por días para el retiro`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-36: cada alerta dice qué hacer en una frase, con los datos actuales del listado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-36: sin nada por hacer lo dice, y las hechas siguen disponibles`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Número de la barra inferior RF-36: baja después de "Listo" y desaparece en cero`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Número de la barra inferior RF-36: cuenta las pendientes y las vistas desde que se abre la app`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Número de la barra inferior RF-36: se actualiza al volver a la pestaña de alertas`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-03: tocar una alerta abre el detalle del producto`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-39: Atendida pide la acción, envía PATCH y actualiza solo esa fila`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: Revisada envía PATCH y muestra el nuevo estado`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: deslizar hacia abajo recarga la lista`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: lista las alertas del último cálculo con su estado`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: si el PATCH falla, avisa y la fila no cambia`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36: sin alertas muestra un mensaje claro`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-36: marcarRevisada envía PATCH con JSON`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-36: obtenerAlertas filtra por estado`
@@ -475,8 +489,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37, RF-38: texto de las áreas según el rol`
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37: el usuario trae sus áreas y las conserva en aJson`
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37: una sesión guardada antes de las áreas se lee sin áreas`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37: el administrador ve "Áreas del personal" en el menú`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-37: el administrador ve "Áreas del personal" en el menú`
 - ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: "Todas" marca y desmarca todas las áreas`
 - ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: cancelar no envía nada`
 - ✅ `app/test/pantallas/pantalla_areas_personal_test.dart` · `RF-37: lista a cada usuario con su rol y sus áreas`
@@ -504,10 +518,10 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 - ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-38: sinAreas solo vale para el operativo`
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-37, RF-38: texto de las áreas según el rol`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: con áreas y sin alertas, muestra el mensaje normal`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: la jefatura y el administrador filtran por área`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-38: un operativo sin áreas ve el aviso en el listado y en Alertas`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-37, RF-38: el operativo de Carnes no tiene filtro ni "Áreas del personal", y ve sus áreas en el menú`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-38: con áreas y sin alertas, muestra el mensaje normal`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-38: la jefatura y el administrador filtran por área`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-38: un operativo sin áreas ve el aviso en el listado y en Alertas`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-38: obtenerAlertas filtra por área`
 - ✅ `api/tests/test_areas_alertas.py` · `test_alertas_filtradas_por_area` — El operativo ve solo las alertas de sus áreas; la jefatura todas, y puede filtrar con ?area=.
 - ✅ `api/tests/test_areas_alertas.py` · `test_busqueda_filtrada_por_area_y_detalle_libre` — La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área.
@@ -520,15 +534,20 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: "sin_accion" de la API es AccionAlerta.sinAccion`
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: Alerta lee la acción registrada al atenderla`
 - ✅ `app/test/modelos/modelos_test.dart` · `Áreas y alertas de la jefatura RF-39: Alerta lee la instrucción de la jefatura`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-39: muestra el área, el origen y la instrucción de la jefatura`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38, RF-39) RF-39: una alerta atendida muestra lo que se hizo`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: "Sin acción" desactiva y borra las unidades`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: cancelar el formulario no cambia la alerta`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: en productos por kilo acepta decimales con coma`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Formulario de atención (RF-39) RF-39: sin acción no se envía y muestra el aviso`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `RF-36, RF-39: Atendida pide la acción, envía PATCH y actualiza solo esa fila`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: "Revisar" no marca acción ni unidades`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: "Sin acción" oculta las unidades y no las envía`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: automática con días por delante: sin acción marcada (puede convenir rebajar), pero con las unidades`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: automática con retiro hoy: "Retiro" marcado y las unidades en riesgo; basta con confirmar`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: cancelar el formulario no cambia la alerta`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: en productos por kilo acepta decimales con coma`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: instrucción con lote: la acción según la instrucción y las unidades a retirar de ese lote`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: se pueden cambiar la acción, las unidades y agregar un comentario`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `"Listo" con el formulario prellenado (RF-39) RF-39: si no se puede leer el lote, usa las unidades del producto`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-36, RF-39: primero las de la jefatura (la más reciente arriba) y después las automáticas por días para el retiro`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-39: la instrucción de la jefatura va primero, con su comentario y quién la envió`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Lista de tareas RF-39: las hechas van abajo, plegadas, en gris con lo que se hizo`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: abrir el detalle sin enviar no recarga las alertas`
-- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: al volver a la pestaña Alertas aparece la alerta enviada desde el listado`
+- ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: al ir a la pestaña Alertas aparece la alerta enviada desde el listado`
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Recarga después de enviar una alerta (RF-39) RF-39: al volver del detalle abierto desde Alertas, la lista se recarga`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: el personal de sala no ve el botón`
 - ✅ `app/test/pantallas/pantalla_detalle_test.dart` · `Enviar alerta al área (RF-39) RF-39: la instrucción es obligatoria; el lote no`
