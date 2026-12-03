@@ -15,7 +15,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Índice de riesgo (VPD, DHR, DC, UR, IR, reparto FEFO por lote, niveles) | ✅ | ✅ (lo calcula el ETL) | `datos/merma_etl/indice.py`; productos de control `20999999` y `20999998` | Validar umbrales y cálculo manual con Perecibles |
 | Esquema `app`: usuarios, roles, categorías, umbrales, alertas, bitácora, accesos | ✅ | ✅ Supabase | `datos/sql/02_app.sql`, `04`, `08` | — |
 | API FastAPI con JWT y bcrypt | ✅ | ✅ Render: `https://vigiamerma-api.onrender.com` | `api/`; documentación en `/docs` | Plan pagado de Render para las pruebas con usuarios (el gratuito se duerme) |
-| Aplicación móvil Flutter (Android) | ✅ Inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 155 pruebas en `app/test/`, incluidas en la matriz de trazabilidad | Prueba con usuarios operativos (RNF-04) y medición de tiempos (RNF-06) |
+| Aplicación móvil Flutter (Android) | ✅ Inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas. Rediseñada para el personal de sala (ver [Rediseño de la app](#rediseño-de-la-app-para-el-personal-de-sala)) | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 181 pruebas en `app/test/`, incluidas en la matriz de trazabilidad | **Prueba de usabilidad con personal de sala** (RNF-04) y medición de tiempos (RNF-06) |
 | Alertas en la aplicación | ✅ | API ✅ · app en emulador | `GET /alertas`; tabla `app.alerta`; `app/lib/pantallas/pantalla_alertas.dart` | Notificaciones en el teléfono (ver abajo) |
 | Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | **Notificaciones** en el teléfono |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
@@ -31,7 +31,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | 4 · 08/10–21/10 | Indicadores e índice validados contra cálculo manual | ✅ automatizado | Productos de control; `test_indice.py`; FEFO por lote; tasa de merma (RF-23) | **Planilla de cálculo manual** revisada por la Jefa de Departamento |
 | 5 · 22/10–04/11 | API con autenticación y app con listado y detalle | 🟡 API sí, app no | API desplegada; 45 pruebas de la API | App Flutter; prueba con usuarios operativos |
 | 6 · 05/11–18/11 | Alertas en la app y reportes R1 y R3 | 🟡 Alertas en la app sí | `app/test/pantallas/pantalla_alertas_test.dart` | Reportes R1 y R3 |
-| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39) | ✅ sin notificaciones | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37, RF-38 y RF-39 | Notificaciones; validación con la Jefa de Departamento |
+| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma | ✅ sin notificaciones | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37, RF-38 y RF-39. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Matriz: 176 pruebas de `datos/`, 63 de `api/` y 181 de `app/`, todas aprobadas | Notificaciones; validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
 
 La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`, que ejecuta las pruebas de `datos/`, `api/` y `app/`.
 
@@ -42,13 +42,40 @@ Cada producto pertenece a un área, que es su categoría. Cada usuario tiene una
 | Paso | Qué pasa | Base de datos | API | App |
 |---|---|---|---|---|
 | 1. Asignar áreas (RF-37) | La jefatura o el administrador elige las áreas de cada persona | ✅ `app.usuario_area` | ✅ `GET /areas`, `GET /usuarios`, `PUT /usuarios/{id}/areas` | ✅ Menú → *Áreas del personal*, con casillas y "Todas"; cada usuario ve sus áreas en el menú |
-| 2. Alerta automática | El ETL crea una alerta por cada producto de riesgo alto, sin duplicar las que ya tienen una instrucción sin atender | ✅ Índice `uq_alerta_automatica` y regla de exclusión del ETL | ✅ `GET /alertas` | ✅ Pestaña *Alertas*, marcada como "Automática por riesgo alto" |
+| 2. Alerta automática | El ETL crea una alerta por cada producto de riesgo alto, sin duplicar las que ya tienen una instrucción sin atender | ✅ Índice `uq_alerta_automatica` y regla de exclusión del ETL | ✅ `GET /alertas` | ✅ Pestaña *Alertas*, con una frase de qué hacer y los datos actuales del listado |
 | 3. Alerta de la jefatura (RF-39) | La jefatura envía una instrucción (retirar, rebajar, reubicar o revisar) con lote y comentario opcionales. Si el producto ya tiene una alerta sin atender, se le agrega y vuelve a quedar pendiente | ✅ `app.enviar_alerta` | ✅ `POST /alertas` | ✅ Botón *Enviar alerta al área* en el detalle; la pestaña *Alertas* se recarga al volver |
 | 4. Filtro por área (RF-38) | El rol operativo solo ve los productos y las alertas de sus áreas; sin áreas, ve un aviso. La jefatura y el administrador ven todo y pueden filtrar por área | — | ✅ `/riesgo`, `/alertas` y `/productos?q=` filtrados; detalle e historial libres | ✅ Aviso "No tienes áreas asignadas…"; filtro por área en *Alertas* |
-| 5. Atender (RF-39) | El personal de sala marca la alerta como revisada, o como atendida con la acción (retiro, rebaja, reubicación o sin acción), las unidades y un comentario | ✅ Columnas de la acción en `app.alerta` | ✅ `PATCH /alertas/{id}` (422 sin acción) | ✅ Formulario de atención, con coma decimal en productos por kilo; la alerta muestra "Atendida por …: retiro de 10 u." |
+| 5. Atender (RF-39) | La alerta queda como *vista* cuando el personal de sala abre el detalle desde ella. Al terminar, la marca como atendida con la acción (retiro, rebaja, reubicación o sin acción), las unidades y un comentario | ✅ Columnas de la acción en `app.alerta` | ✅ `PATCH /alertas/{id}` (422 sin acción) | ✅ Botón *Listo* con el formulario prellenado, con coma decimal en productos por kilo; la alerta pasa a *Hechas* y muestra "Hecha por …: retiro de 10 u." |
 | 6. Notificar | Avisar en el teléfono cuando llega una alerta nueva del área, sin abrir la app | ⏳ | ⏳ | ⏳ **Pendiente** |
 
-Hoy la alerta aparece cuando el usuario abre la pestaña *Alertas* o desliza hacia abajo para actualizarla. Las notificaciones requieren un servicio de envío, por ejemplo Firebase Cloud Messaging, y guardar el token de cada teléfono.
+Hoy las alertas se cargan al abrir la app, al volver a la pestaña *Alertas* y al deslizar hacia abajo; la barra inferior muestra cuántas hay por hacer. Las notificaciones requieren un servicio de envío, por ejemplo Firebase Cloud Messaging, y guardar el token de cada teléfono.
+
+## Rediseño de la app para el personal de sala
+
+**Por qué.** Personas que conocen la gestión de merma revisaron la app y dijeron que era poco amigable. Le faltaba decir con claridad tres cosas:
+- qué producto revisar primero;
+- cuántas unidades retirar;
+- para cuándo.
+
+Además, usaba siglas (VPD, DHR, DC, UR, IR) que el personal de sala no usa. El objetivo del rediseño es que una persona entienda en pocos segundos **qué hacer, con qué producto, cuántas unidades y para cuándo**. La especificación completa está en `app/ESPECIFICACION.md`, sección *Pantallas*.
+
+| Pantalla | Antes | Ahora | Por qué |
+|---|---|---|---|
+| Todas | Siglas e índice en porcentaje como dato principal; rojo, ámbar y verde también en los estados de las alertas | Frases simples: "Se venden unas 15 u. al día", "Quedan 5 días para retirarlo", "El stock alcanza para 8 días", "45 u. no alcanzarían a venderse". El porcentaje es secundario ("38 % del stock"). Rojo, ámbar y verde solo para el nivel de riesgo, siempre con la palabra. Textos de 14 sp o más y botones de 48 dp | Que se entienda sin saber las fórmulas; que el color siempre signifique lo mismo; que se use con una mano en la sala |
+| Listado (*Riesgo*) | Lista ordenada por índice; cada fila con nivel, texto de retiro, unidades, lotes y porcentaje; encabezado y leyenda siempre visibles | Secciones por cuándo actuar: *Atrasados*, *Hoy*, *Mañana*, *Esta semana*, *Más adelante* y *Sin stock* (esta última plegada). Dentro de cada una, primero los de más unidades en riesgo. Cada tarjeta dice la acción en grande ("Retirar 10 u. hoy"). La fecha del cálculo y la leyenda están tras un ícono ⓘ, y los filtros en una fila | El personal organiza su trabajo por día, no por índice; ver primero lo urgente y lo que más se perdería |
+| Detalle | Nivel e índice arriba, tarjetas de indicadores con siglas y tabla de lotes con desplazamiento lateral | Orden: *Qué hacer* (frase y lotes como tarjetas: "Lote L261105 · vence 16-11 · retirar el 13-11 · 10 u. a retirar"), *¿Por qué está en riesgo?* en frases, merma de 30 días, historial y, plegado al final, *¿Cómo se calcula?* con siglas y fórmulas | Primero la acción y después la explicación; la tabla no se leía bien en un teléfono |
+| Alertas | Lista con su estado y botones *Revisada* y *Atendida* | Lista de tareas: *Por hacer* (primero las de la jefatura, la más reciente arriba, y después las automáticas por días para el retiro) y *Hechas* plegada, en gris con ✓. Cada alerta dice qué hacer en una frase. El botón *Listo* abre el formulario ya prellenado con la acción y las unidades. La alerta queda *vista* sola cuando un operativo abre el detalle. La barra inferior muestra cuántas hay por hacer | Menos pasos y menos decisiones; que el personal sepa cuánto le queda por hacer sin abrir la pestaña |
+
+**Sin cambios en la base de datos ni en la API.** La app cruza cada alerta con el listado por SKU para mostrar datos actuales. Para las instrucciones con lote, consulta `GET /productos/{sku}` y prellena las unidades de ese lote.
+
+**Pendiente: prueba de usabilidad con personal de sala (evidencia del RNF-04).** Al menos 3 personas de sala deben consultar un producto y el listado sin ayuda, en menos de 2 minutos cada una. Para cada una se registra:
+- quién participó;
+- la fecha;
+- el tiempo de cada tarea;
+- si necesitó ayuda;
+- sus comentarios.
+
+Ese registro se guarda en `docs/evidencias/`. Conviene hacerla con la API en un plan de Render que no se duerma, para que la espera del primer ingreso no afecte los tiempos.
 
 ## Qué falta para "demostrar resultados" (retroalimentación del avance)
 
@@ -56,3 +83,4 @@ Hoy la alerta aparece cuando el usuario abre la pestaña *Alertas* o desliza hac
 2. **Datos reales en el ETL:** aunque sea una muestra de algunas semanas, para mostrar el ETL funcionando sobre la fuente real.
 3. **Validación del índice y de los umbrales** con los responsables de Perecibles: comparar la planilla manual con el sistema y dejar un acta firmada.
 4. **Actas de revisión** de cada Sprint, con quién validó y en qué fecha.
+5. **Prueba de usabilidad con personal de sala** de la app rediseñada, como evidencia del RNF-04 (ver [Rediseño de la app](#rediseño-de-la-app-para-el-personal-de-sala)).
