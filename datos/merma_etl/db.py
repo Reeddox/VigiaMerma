@@ -13,7 +13,7 @@ def conectar(url: str) -> psycopg.Connection:
 
 
 def archivos_esquema(carpeta: Path = CARPETA_SQL) -> list[Path]:
-    """Scripts 01_…07_ en orden (la carpeta sql/opcional no se aplica sola)."""
+    """Scripts 01_…09_ en orden (la carpeta sql/opcional no se aplica sola)."""
     return sorted(p for p in Path(carpeta).glob("[0-9][0-9]_*.sql"))
 
 
@@ -37,8 +37,11 @@ def reiniciar_dw(url: str, carpeta: Path = CARPETA_SQL) -> list[str]:
     """Reinstala el data warehouse desde cero conservando la configuración de la aplicación.
 
     Borra los esquemas dw y staging, las alertas y la bitácora del ETL (todo se
-    regenera al volver a cargar los archivos). Conserva usuarios, roles, categorías,
-    umbrales y el registro de accesos. Luego vuelve a aplicar todos los scripts.
+    regenera al volver a cargar los archivos). Las alertas que se borran incluyen las
+    enviadas por la jefatura y la atención registrada en ellas: apuntan a productos y
+    fechas del DW, que se regeneran con llaves nuevas, y no se pueden recuperar.
+    Conserva usuarios, roles, categorías, áreas asignadas (app.usuario_area), umbrales
+    y el registro de accesos. Luego vuelve a aplicar todos los scripts.
     """
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute("DROP SCHEMA IF EXISTS dw, staging CASCADE")

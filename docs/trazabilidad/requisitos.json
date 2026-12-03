@@ -411,6 +411,31 @@
       "valida": "Jefa de Departamento"
     },
     {
+      "id": "RF-37",
+      "requerimiento": "Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías.",
+      "criterio": "Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto.",
+      "sprint": 8,
+      "componentes": [
+        "dw",
+        "api",
+        "app"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-39",
+      "requerimiento": "Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas.",
+      "criterio": "La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario.",
+      "sprint": 8,
+      "componentes": [
+        "dw",
+        "etl",
+        "api",
+        "app"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
       "id": "RNF-01",
       "requerimiento": "Mecanismo de autenticación.",
       "criterio": "Un usuario sin sesión no accede a la aplicación, los reportes ni los datos.",

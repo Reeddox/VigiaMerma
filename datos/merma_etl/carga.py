@@ -245,17 +245,25 @@ def calcular_indice(conn, ejecucion_id: int | None, fecha_calculo: date | None =
                 for f in datos[cols].itertuples(index=False):
                     cp.write_row([fk, ejecucion_id, *[_limpio(v) for v in f]])
 
-    # Alertas de riesgo alto (RF-36): se crean o actualizan; las pendientes que ya no
-    # son de riesgo alto (p. ej. tras cambiar un umbral) se eliminan.
+    # Alertas automáticas de riesgo alto (RF-36): se crean o actualizan. No se crea una si
+    # el producto ya tiene una instrucción de la jefatura sin atender (RF-39), salvo que
+    # sea la propia automática de hoy: esa es la fila del ON CONFLICT y se actualiza.
     conn.execute("""
         INSERT INTO app.alerta (producto_key, fecha_key, indice_riesgo, unidades_riesgo)
-        SELECT producto_key, fecha_key, ir, ur FROM dw.hechos_riesgo
-        WHERE fecha_key = %(fk)s AND nivel = 'alto'
-        ON CONFLICT (producto_key, fecha_key) DO UPDATE
+        SELECT r.producto_key, r.fecha_key, r.ir, r.ur FROM dw.hechos_riesgo r
+        WHERE r.fecha_key = %(fk)s AND r.nivel = 'alto'
+          AND NOT EXISTS (SELECT 1 FROM app.alerta x
+                          WHERE x.producto_key = r.producto_key AND x.fecha_key <= %(fk)s
+                            AND x.instruccion IS NOT NULL AND x.estado <> 'atendida'
+                            AND (x.origen = 'jefatura' OR x.fecha_key < %(fk)s))
+        ON CONFLICT (producto_key, fecha_key) WHERE origen = 'automatica' DO UPDATE
             SET indice_riesgo = EXCLUDED.indice_riesgo, unidades_riesgo = EXCLUDED.unidades_riesgo,
                 actualizada_en = now()""", {"fk": fk})
+    # Las automáticas pendientes que ya no son de riesgo alto (p. ej. tras cambiar un
+    # umbral) se eliminan. Nunca se borra una alerta con instrucción de la jefatura.
     conn.execute("""
         DELETE FROM app.alerta a WHERE a.fecha_key = %(fk)s AND a.estado = 'pendiente'
+        AND a.origen = 'automatica' AND a.instruccion IS NULL
         AND NOT EXISTS (SELECT 1 FROM dw.hechos_riesgo i
                         WHERE i.fecha_key = a.fecha_key AND i.producto_key = a.producto_key AND i.nivel = 'alto')""",
                  {"fk": fk})
