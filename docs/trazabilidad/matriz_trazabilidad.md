@@ -1,6 +1,6 @@
 # Matriz de trazabilidad
 
-Generada el 07-12-2026 17:25 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 07-12-2026 18:10 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
 **Pruebas ejecutadas:** 456 · aprobadas 456 · fallidas 0 · no ejecutadas 0
 
@@ -68,7 +68,7 @@ Generada el 07-12-2026 17:25 (hora de Chile) con `python herramientas/trazabilid
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 36 | 36/36 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 36 | 36/36 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Usuarios operativos |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
@@ -82,7 +82,7 @@ Generada el 07-12-2026 17:25 (hora de Chile) con `python herramientas/trazabilid
 
 Resumen: 🟡 6 · ✅ 33 · ⏳ 11
 
-Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.
+Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas · 📱 verificación manual registrada (ver el detalle).
 
 La columna **Valida** indica quién debe aprobar el incremento según la planificación de Sprints. Una prueba automática demuestra que el sistema cumple el criterio con los datos de prueba; la validación con la tienda sigue siendo necesaria.
 
@@ -628,6 +628,15 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_notificaciones.py` · `test_tema_corresponde_al_area` — El tema de FCM es area_<código del área>, el mismo al que se suscribe la app.
 - ✅ `datos/tests/test_notificaciones.py` · `test_texto_de_la_notificacion` — Una sola notificación por área, con la cantidad de productos y sin otros datos.
 - ✅ `datos/tests/test_notificaciones.py` · `test_una_notificacion_por_area_con_alertas_nuevas` — Se envía un mensaje por área con alertas nuevas; las áreas sin alertas nuevas se omiten.
+
+**Verificación manual del 07-12-2026.** Teléfono real Redmi 15 con la app instalada, contra la API de Render, usuario operativo lacteos1 (área Lácteos).
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| App abierta | Aparece el aviso dentro de la app con el botón Ver, y el número de Alertas se actualiza | [Prueba_1.jpg](../../docs/evidencias/notificaciones/Prueba_1.jpg) |
+| App en segundo plano | Llega la notificación «Nueva instrucción: Retirar» / «Leche entera 1 L · Lácteos» | [Prueba_2.jpg](../../docs/evidencias/notificaciones/Prueba_2.jpg) |
+| App cerrada | Llega la notificación; al tocarla, la app se abre en la pestaña Alertas | [Prueba_3.jpg](../../docs/evidencias/notificaciones/Prueba_3.jpg) |
+| Sesión cerrada | No llega ninguna notificación | [Prueba_4.jpg](../../docs/evidencias/notificaciones/Prueba_4.jpg) |
 
 ### RNF-01 · Mecanismo de autenticación.
 

@@ -193,18 +193,23 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
             (f"{aprobadas}/{ejecutadas}" if ejecutadas else "—")
         e = estado(req, pruebas, componentes)
         conteo_estados[e.split(" ")[0]] += 1
+        manuales = req.get("verificacion_manual", [])
+        if manuales:
+            e += " · 📱 Verificado a mano el " + ", ".join(m["fecha"] for m in manuales)
         out.append(f"| {req['id']} | {req['requerimiento']} | {req['criterio']} | {req['sprint']} | "
                    f"{len(pruebas)} | {resultado} | {e} | {req['valida']} |")
 
     out += ["", "Resumen: " + " · ".join(f"{k} {v}" for k, v in conteo_estados.items()), "",
             "Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · "
-            "⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.",
+            "⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas · "
+            "📱 verificación manual registrada (ver el detalle).",
             "", "La columna **Valida** indica quién debe aprobar el incremento según la planificación de Sprints. "
             "Una prueba automática demuestra que el sistema cumple el criterio con los datos de prueba; "
             "la validación con la tienda sigue siendo necesaria.", "", "## Detalle de pruebas por requerimiento", ""]
     for req in catalogo["requisitos"]:
         pruebas = por_req.get(req["id"], [])
-        if not pruebas:
+        manuales = req.get("verificacion_manual", [])
+        if not pruebas and not manuales:
             continue
         out.append(f"### {req['id']} · {req['requerimiento']}")
         out.append("")
@@ -213,6 +218,13 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
             archivo = p["prueba"].split("::", 1)[0]
             detalle = f" — {p['descripcion']}" if p["descripcion"] else ""
             out.append(f"- {ICONO.get(p['resultado'], '?')} `{p['suite']}/{archivo}` · `{nombre}`{detalle}")
+        for m in manuales:
+            out += ["", f"**Verificación manual del {m['fecha']}.** {m['entorno']}.", "",
+                    "| Caso | Resultado | Evidencia |", "|---|---|---|"]
+            for c in m["casos"]:
+                # Las rutas del catálogo son desde la raíz del repositorio; la matriz está en docs/trazabilidad/
+                enlaces = ", ".join(f"[{Path(e).name}](../../{e})" for e in c.get("evidencia", [])) or "—"
+                out.append(f"| {c['caso']} | {c['resultado']} | {enlaces} |")
         out.append("")
     return "\n".join(out) + "\n"
 

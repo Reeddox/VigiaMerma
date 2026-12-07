@@ -464,7 +464,35 @@
         "api",
         "app"
       ],
-      "valida": "Usuarios operativos"
+      "valida": "Usuarios operativos",
+      "verificacion_manual": [
+        {
+          "fecha": "07-12-2026",
+          "entorno": "Teléfono real Redmi 15 con la app instalada, contra la API de Render, usuario operativo lacteos1 (área Lácteos)",
+          "casos": [
+            {
+              "caso": "App abierta",
+              "resultado": "Aparece el aviso dentro de la app con el botón Ver, y el número de Alertas se actualiza",
+              "evidencia": ["docs/evidencias/notificaciones/Prueba_1.jpg"]
+            },
+            {
+              "caso": "App en segundo plano",
+              "resultado": "Llega la notificación «Nueva instrucción: Retirar» / «Leche entera 1 L · Lácteos»",
+              "evidencia": ["docs/evidencias/notificaciones/Prueba_2.jpg"]
+            },
+            {
+              "caso": "App cerrada",
+              "resultado": "Llega la notificación; al tocarla, la app se abre en la pestaña Alertas",
+              "evidencia": ["docs/evidencias/notificaciones/Prueba_3.jpg"]
+            },
+            {
+              "caso": "Sesión cerrada",
+              "resultado": "No llega ninguna notificación",
+              "evidencia": ["docs/evidencias/notificaciones/Prueba_4.jpg"]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "RNF-01",

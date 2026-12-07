@@ -324,6 +324,6 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 ### Pendiente
 
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
-- **Probar las notificaciones en un teléfono real** con Google Play: instrucción de la jefatura, carga del ETL y aviso general, con la app abierta, en segundo plano y cerrada.
+- **Notificación del ETL en un teléfono real.** El 07-12-2026 se probaron en un Redmi 15, contra la API de Render, la instrucción de la jefatura y el aviso general: con la app abierta, en segundo plano, cerrada y con la sesión cerrada (ver `docs/estado_implementacion.md`). Falta ver la de riesgo alto del ETL en operación.
 - **Medición de tiempos** (RNF-06) y **prueba con un usuario nuevo** (RNF-04).
 - **Capturas** de cada pantalla en `docs/evidencias/`.

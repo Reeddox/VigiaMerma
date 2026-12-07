@@ -18,7 +18,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Aplicación móvil Flutter (Android) | ✅ Inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas. Rediseñada para el personal de sala (ver [Rediseño de la app](#rediseño-de-la-app-para-el-personal-de-sala)) | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 181 pruebas en `app/test/`, incluidas en la matriz de trazabilidad | **Prueba de usabilidad con personal de sala** (RNF-04) y medición de tiempos (RNF-06) |
 | Alertas en la aplicación | ✅ | API ✅ · app en emulador | `GET /alertas`; tabla `app.alerta`; `app/lib/pantallas/pantalla_alertas.dart` | — |
 | Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | — |
-| Notificaciones push (RF-40) | ✅ Firebase Cloud Messaging con temas por área, en la API, el ETL y la app | Configurar la clave en Render (ver [Configurar Firebase](#configurar-firebase-rf-40)) | `api/app/notificaciones.py`, `datos/merma_etl/notificaciones.py`, `app/lib/servicios/notificaciones.dart`; pruebas marcadas con RF-40 | Secret File en Render; prueba en un teléfono real |
+| Notificaciones push (RF-40) | ✅ Firebase Cloud Messaging con temas por área, en la API, el ETL y la app | ✅ API en Render con la clave como Secret File · probada en un teléfono real el 07-12-2026 | `api/app/notificaciones.py`, `datos/merma_etl/notificaciones.py`, `app/lib/servicios/notificaciones.dart`; pruebas marcadas con RF-40; capturas en `docs/evidencias/notificaciones/` (ver [Verificación en un teléfono real](#verificación-en-un-teléfono-real-rf-40)) | Notificación del ETL en operación (cuando el ETL corra en Render) |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
 | Respaldo y recuperación (RNF-10) | — | Depende del plan de Supabase | — | Verificar el respaldo del plan y probar una restauración |
 
@@ -32,7 +32,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | 4 · 08/10–21/10 | Indicadores e índice validados contra cálculo manual | ✅ automatizado | Productos de control; `test_indice.py`; FEFO por lote; tasa de merma (RF-23) | **Planilla de cálculo manual** revisada por la Jefa de Departamento |
 | 5 · 22/10–04/11 | API con autenticación y app con listado y detalle | 🟡 API sí, app no | API desplegada; 45 pruebas de la API | App Flutter; prueba con usuarios operativos |
 | 6 · 05/11–18/11 | Alertas en la app y reportes R1 y R3 | 🟡 Alertas en la app sí | `app/test/pantallas/pantalla_alertas_test.dart` | Reportes R1 y R3 |
-| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma. Notificaciones push por área (RF-40) | ✅ | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37 a RF-40. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Al 07-12: 184 pruebas de `datos/`, 74 de `api/` y 198 de `app/`, todas aprobadas | Notificaciones en un teléfono real; validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
+| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma. Notificaciones push por área (RF-40) | ✅ | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37 a RF-40. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Al 07-12: 184 pruebas de `datos/`, 74 de `api/` y 198 de `app/`, todas aprobadas. RF-40 probado a mano en un teléfono real el 07-12 (`docs/evidencias/notificaciones/`) | Validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
 
 La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`, que ejecuta las pruebas de `datos/`, `api/` y `app/`.
 
@@ -50,6 +50,19 @@ Cada producto pertenece a un área, que es su categoría. Cada usuario tiene una
 | 6. Notificar (RF-40) | Avisar en el teléfono, sin abrir la app, cuando llega una instrucción de la jefatura, cuando el ETL encuentra productos nuevos en riesgo alto o cuando la jefatura envía un aviso general | No guarda tokens: se usan temas `area_<código>` | ✅ `POST /alertas` notifica al área del producto; `POST /notificaciones` (área o `todas`). El ETL envía una notificación por área con alertas automáticas nuevas | ✅ El operativo se suscribe a los temas de sus áreas; al tocar la notificación se abre *Alertas*; con la app abierta, aviso con *Ver* |
 
 Además, las alertas se cargan al abrir la app, al volver a la pestaña *Alertas* y al deslizar hacia abajo, y la barra inferior muestra cuántas hay por hacer.
+
+### Verificación en un teléfono real (RF-40)
+
+El **07-12-2026** se probaron las notificaciones en un teléfono real (**Redmi 15**) con la app instalada, contra la **API de Render**, con el usuario operativo `lacteos1` (área Lácteos). Las instrucciones y los avisos se enviaron desde `/docs` con un usuario de jefatura.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| App abierta | ✅ Aparece el aviso dentro de la app («Prueba / Hola») con el botón **Ver**, y el número de *Alertas* se actualiza | [`Prueba_1.jpg`](evidencias/notificaciones/Prueba_1.jpg) |
+| App en segundo plano | ✅ Llega la notificación «Nueva instrucción: Retirar» / «Leche entera 1 L · Lácteos» | [`Prueba_2.jpg`](evidencias/notificaciones/Prueba_2.jpg) |
+| App cerrada | ✅ Llega la notificación; al tocarla, la app se abre en la pestaña *Alertas* | [`Prueba_3.jpg`](evidencias/notificaciones/Prueba_3.jpg) |
+| Sesión cerrada | ✅ No llega ninguna notificación | [`Prueba_4.jpg`](evidencias/notificaciones/Prueba_4.jpg) (pantalla de inicio de sesión) |
+
+La matriz de trazabilidad registra esta verificación en el RF-40 (campo `verificacion_manual` de `trazabilidad/requisitos.json`). Falta ver en operación la notificación de riesgo alto del ETL, que llegará cuando una carga cree alertas nuevas.
 
 ### Configurar Firebase (RF-40)
 
