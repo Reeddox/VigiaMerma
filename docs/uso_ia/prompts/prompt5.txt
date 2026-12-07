@@ -3,7 +3,7 @@ Paso 5: notificaciones push con Firebase Cloud Messaging (FCM), etapa 2 del fluj
 Ya está hecho en la consola de Firebase:
 - Proyecto "VigiaMerma" (plan Spark) con la app Android cl.vigiamerma.vigiamerma.
 - google-services.json ya está en app/android/app/.
-- La clave de la cuenta de servicio está FUERA del repositorio, en C:\Users\elpav\Documents\VigiaMerma_secretos\firebase.json. No la leas, no la copies al repo y no muestres su contenido; solo usa su ruta.
+- La clave de la cuenta de servicio está FUERA del repositorio, en una carpeta fuera del repositorio (ruta solo en .env). No la leas, no la copies al repo y no muestres su contenido; solo usa su ruta.
 
 Diseño (simple, con temas por área, sin guardar tokens en la base):
 1. App:
