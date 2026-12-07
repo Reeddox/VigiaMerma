@@ -1,0 +1,21 @@
+Paso 5: notificaciones push con Firebase Cloud Messaging (FCM), etapa 2 del flujo de alertas por área. Trabajamos en main.
+
+Ya está hecho en la consola de Firebase:
+- Proyecto "VigiaMerma" (plan Spark) con la app Android cl.vigiamerma.vigiamerma.
+- google-services.json ya está en app/android/app/.
+- La clave de la cuenta de servicio está FUERA del repositorio, en C:\Users\elpav\Documents\VigiaMerma_secretos\firebase.json. No la leas, no la copies al repo y no muestres su contenido; solo usa su ruta.
+
+Diseño (simple, con temas por área, sin guardar tokens en la base):
+1. App:
+   - Agrega firebase_core y firebase_messaging, y configura Android.
+   - Al iniciar sesión, un usuario operativo se suscribe a los temas de sus áreas (por ejemplo area_carnes). Se desuscribe al cerrar sesión o si cambian sus áreas. Jefatura y administrador no se suscriben.
+   - Pide el permiso de notificaciones (Android 13 o superior). Si lo rechaza, la app funciona igual.
+   - Al tocar la notificación, se abre la pestaña Alertas.
+2. API: cuando la jefatura envía una alerta (POST /alertas), manda una notificación al tema del área del producto, por ejemplo "Nueva instrucción: Retirar" / "Yogur control · Lácteos". Sin datos sensibles en el texto.
+3. ETL: después de calcular el índice, manda una sola notificación por área con alertas automáticas nuevas, por ejemplo "3 productos en riesgo alto en Lácteos".
+4. En la API y en el ETL, el envío usa firebase-admin con la ruta de la clave en la variable FIREBASE_CREDENCIALES. Si la variable no está, no se envía nada y todo funciona igual. Si el envío falla, queda en el log y la operación no falla. Agrega la variable con la ruta de arriba en datos/.env y api/.env (que no se suben a GitHub).
+5. Pruebas: simula el envío; nunca llames a Firebase real en las pruebas. Agrega pruebas de que el tema corresponde al área, de que no se envía nada sin credenciales y de que un error de envío no rompe POST /alertas ni la carga del ETL. Agrega el requisito nuevo en docs/trazabilidad/requisitos.json (propónme el ID).
+6. Documenta en api/README.md, datos/README.md, app/ESPECIFICACION.md y docs/estado_implementacion.md cómo configurar Firebase en Render (Secret File) y en el PC.
+7. Endpoint POST /notificaciones (solo jefatura y administrador) con area, titulo y mensaje, que envía una notificación al tema de esa área, o a todas las áreas si area es "todas". Es para avisos generales desde la página web. Agrega sus pruebas y documéntalo en api/README.md.
+
+Antes de escribir código, muéstrame el plan con los archivos que vas a cambiar y espera mi confirmación. Usa tus herramientas de edición. Al terminar, corre las pruebas de datos/, api/ y app/ (flutter analyze y flutter test) y dime cómo probarlo en un teléfono. No hagas commit hasta que te lo diga.

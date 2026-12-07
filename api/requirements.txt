@@ -7,4 +7,5 @@ bcrypt>=4.1
 python-multipart>=0.0.9
 email-validator>=2.1
 python-dotenv>=1.0
+firebase-admin>=6.5      # notificaciones push (RF-40); opcional en tiempo de ejecución
 tzdata>=2024.1        # zonas horarias en Windows (America/Santiago)

@@ -3,5 +3,6 @@ numpy>=1.26
 openpyxl>=3.1
 psycopg[binary]>=3.1
 python-dotenv>=1.0
+firebase-admin>=6.5      # notificaciones push (RF-40); opcional en tiempo de ejecución
 pytest>=8.0
 tzdata>=2024.1        # zonas horarias en Windows (America/Santiago)

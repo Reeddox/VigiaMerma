@@ -1,12 +1,14 @@
 """Alertas: automáticas de riesgo alto (RF-36) y enviadas por la jefatura (RF-39).
 
-El rol operativo ve y atiende solo las alertas de sus áreas (RF-38).
+El rol operativo ve y atiende solo las alertas de sus áreas (RF-38). Cada instrucción de la
+jefatura se avisa con una notificación push al tema del área del producto (RF-40).
 """
 from __future__ import annotations
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
+from .. import notificaciones
 from ..db import obtener_conexion
 from ..esquemas import Alerta, AlertaCambio, AlertaNueva, EstadoAlerta
 from ..seguridad import areas_visibles, requiere_rol, usuario_actual
@@ -49,11 +51,14 @@ def listar(estado: EstadoAlerta | None = Query(None, description="Por defecto, t
 
 
 @router.post("", response_model=Alerta, summary="Enviar una alerta con una instrucción (jefatura)")
-def enviar(datos: AlertaNueva,
+def enviar(datos: AlertaNueva, tareas: BackgroundTasks,
            conn: psycopg.Connection = Depends(obtener_conexion),
            usuario: dict = Depends(requiere_rol("jefatura", "administrador"))):
     """Si el producto ya tiene una alerta sin atender, la instrucción se agrega a esa alerta
     y vuelve a quedar pendiente; si no, se crea una alerta nueva (RF-39).
+
+    Después de responder, avisa al personal del área con una notificación push (RF-40); si el
+    envío falla o Firebase no está configurado, la alerta queda creada igual.
 
     Errores: 404 si el producto no existe o no tiene cálculo de riesgo; 422 si el lote no existe."""
     sku = datos.sku.upper()
@@ -74,7 +79,21 @@ def enviar(datos: AlertaNueva,
     except psycopg.errors.NoDataFound:
         conn.rollback()
         raise HTTPException(status.HTTP_404_NOT_FOUND, "El producto no tiene índice de riesgo calculado") from None
-    return conn.execute(_SELECT + " WHERE a.alerta_id = %s", (alerta_id,)).fetchone()
+    alerta = conn.execute(_SELECT + " WHERE a.alerta_id = %s", (alerta_id,)).fetchone()
+    tareas.add_task(notificar_instruccion, alerta)
+    return alerta
+
+
+def notificar_instruccion(alerta: dict) -> None:
+    """Notificación de una instrucción, p. ej. «Nueva instrucción: Retirar» / «Yogur control · Lácteos».
+
+    Solo lleva el producto y el área: sin usuarios, comentarios ni cantidades."""
+    notificaciones.enviar_a_area(
+        alerta["area"],
+        f"Nueva instrucción: {alerta['instruccion'].capitalize()}",
+        f"{alerta['descripcion']} · {alerta['categoria']}",
+        {"tipo": "instruccion", "alerta_id": str(alerta["alerta_id"])},
+    )
 
 
 @router.patch("/{alerta_id}", response_model=Alerta, summary="Marcar una alerta como revisada o atendida")

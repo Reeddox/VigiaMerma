@@ -16,6 +16,7 @@ Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee 
 | RF-37 | Áreas por usuario: `areas` en el inicio de sesión, `/auth/yo` y `/usuarios`; `GET /areas`; `PUT /usuarios/{id}/areas` (jefatura y administrador); comando `asignar-areas` |
 | RF-38 | El rol `operativo` recibe solo lo de sus áreas en `GET /riesgo` (y su resumen), `GET /alertas` y `GET /productos?q=`; el detalle y el historial no se filtran |
 | RF-39 | `POST /alertas`: la jefatura envía una instrucción (usa `app.enviar_alerta`); `PATCH /alertas/{id}` registra la acción, las unidades y un comentario al atender |
+| RF-40 | Notificaciones push con Firebase Cloud Messaging: `POST /alertas` avisa al tema del área del producto, y `POST /notificaciones` envía avisos generales (ver [Notificaciones push](#notificaciones-push-rf-40)) |
 
 ## Endpoints
 
@@ -31,6 +32,7 @@ Backend en FastAPI que usan la app móvil y, más adelante, otros clientes. Lee 
 | GET | `/alertas?estado=pendiente&area=carnes` | con sesión | Alertas del último cálculo más las instrucciones de la jefatura sin atender. Operativo: solo sus áreas |
 | POST | `/alertas` | jefatura, administrador | `{"sku", "instruccion", "comentario"?, "lote"?}`: envía una instrucción (403 sin permiso, 404 producto inexistente o sin cálculo, 422 lote inexistente) |
 | PATCH | `/alertas/{id}` | con sesión | `{"estado": "revisada" \| "atendida", "accion"?, "unidades"?, "comentario"?}`; `atendida` exige `accion` (422 "Indique la acción realizada"). Operativo: solo sus áreas (403) |
+| POST | `/notificaciones` | jefatura, administrador | `{"area", "titulo", "mensaje"}`: aviso push al tema del área, o a todas las áreas activas con `"area": "todas"` (404 área inexistente o inactiva, 422 texto vacío o largo) |
 | GET | `/usuarios` | jefatura, administrador | Listar usuarios con sus áreas |
 | POST | `/usuarios` | administrador | Crear usuario |
 | PATCH | `/usuarios/{id}` | administrador | Cambiar nombre, rol o clave, o desactivar |
@@ -77,6 +79,55 @@ python -m app.cli asignar-areas --username omnicanal --areas todas
 
 Un usuario operativo sin áreas no ve productos ni alertas en la app.
 
+## Notificaciones push (RF-40)
+
+La API envía notificaciones con [Firebase Cloud Messaging](https://firebase.google.com/docs/cloud-messaging) (proyecto **VigiaMerma**, plan Spark gratuito) usando `firebase-admin`. No se guardan tokens de teléfonos: la app suscribe a cada usuario **operativo** a un *tema* por cada una de sus áreas, con el nombre `area_<código>` (por ejemplo `area_lacteos`). La jefatura y el administrador no se suscriben.
+
+| Cuándo | Tema | Título / cuerpo |
+|---|---|---|
+| `POST /alertas` (instrucción de la jefatura) | `area_<área del producto>` | «Nueva instrucción: Retirar» / «Yogur control · Lácteos» |
+| `POST /notificaciones` | `area_<area>`, o uno por cada área activa con `"todas"` | El título y el mensaje del aviso |
+| ETL, después de calcular el índice (ver `../datos`) | `area_<área>` | «Productos en riesgo alto» / «3 productos en riesgo alto en Lácteos» |
+
+El texto no lleva datos sensibles: ni usuarios, ni comentarios, ni cantidades. Cada notificación lleva `pestana=alertas` en sus datos, y al tocarla la app abre la pestaña Alertas.
+
+**Siempre es opcional.** Si `FIREBASE_CREDENCIALES` no está definida, no se envía nada y todo funciona igual. Si Firebase falla, el error queda en el log y la operación responde igual: `POST /alertas` crea la alerta y `POST /notificaciones` responde `200` con `"enviadas": 0`. En `POST /alertas` el envío se hace después de responder, así la app no espera a Firebase.
+
+### `POST /notificaciones`
+
+Para avisos generales desde la página web. Solo jefatura y administrador.
+
+```json
+{"area": "todas", "titulo": "Inventario", "mensaje": "Mañana a las 8:00 se cuenta la sala"}
+```
+
+Respuesta:
+
+```json
+{"areas": ["carnes", "congelados", "..."], "enviadas": 9, "configuradas": true}
+```
+
+`area` es el código de un área activa (la misma lista de `GET /areas`, sin distinguir mayúsculas) o `todas`. El título admite hasta 65 caracteres y el mensaje hasta 240. `configuradas: false` indica que la API no tiene `FIREBASE_CREDENCIALES`.
+
+### Clave de la cuenta de servicio
+
+La clave es el JSON que se descarga en la consola de Firebase, en **Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada**. Es secreta: **nunca va en el repositorio**.
+
+**En el PC:** guárdenla fuera del repositorio y pongan su ruta en `api\.env` (y en `datos\.env` para el ETL):
+
+```
+FIREBASE_CREDENCIALES=C:\Users\<usuario>\Documents\VigiaMerma_secretos\firebase.json
+```
+
+**En Render** (servicio `vigiamerma-api`):
+
+1. **Environment → Secret Files → Add Secret File**. Nombre: `firebase.json`. Contenido: peguen el JSON completo de la clave.
+2. En la misma página, **Environment Variables → Add**: `FIREBASE_CREDENCIALES` = `/etc/secrets/firebase.json`.
+3. **Save Changes**. Render vuelve a desplegar la API.
+4. Para probar, en `/docs` usen `POST /notificaciones` con un usuario de jefatura: la respuesta debe traer `"configuradas": true` y `"enviadas"` mayor que 0.
+
+Si una notificación no llega, revisen los **Logs** de Render: los errores de envío aparecen como `No se pudo enviar la notificación`.
+
 ## Despliegue en Render
 
 El archivo `render.yaml`, en la raíz del repositorio, define el servicio.
@@ -99,4 +150,6 @@ pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/merma_test python -m pytest
 ```
 
-Son 63 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas, áreas por usuario, filtrado por área, alertas de la jefatura con registro de la acción y tiempo de respuesta.
+Las pruebas nunca llaman a Firebase: `FIREBASE_CREDENCIALES` queda vacía y el envío se reemplaza por uno simulado.
+
+Son 74 pruebas: inicio de sesión, tokens alterados o expirados, contraseñas bcrypt, accesos sin sesión, permisos por rol, listado ordenado y filtros, detalle del producto de control (UR 45, IR 0,375) y del control con dos lotes (FEFO), búsqueda, historial sin duplicar ventas, alertas, áreas por usuario, filtrado por área, alertas de la jefatura con registro de la acción, notificaciones push (tema por área, sin credenciales, error de envío y `POST /notificaciones`) y tiempo de respuesta.

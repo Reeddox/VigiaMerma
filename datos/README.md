@@ -68,6 +68,7 @@ Ejecución 1: con_rechazos
   archivos procesados 182, omitidos (ya cargados) 0
   registros leídos 5422, válidos 5405, rechazados 17, nuevos 5396, ya existentes 9
   índice al 2026-10-27: 36 productos, 7 en riesgo alto
+  notificaciones push enviadas: 0
 ```
 
 Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "ya existentes" son las categorías del calendario, que ya venían en las semillas con los mismos valores. Si se vuelve a ejecutar `cargar`, todos los archivos aparecen como *omitidos* y no se duplica nada.
@@ -85,6 +86,22 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 | `python -m merma_etl reiniciar-dw --confirmar` | Borra y recrea el DW, las alertas y la bitácora; conserva usuarios, categorías y umbrales. Después hay que volver a ejecutar `cargar`. |
 
 Agregue `-v` antes del comando para ver el detalle por archivo.
+
+### Notificaciones push (RF-40)
+
+Después de calcular el índice, `cargar` (e `indice`) envían **una sola notificación por área** que tenga alertas automáticas **nuevas**, por ejemplo «3 productos en riesgo alto en Lácteos». La notificación va al tema `area_<código>` de Firebase Cloud Messaging, al que la app suscribe a los usuarios operativos de esa área. Al tocarla, la app abre la pestaña Alertas.
+
+- Una alerta es *nueva* si la creó este cálculo. Si se repite la carga del mismo día, las alertas solo se actualizan y no se vuelve a notificar.
+- El envío se hace **después** de guardar la carga y cerrar la bitácora. Si Firebase falla, el error queda en el log y la carga no falla.
+- Sin la variable `FIREBASE_CREDENCIALES`, no se envía nada (`notificaciones push enviadas: 0`).
+
+Para activarlas, agreguen en `datos\.env` la ruta de la clave de la cuenta de servicio de Firebase, guardada **fuera del repositorio**:
+
+```
+FIREBASE_CREDENCIALES=C:\Users\<usuario>\Documents\VigiaMerma_secretos\firebase.json
+```
+
+Cuando el ETL corra como *Cron Job* en Render, la clave se sube como **Secret File** `firebase.json` y se define `FIREBASE_CREDENCIALES=/etc/secrets/firebase.json`, igual que en la API (ver `../api/README.md`, sección *Notificaciones push*).
 
 ---
 
@@ -111,13 +128,13 @@ Agregue `-v` antes del comando para ver el detalle por archivo.
 ## 3. Pruebas automáticas
 
 ```bash
-python -m pytest                    # 90 pruebas unitarias; las de integración se omiten
+python -m pytest                    # pruebas unitarias; las de integración se omiten
 ```
 
-Para incluir las 16 pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
+Para incluir las pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
 
 ```bash
-python -m pytest                    # con TEST_DATABASE_URL definida: 152 pruebas
+python -m pytest                    # con TEST_DATABASE_URL definida: 184 pruebas
 python -m pytest -m "not integracion"   # solo unitarias
 ```
 
@@ -128,6 +145,7 @@ python -m pytest -m "not integracion"   # solo unitarias
 | `test_normalizacion.py` | Formatos de SKU, fechas, números con coma decimal, categorías y motivos |
 | `test_extraccion.py` | Lectura de CSV (`;` y `,`, UTF-8 y Latin-1) y Excel, columnas faltantes, archivo vacío |
 | `test_generador.py` | Archivos generados, determinismo, manifiesto de errores, producto de control |
+| `test_notificaciones.py` | Notificaciones push (RF-40): tema por área, una notificación por área con alertas nuevas, sin reenvío al repetir la carga, sin credenciales no se envía nada, un error de envío no hace fallar la carga. Nunca llama a Firebase |
 | `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
 
 ---

@@ -4,6 +4,9 @@ from urllib.parse import urlparse
 
 import pytest
 
+# Las pruebas nunca usan Firebase real: vacía tiene prioridad sobre la ruta del .env (RF-40)
+os.environ["FIREBASE_CREDENCIALES"] = ""
+
 FECHA_FIN = date(2026, 10, 26)          # último día de datos de prueba
 HOY = date(2026, 10, 27)                # "hoy" para validar fechas futuras
 

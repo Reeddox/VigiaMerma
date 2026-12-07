@@ -6,6 +6,7 @@ import '../modelos/usuario.dart';
 import '../servicios/almacen_sesion.dart';
 import '../servicios/cliente_api.dart';
 import '../servicios/errores_api.dart';
+import '../servicios/notificaciones.dart';
 
 enum EstadoSesion {
   /// Al abrir la app, mientras se lee la sesión guardada.
@@ -22,11 +23,16 @@ enum EstadoSesion {
 ///
 /// Las pantallas la escuchan con `ListenableBuilder`; cada cambio de [estado]
 /// llama a `notifyListeners`.
+///
+/// Cada vez que cambia el usuario (al iniciar, restaurar o cerrar la sesión,
+/// o si le cambian las áreas) deja el teléfono suscrito a los temas de
+/// notificaciones que le corresponden (RF-40).
 class Sesion extends ChangeNotifier {
   Sesion({
     required this.api,
     required this._almacen,
     this.alCerrar,
+    this.notificaciones,
     DateTime Function()? reloj,
   }) : _reloj = reloj ?? DateTime.now {
     // Si una ruta protegida responde 401, la sesión se cierra sola.
@@ -47,6 +53,9 @@ class Sesion extends ChangeNotifier {
   /// Se ejecuta al cerrar sesión, para borrar los datos guardados en el
   /// teléfono (la copia local del listado).
   final Future<void> Function()? alCerrar;
+
+  /// Notificaciones push (RF-40). `null` en las pruebas que no las usan.
+  final ServicioNotificaciones? notificaciones;
 
   EstadoSesion _estado = EstadoSesion.restaurando;
   Usuario? _usuario;
@@ -86,6 +95,7 @@ class Sesion extends ChangeNotifier {
     if (actual.usuarioId != usuario.usuarioId) return;
     _usuario = usuario;
     notifyListeners();
+    _sincronizarTemas();
     unawaited(_guardar(token));
   }
 
@@ -128,6 +138,7 @@ class Sesion extends ChangeNotifier {
       if (!activa || api.token != token) return;
       _usuario = usuario;
       notifyListeners();
+      _sincronizarTemas();
       await _guardar(token);
     } on ErrorApi {
       // 401: ya lo cerró _alNoAutorizado. Sin conexión o error del servidor:
@@ -182,5 +193,15 @@ class Sesion extends ChangeNotifier {
   void _cambiar(EstadoSesion nuevo) {
     _estado = nuevo;
     notifyListeners();
+    _sincronizarTemas();
+  }
+
+  /// Suscribe a los temas de las áreas del usuario operativo, o desuscribe
+  /// de todos si no hay sesión (RF-40). No espera ni falla: las
+  /// notificaciones nunca bloquean la app.
+  void _sincronizarTemas() {
+    final servicio = notificaciones;
+    if (servicio == null) return;
+    unawaited(servicio.sincronizarTemas(activa ? _usuario : null));
   }
 }

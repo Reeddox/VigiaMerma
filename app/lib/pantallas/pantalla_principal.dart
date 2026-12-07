@@ -6,6 +6,7 @@ import '../estado/estado_alertas.dart';
 import '../estado/estado_listado.dart';
 import '../estado/sesion.dart';
 import '../servicios/copia_local.dart';
+import '../servicios/notificaciones.dart';
 import 'pantalla_alertas.dart';
 import 'pantalla_listado.dart';
 
@@ -20,6 +21,10 @@ import 'pantalla_listado.dart';
 ///
 /// Las alertas se recargan al abrir la app, al volver a su pestaña y al
 /// deslizar hacia abajo; después de *Listo*, la alerta cambia sin recargar.
+///
+/// Notificaciones push (RF-40): al tocar una se abre la pestaña Alertas. Si
+/// llega con la app abierta, Android no la muestra, así que se muestra un
+/// aviso con el botón *Ver* y se recargan las alertas y el número de la barra.
 class PantallaPrincipal extends StatefulWidget {
   const PantallaPrincipal({
     super.key,
@@ -38,6 +43,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   int _pestana = 0;
   late final EstadoListado _listado;
   late final EstadoAlertas _alertas;
+  final List<StreamSubscription<AvisoPush>> _avisos = [];
 
   @override
   void initState() {
@@ -49,10 +55,52 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     );
     unawaited(_listado.cargar());
     unawaited(_alertas.cargar());
+
+    final notificaciones = widget.sesion.notificaciones;
+    if (notificaciones != null) {
+      // Solo el personal de sala recibe notificaciones.
+      if (widget.sesion.usuario?.esOperativo ?? false) {
+        unawaited(notificaciones.pedirPermiso());
+      }
+      // La app se abrió tocando una notificación.
+      if (notificaciones.tomarAperturaInicial() != null) _pestana = 1;
+      _avisos
+        ..add(notificaciones.recibidas.listen(_alRecibir))
+        ..add(notificaciones.abiertas.listen((_) => _abrirAlertas()));
+    }
+  }
+
+  /// Notificación con la app abierta: aviso propio y alertas al día.
+  void _alRecibir(AvisoPush aviso) {
+    if (!mounted) return;
+    unawaited(_alertas.cargar());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const ValueKey('aviso_push'),
+          content: Text(aviso.texto.isEmpty ? 'Nueva alerta' : aviso.texto),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(label: 'Ver', onPressed: _abrirAlertas),
+        ),
+      );
+  }
+
+  /// Cierra las pantallas abiertas encima (p. ej. un detalle) y muestra la
+  /// pestaña Alertas recargada.
+  void _abrirAlertas() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((ruta) => ruta.isFirst);
+    unawaited(_alertas.cargar());
+    setState(() => _pestana = 1);
   }
 
   @override
   void dispose() {
+    for (final s in _avisos) {
+      unawaited(s.cancel());
+    }
     _listado.dispose();
     _alertas.dispose();
     super.dispose();

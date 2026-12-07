@@ -1,5 +1,6 @@
 // Utilidades compartidas por las pruebas de sesión y de pantallas.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -8,6 +9,7 @@ import 'package:vigiamerma/estado/sesion.dart';
 import 'package:vigiamerma/modelos/usuario.dart';
 import 'package:vigiamerma/servicios/almacen_sesion.dart';
 import 'package:vigiamerma/servicios/cliente_api.dart';
+import 'package:vigiamerma/servicios/notificaciones.dart';
 
 import 'respuestas_api.dart';
 
@@ -56,6 +58,7 @@ Sesion sesionDePrueba(
   AlmacenSesion? almacen,
   List<http.Request>? solicitudes,
   Future<void> Function()? alCerrar,
+  ServicioNotificaciones? notificaciones,
 }) => Sesion(
   api: ClienteApi(
     cliente: MockClient((s) {
@@ -66,8 +69,66 @@ Sesion sesionDePrueba(
   ),
   almacen: almacen ?? AlmacenSesionEnMemoria(),
   alCerrar: alCerrar,
+  notificaciones: notificaciones,
   reloj: () => ahoraPrueba,
 );
+
+/// Notificaciones push simuladas (RF-40): nunca llaman a Firebase. Guardan
+/// los temas suscritos y permiten simular notificaciones recibidas o tocadas.
+class NotificacionesFalsas extends ServicioNotificaciones {
+  NotificacionesFalsas({this.aperturaInicial, AlmacenTemas? almacen})
+    : super(almacen: almacen ?? AlmacenTemasEnMemoria());
+
+  /// Temas suscritos en "Firebase".
+  final Set<String> suscritos = {};
+
+  /// Cada llamada, en orden: `+area_carnes` o `-area_carnes`.
+  final List<String> llamadas = [];
+
+  /// Si es `true`, suscribir y desuscribir fallan (como sin conexión).
+  bool falla = false;
+  int permisosPedidos = 0;
+  AvisoPush? aperturaInicial;
+
+  final _recibidas = StreamController<AvisoPush>.broadcast();
+  final _abiertas = StreamController<AvisoPush>.broadcast();
+
+  /// Simula una notificación que llega con la app abierta.
+  void recibir(AvisoPush aviso) => _recibidas.add(aviso);
+
+  /// Simula que el usuario toca una notificación.
+  void tocar(AvisoPush aviso) => _abiertas.add(aviso);
+
+  @override
+  Future<void> suscribir(String tema) async {
+    if (falla) throw StateError('sin conexión');
+    llamadas.add('+$tema');
+    suscritos.add(tema);
+  }
+
+  @override
+  Future<void> desuscribir(String tema) async {
+    if (falla) throw StateError('sin conexión');
+    llamadas.add('-$tema');
+    suscritos.remove(tema);
+  }
+
+  @override
+  Future<void> pedirPermiso() async => permisosPedidos++;
+
+  @override
+  Stream<AvisoPush> get recibidas => _recibidas.stream;
+
+  @override
+  Stream<AvisoPush> get abiertas => _abiertas.stream;
+
+  @override
+  AvisoPush? tomarAperturaInicial() {
+    final aviso = aperturaInicial;
+    aperturaInicial = null;
+    return aviso;
+  }
+}
 
 /// Detalles de producto que conoce la API falsa, por SKU.
 const Map<String, Map<String, dynamic>> _detalles = {

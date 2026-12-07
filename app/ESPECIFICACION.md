@@ -12,6 +12,7 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
 | RF-03, RF-04, RF-27, RF-34 | Mostrar el **detalle** del producto: stock, vencimiento, días de vida útil, fecha de retiro, VPD, DHR, DC, UR, IR y nivel, y **cada lote** con las unidades vendibles y a retirar. |
 | RF-05 | Mostrar el **historial** de stock, ventas y merma por día de un producto. |
 | RF-36 | Mostrar las **alertas** de riesgo alto y permitir marcarlas como revisadas o atendidas. |
+| RF-40 | Recibir **notificaciones push** de las alertas de sus áreas (solo el rol operativo) y abrir la pestaña *Alertas* al tocarlas. |
 | Copia local | Guardar el **último listado** y mostrarlo sin conexión, indicando de cuándo es. |
 | RNF-04 | Ser comprensible: un usuario nuevo debe consultar un producto y el listado sin ayuda, en menos de 2 minutos. |
 | RNF-06 | Las consultas habituales deben responder en menos de 3 segundos. Excepción: la primera solicitud, si el servidor de Render estaba dormido. |
@@ -100,7 +101,15 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
 **Navegación:**
 - Barra inferior con *Riesgo* y *Alertas*.
 - *Alertas* lleva un número con las alertas por hacer, contando las de todas las áreas.
-- Ese número se actualiza al abrir la app, al volver a la pestaña y después de *Listo*.
+- Ese número se actualiza al abrir la app, al volver a la pestaña, después de *Listo* y al llegar una notificación.
+
+**Notificaciones push (RF-40):**
+- Al iniciar sesión, un usuario **operativo** queda suscrito al tema `area_<código>` de cada una de sus áreas (por ejemplo `area_carnes`). Se desuscribe al cerrar sesión, cuando la sesión vence o se cierra por un 401, y cuando le cambian las áreas (se detecta al abrir la app, con `GET /auth/yo`). La jefatura y el administrador no se suscriben.
+- Al entrar un operativo, la app pide el permiso de notificaciones (Android 13 o superior). Si lo rechaza, la app funciona igual, sin notificaciones.
+- Llegan tres tipos: instrucción de la jefatura («Nueva instrucción: Retirar» / «Yogur control · Lácteos»), riesgo alto nuevo del ETL («3 productos en riesgo alto en Lácteos») y avisos generales de la jefatura (`POST /notificaciones`).
+- **Al tocar la notificación** se abre la pestaña *Alertas*, recargada. Si había un detalle abierto, se cierra. También funciona si la app estaba cerrada.
+- **Con la app abierta**, Android no muestra la notificación. Por eso la app muestra un aviso abajo con el título y el texto, y un botón **Ver** que abre *Alertas*. Además recarga las alertas y el número de la barra, sin cambiar de pestaña.
+- Canal de Android «Alertas», con importancia alta.
 
 ## Decisiones técnicas
 
@@ -108,7 +117,8 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
 - **Dependencias mínimas:**
   - `http`;
   - `shared_preferences`, para la copia local;
-  - `flutter_secure_storage`, para el token.
+  - `flutter_secure_storage`, para el token;
+  - `firebase_core` y `firebase_messaging`, para las notificaciones push (RF-40).
 
   No agregar otras sin una buena razón: gestores de estado, gráficos o `intl` no hacen falta.
 - **Estado:** `ChangeNotifier` y `ListenableBuilder` del propio Flutter. Una clase `Sesion` con el usuario y el token.
@@ -117,6 +127,7 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
 - **Respuestas de la API:** se decodifican con `utf8.decode(response.bodyBytes)`, porque la API no declara el *charset* y si no las tildes salen mal.
 - **Errores:** separar *sin conexión* (timeout o error de red), *no autorizado* (401) y *error del servidor* (4xx/5xx con el `detail` de la respuesta).
 - **Formato chileno:** fechas `dd-mm-aaaa`, coma decimal y punto de miles. Los productos `KG` muestran 1 decimal y `kg`; los `UN` muestran entero y `u.`.
+- **Firebase (RF-40):** se configura con `android/app/google-services.json`, que **sí se versiona**: no es una clave privada, y sin él el equipo no puede compilar. La clave privada de la cuenta de servicio la usan solo la API y el ETL, y nunca va en el repositorio. Si Firebase no inicia (por ejemplo, un teléfono sin Google Play Services), la app funciona igual. Toda la lógica de los temas está en `lib/servicios/notificaciones.dart`; `notificaciones_firebase.dart` solo conecta con Firebase. Las pruebas usan un servicio falso y nunca llaman a Firebase.
 - **Pruebas** en `test/`, usando `MockClient` de `package:http/testing.dart` para simular la API:
   - parseo de modelos;
   - cliente de la API (inicio de sesión, encabezado `Bearer`, 401 y timeout);
@@ -250,6 +261,12 @@ Envía una alerta con una instrucción (RF-39). Si el producto ya tiene una aler
 
 Devuelve la alerta actualizada.
 
+Después de responder, la API envía una notificación push al tema del área del producto (RF-40).
+
+### `POST /notificaciones` (jefatura y administrador)
+
+Aviso general por notificación push (RF-40), pensado para la página web; la app no lo usa. `{"area": "lacteos" | "todas", "titulo", "mensaje"}`. Ver `api/README.md`.
+
 ### `GET /usuarios` (jefatura y administrador)
 
 Lista los usuarios con sus `areas`, con el mismo formato del objeto `usuario` del inicio de sesión. Crear (`POST /usuarios`) y modificar (`PATCH /usuarios/{id}`) usuarios es solo del administrador.
@@ -279,7 +296,7 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 
 ## Avance
 
-*Actualizado el 03-12-2026.*
+*Actualizado el 07-12-2026.*
 
 ### Hecho
 
@@ -301,10 +318,12 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | Operativo sin áreas: aviso "No tienes áreas asignadas. Pídeselas a tu jefatura." en el listado y en *Alertas*; filtro por área en *Alertas* para la jefatura y el administrador | RF-38 | `test/pantallas/pantalla_alertas_test.dart` |
 | Alertas con área, origen (automática o de la jefatura, con quién y cuándo), instrucción, lote y comentario; *Atendida* abre un formulario con acción obligatoria, unidades opcionales (con coma decimal en productos por kilo) y comentario, y la alerta muestra lo que se hizo | RF-39 | `test/pantallas/pantalla_alertas_test.dart`, `test/servicios/cliente_api_test.dart` |
 | *Enviar alerta al área* en el detalle (jefatura y administrador): instrucción, lote opcional de los lotes del producto y comentario; la pestaña *Alertas* se recarga al volver a ella | RF-39 | `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
+| Notificaciones push con Firebase Cloud Messaging: suscripción del operativo a los temas de sus áreas (y desuscripción al cerrar sesión, al vencer la sesión o al cambiar las áreas), permiso de Android 13, apertura de *Alertas* al tocar la notificación y aviso con *Ver* cuando llega con la app abierta | RF-40 | `test/servicios/notificaciones_test.dart`, `test/estado/sesion_notificaciones_test.dart`, `test/pantallas/notificaciones_push_test.dart` |
 | Rediseño para el personal de sala. Reemplaza lo anterior donde no coincide. Incluye: lenguaje sin siglas; listado por secciones según cuándo actuar y tarjetas con la acción; información del cálculo tras un ícono; detalle con *Qué hacer* (lotes como tarjetas), *¿Por qué está en riesgo?* y *¿Cómo se calcula?*; alertas como tareas (*Por hacer*/*Hechas*, botón *Listo* con el formulario prellenado, vista automática del operativo y número en la barra inferior); textos de 14 sp o más y botones de 48 dp | RF-03, RF-27, RF-29, RF-34, RF-36, RF-39 | `test/utilidades/lenguaje_test.dart`, `test/pantallas/pantalla_listado_test.dart`, `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
 
 ### Pendiente
 
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
+- **Probar las notificaciones en un teléfono real** con Google Play: instrucción de la jefatura, carga del ETL y aviso general, con la app abierta, en segundo plano y cerrada.
 - **Medición de tiempos** (RNF-06) y **prueba con un usuario nuevo** (RNF-04).
 - **Capturas** de cada pantalla en `docs/evidencias/`.

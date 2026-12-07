@@ -86,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
               f"ya existentes {r.registros_existentes}")
         print(f"  índice al {r.fecha_calculo}: {r.productos_evaluados} productos, "
               f"{r.alertas_generadas} en riesgo alto")
+        print(f"  notificaciones push enviadas: {r.notificaciones_enviadas}")
         for e in r.errores_archivo:
             print(f"  ERROR {e}")
         return 0 if r.estado != "fallido" else 1
@@ -95,8 +96,11 @@ def main(argv: list[str] | None = None) -> int:
         from .db import conectar
         with conectar(url) as conn:
             fecha, n, alertas = carga.calcular_indice(conn, None, args.fecha_calculo)
+            nuevas = carga.alertas_nuevas_por_area(conn, fecha)
             conn.commit()
-        print(f"Índice al {fecha}: {n} productos, {alertas} en riesgo alto")
+        from .notificaciones import notificar_riesgo_alto
+        enviadas = notificar_riesgo_alto(nuevas)
+        print(f"Índice al {fecha}: {n} productos, {alertas} en riesgo alto; notificaciones enviadas: {enviadas}")
         return 0
 
     if args.comando == "exportar-modelo":

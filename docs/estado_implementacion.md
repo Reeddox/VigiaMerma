@@ -2,7 +2,7 @@
 
 Este documento separa la **arquitectura propuesta** de lo que está **implementado y desplegado**, con la evidencia de cada parte. Actualícenlo al cierre de cada Sprint.
 
-Última actualización: 03-12-2026.
+Última actualización: 07-12-2026.
 
 ## Componentes
 
@@ -16,8 +16,9 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Esquema `app`: usuarios, roles, categorías, umbrales, alertas, bitácora, accesos | ✅ | ✅ Supabase | `datos/sql/02_app.sql`, `04`, `08` | — |
 | API FastAPI con JWT y bcrypt | ✅ | ✅ Render: `https://vigiamerma-api.onrender.com` | `api/`; documentación en `/docs` | Plan pagado de Render para las pruebas con usuarios (el gratuito se duerme) |
 | Aplicación móvil Flutter (Android) | ✅ Inicio de sesión, listado priorizado, búsqueda, detalle con lotes, historial, copia local, alertas y áreas. Rediseñada para el personal de sala (ver [Rediseño de la app](#rediseño-de-la-app-para-el-personal-de-sala)) | Probada en el emulador | `app/`; avance en `app/ESPECIFICACION.md`; 181 pruebas en `app/test/`, incluidas en la matriz de trazabilidad | **Prueba de usabilidad con personal de sala** (RNF-04) y medición de tiempos (RNF-06) |
-| Alertas en la aplicación | ✅ | API ✅ · app en emulador | `GET /alertas`; tabla `app.alerta`; `app/lib/pantallas/pantalla_alertas.dart` | Notificaciones en el teléfono (ver abajo) |
-| Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | **Notificaciones** en el teléfono |
+| Alertas en la aplicación | ✅ | API ✅ · app en emulador | `GET /alertas`; tabla `app.alerta`; `app/lib/pantallas/pantalla_alertas.dart` | — |
+| Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | — |
+| Notificaciones push (RF-40) | ✅ Firebase Cloud Messaging con temas por área, en la API, el ETL y la app | Configurar la clave en Render (ver [Configurar Firebase](#configurar-firebase-rf-40)) | `api/app/notificaciones.py`, `datos/merma_etl/notificaciones.py`, `app/lib/servicios/notificaciones.dart`; pruebas marcadas con RF-40 | Secret File en Render; prueba en un teléfono real |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
 | Respaldo y recuperación (RNF-10) | — | Depende del plan de Supabase | — | Verificar el respaldo del plan y probar una restauración |
 
@@ -31,7 +32,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | 4 · 08/10–21/10 | Indicadores e índice validados contra cálculo manual | ✅ automatizado | Productos de control; `test_indice.py`; FEFO por lote; tasa de merma (RF-23) | **Planilla de cálculo manual** revisada por la Jefa de Departamento |
 | 5 · 22/10–04/11 | API con autenticación y app con listado y detalle | 🟡 API sí, app no | API desplegada; 45 pruebas de la API | App Flutter; prueba con usuarios operativos |
 | 6 · 05/11–18/11 | Alertas en la app y reportes R1 y R3 | 🟡 Alertas en la app sí | `app/test/pantallas/pantalla_alertas_test.dart` | Reportes R1 y R3 |
-| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma | ✅ sin notificaciones | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37, RF-38 y RF-39. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Matriz: 176 pruebas de `datos/`, 63 de `api/` y 181 de `app/`, todas aprobadas | Notificaciones; validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
+| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma. Notificaciones push por área (RF-40) | ✅ | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37 a RF-40. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Al 07-12: 184 pruebas de `datos/`, 74 de `api/` y 198 de `app/`, todas aprobadas | Notificaciones en un teléfono real; validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
 
 La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`, que ejecuta las pruebas de `datos/`, `api/` y `app/`.
 
@@ -46,9 +47,24 @@ Cada producto pertenece a un área, que es su categoría. Cada usuario tiene una
 | 3. Alerta de la jefatura (RF-39) | La jefatura envía una instrucción (retirar, rebajar, reubicar o revisar) con lote y comentario opcionales. Si el producto ya tiene una alerta sin atender, se le agrega y vuelve a quedar pendiente | ✅ `app.enviar_alerta` | ✅ `POST /alertas` | ✅ Botón *Enviar alerta al área* en el detalle; la pestaña *Alertas* se recarga al volver |
 | 4. Filtro por área (RF-38) | El rol operativo solo ve los productos y las alertas de sus áreas; sin áreas, ve un aviso. La jefatura y el administrador ven todo y pueden filtrar por área | — | ✅ `/riesgo`, `/alertas` y `/productos?q=` filtrados; detalle e historial libres | ✅ Aviso "No tienes áreas asignadas…"; filtro por área en *Alertas* |
 | 5. Atender (RF-39) | La alerta queda como *vista* cuando el personal de sala abre el detalle desde ella. Al terminar, la marca como atendida con la acción (retiro, rebaja, reubicación o sin acción), las unidades y un comentario | ✅ Columnas de la acción en `app.alerta` | ✅ `PATCH /alertas/{id}` (422 sin acción) | ✅ Botón *Listo* con el formulario prellenado, con coma decimal en productos por kilo; la alerta pasa a *Hechas* y muestra "Hecha por …: retiro de 10 u." |
-| 6. Notificar | Avisar en el teléfono cuando llega una alerta nueva del área, sin abrir la app | ⏳ | ⏳ | ⏳ **Pendiente** |
+| 6. Notificar (RF-40) | Avisar en el teléfono, sin abrir la app, cuando llega una instrucción de la jefatura, cuando el ETL encuentra productos nuevos en riesgo alto o cuando la jefatura envía un aviso general | No guarda tokens: se usan temas `area_<código>` | ✅ `POST /alertas` notifica al área del producto; `POST /notificaciones` (área o `todas`). El ETL envía una notificación por área con alertas automáticas nuevas | ✅ El operativo se suscribe a los temas de sus áreas; al tocar la notificación se abre *Alertas*; con la app abierta, aviso con *Ver* |
 
-Hoy las alertas se cargan al abrir la app, al volver a la pestaña *Alertas* y al deslizar hacia abajo; la barra inferior muestra cuántas hay por hacer. Las notificaciones requieren un servicio de envío, por ejemplo Firebase Cloud Messaging, y guardar el token de cada teléfono.
+Además, las alertas se cargan al abrir la app, al volver a la pestaña *Alertas* y al deslizar hacia abajo, y la barra inferior muestra cuántas hay por hacer.
+
+### Configurar Firebase (RF-40)
+
+Las notificaciones usan Firebase Cloud Messaging (proyecto **VigiaMerma**, plan Spark gratuito). Hay dos archivos distintos:
+
+| Archivo | Qué es | Dónde va |
+|---|---|---|
+| `google-services.json` | Configuración pública de la app Android | `app/android/app/`, **versionado** |
+| Clave de la cuenta de servicio (`firebase.json`) | Clave **privada**: permite enviar notificaciones | **Fuera del repositorio**. Su ruta va en la variable `FIREBASE_CREDENCIALES` |
+
+- **En el PC:** `FIREBASE_CREDENCIALES=C:\Users\<usuario>\Documents\VigiaMerma_secretos\firebase.json` en `api\.env` y `datos\.env`, que no se suben a GitHub.
+- **En Render:** en el servicio, **Environment → Secret Files**, agregar `firebase.json` con el contenido de la clave, y la variable `FIREBASE_CREDENCIALES=/etc/secrets/firebase.json`. Lo mismo en el *Cron Job* del ETL, cuando exista.
+- **Sin la variable**, no se envía nada y todo funciona igual. **Si el envío falla**, queda en el log y la operación no falla.
+
+El detalle está en `api/README.md` (sección *Notificaciones push*) y en `datos/README.md`.
 
 ## Rediseño de la app para el personal de sala
 

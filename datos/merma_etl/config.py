@@ -26,6 +26,11 @@ def url_base_datos() -> str:
     return url
 
 
+def credenciales_firebase() -> str:
+    """Ruta de la clave de la cuenta de servicio de Firebase (RF-40). Vacía: no se notifica."""
+    return (os.getenv("FIREBASE_CREDENCIALES") or "").strip().strip("'\"")
+
+
 def carpeta_entrada() -> Path:
     return Path(os.getenv("CARPETA_ENTRADA", RAIZ / "entrada"))
 

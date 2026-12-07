@@ -21,6 +21,8 @@ if "test" not in urlparse(URL).path:
 os.environ["DATABASE_URL"] = URL
 os.environ["JWT_SECRETO"] = "clave-de-pruebas-que-no-se-usa-en-produccion-123456"
 os.environ.pop("CORS_ORIGENES", None)
+# Las pruebas nunca usan Firebase real: vacía tiene prioridad sobre la ruta del .env (RF-40)
+os.environ["FIREBASE_CREDENCIALES"] = ""
 
 CLAVE = "ClaveSegura123"
 FECHA_FIN = date(2026, 10, 26)

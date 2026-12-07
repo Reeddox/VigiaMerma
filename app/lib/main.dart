@@ -9,14 +9,18 @@ import 'pantallas/pantalla_principal.dart';
 import 'servicios/almacen_sesion.dart';
 import 'servicios/cliente_api.dart';
 import 'servicios/copia_local.dart';
+import 'servicios/notificaciones_firebase.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Notificaciones push (RF-40). Si Firebase no inicia, la app funciona igual.
+  final notificaciones = await NotificacionesFirebase.iniciar();
   final copia = CopiaLocalListado();
   final sesion = Sesion(
     api: ClienteApi(),
     almacen: AlmacenSesionSeguro(),
     alCerrar: copia.borrar,
+    notificaciones: notificaciones,
   );
   unawaited(sesion.restaurar());
   runApp(VigiaMermaApp(sesion: sesion, copia: copia));

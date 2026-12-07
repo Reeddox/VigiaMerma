@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "607655623222",
+    "project_id": "vigiamerma",
+    "storage_bucket": "vigiamerma.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:607655623222:android:fc74d44300d62e79e6f697",
+        "android_client_info": {
+          "package_name": "cl.vigiamerma.vigiamerma"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDM4HFqNwe_2fopvUxpxr9uEPQLX81m5iM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

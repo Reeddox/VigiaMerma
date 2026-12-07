@@ -192,6 +192,21 @@ class AlertaCambio(BaseModel):
     comentario: str | None = Field(None, max_length=500)
 
 
+class NotificacionNueva(BaseModel):
+    """Aviso general de la jefatura al personal de sala (RF-40)."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    area: str = Field(min_length=1, max_length=40,
+                      description='Código del área (p. ej. lacteos), o "todas" para enviarla a todas las áreas')
+    titulo: str = Field(min_length=1, max_length=65)
+    mensaje: str = Field(min_length=1, max_length=240)
+
+
+class NotificacionEnviada(BaseModel):
+    areas: list[str] = Field(description="Códigos de las áreas a cuyo tema se envió")
+    enviadas: int = Field(description="Notificaciones que Firebase aceptó (0 si no está configurado)")
+    configuradas: bool = Field(description="false si la API no tiene FIREBASE_CREDENCIALES: no se envía nada")
+
+
 class Salud(BaseModel):
     estado: str
     base_datos: str

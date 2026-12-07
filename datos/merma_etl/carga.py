@@ -269,3 +269,21 @@ def calcular_indice(conn, ejecucion_id: int | None, fecha_calculo: date | None =
                  {"fk": fk})
     alertas = int((resultado["nivel"] == "alto").sum())
     return fecha_calculo, len(resultado), alertas
+
+
+def alertas_nuevas_por_area(conn, fecha_calculo: date | None) -> list[tuple[str, str, int]]:
+    """Alertas automáticas creadas por esta transacción, por área: [(código, nombre, cantidad)].
+
+    Se llama antes del commit de calcular_indice: las alertas recién insertadas tienen
+    creada_en = now() (la hora de inicio de la transacción), mientras que las que solo se
+    actualizaron conservan la de su creación. Así, repetir la carga del mismo día no las
+    vuelve a contar (RF-40)."""
+    if fecha_calculo is None:
+        return []
+    return [tuple(f) for f in conn.execute("""
+        SELECT c.codigo, c.nombre, count(*)::int
+        FROM app.alerta a
+        JOIN dw.dim_producto p USING (producto_key)
+        JOIN app.categoria c ON c.codigo = p.categoria_codigo
+        WHERE a.origen = 'automatica' AND a.fecha_key = %s AND a.creada_en = now()
+        GROUP BY c.codigo, c.nombre ORDER BY c.codigo""", (_fecha_key(fecha_calculo),)).fetchall()]

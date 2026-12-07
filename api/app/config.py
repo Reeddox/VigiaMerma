@@ -27,6 +27,9 @@ class Configuracion:
     zona_horaria: ZoneInfo = field(default_factory=lambda: ZoneInfo(os.getenv("ZONA_HORARIA", "America/Santiago")))
     origenes_cors: list[str] = field(default_factory=lambda: _lista(os.getenv("CORS_ORIGENES")))
     pool_max: int = field(default_factory=lambda: int(os.getenv("POOL_MAX", "5")))
+    # Ruta de la clave de la cuenta de servicio de Firebase (RF-40). Vacía: no se envían notificaciones
+    firebase_credenciales: str = field(
+        default_factory=lambda: os.getenv("FIREBASE_CREDENCIALES", "").strip().strip("'\""))
 
     def validar(self) -> None:
         if not self.database_url:

@@ -455,6 +455,18 @@
       "valida": "Jefa de Departamento"
     },
     {
+      "id": "RF-40",
+      "requerimiento": "Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales).",
+      "criterio": "El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual.",
+      "sprint": 8,
+      "componentes": [
+        "etl",
+        "api",
+        "app"
+      ],
+      "valida": "Usuarios operativos"
+    },
+    {
       "id": "RNF-01",
       "requerimiento": "Mecanismo de autenticación.",
       "criterio": "Un usuario sin sesión no accede a la aplicación, los reportes ni los datos.",

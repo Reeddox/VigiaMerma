@@ -1,14 +1,14 @@
 # Matriz de trazabilidad
 
-Generada el 03-12-2026 04:22 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 07-12-2026 17:25 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 420 · aprobadas 420 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 456 · aprobadas 456 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 176 | 0 | 0 |
-| `api` | 63 | 0 | 0 |
-| `app` | 181 | 0 | 0 |
+| `datos` | 184 | 0 | 0 |
+| `api` | 74 | 0 | 0 |
+| `app` | 198 | 0 | 0 |
 
 ## Estado de los componentes
 
@@ -64,10 +64,11 @@ Generada el 03-12-2026 04:22 (hora de Chile) con `python herramientas/trazabilid
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 25 | 25/25 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 26 | 26/26 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 56 | 56/56 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 36 | 36/36 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
@@ -79,7 +80,7 @@ Generada el 03-12-2026 04:22 (hora de Chile) con `python herramientas/trazabilid
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 
-Resumen: 🟡 6 · ✅ 32 · ⏳ 11
+Resumen: 🟡 6 · ✅ 33 · ⏳ 11
 
 Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas.
 
@@ -481,6 +482,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_consultas.py` · `test_marcar_alerta_como_atendida`
 - ✅ `datos/tests/test_integracion.py` · `test_alertas_solo_para_riesgo_alto`
 - ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
+- ✅ `datos/tests/test_notificaciones.py` · `test_carga_notifica_una_vez_por_area` — La carga envía una notificación por área con alertas automáticas nuevas, con su cantidad;
 
 ### RF-37 · Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías.
 
@@ -586,6 +588,46 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql7-ck_alerta_accion]`
 - ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql8-ck_alerta_unidades_accion]`
 - ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql9-ck_alerta_unidades_con_accion]`
+- ✅ `api/tests/test_notificaciones.py` · `test_instruccion_se_notifica_al_tema_del_area` — Al enviar una instrucción, se notifica al tema del área del producto, sin datos sensibles.
+
+### RF-40 · Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales).
+
+- ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: al abrir la app, si le cambiaron las áreas, cambia los temas`
+- ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: el operativo se suscribe al iniciar sesión y se desuscribe al cerrarla`
+- ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: jefatura y administrador no se suscriben`
+- ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: si la sesión guardada venció, se desuscribe`
+- ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: si la sesión se cierra por un 401, se desuscribe`
+- ✅ `app/test/pantallas/notificaciones_push_test.dart` · `RF-40: con la app abierta muestra un aviso, recarga las alertas y "Ver" abre Alertas`
+- ✅ `app/test/pantallas/notificaciones_push_test.dart` · `RF-40: pide el permiso al operativo, no a la jefatura`
+- ✅ `app/test/pantallas/notificaciones_push_test.dart` · `RF-40: si la app se abrió tocando una notificación, parte en Alertas`
+- ✅ `app/test/pantallas/notificaciones_push_test.dart` · `RF-40: tocar la notificación abre Alertas aunque haya un detalle encima`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `RF-40: el texto del aviso junta título y cuerpo`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Sincronizar las suscripciones (RF-40) RF-40: las llamadas se hacen en orden`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Sincronizar las suscripciones (RF-40) RF-40: recuerda los temas en el teléfono entre aperturas`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Sincronizar las suscripciones (RF-40) RF-40: si falla (sin conexión), reintenta en la próxima`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Sincronizar las suscripciones (RF-40) RF-40: suscribe a las áreas y desuscribe las que ya no tiene`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Temas por área (RF-40) RF-40: el operativo tiene un tema por cada una de sus áreas`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Temas por área (RF-40) RF-40: el tema corresponde al código del área`
+- ✅ `app/test/servicios/notificaciones_test.dart` · `Temas por área (RF-40) RF-40: jefatura, administrador y sin sesión no tienen temas`
+- ✅ `api/tests/test_notificaciones.py` · `test_aviso_a_todas_las_areas_activas` — Con area="todas" se envía al tema de cada área activa (las de GET /areas).
+- ✅ `api/tests/test_notificaciones.py` · `test_aviso_a_un_area` — La jefatura envía un aviso al tema de un área (el código se acepta en mayúsculas).
+- ✅ `api/tests/test_notificaciones.py` · `test_aviso_errores_y_permisos` — Operativo → 403; área inexistente → 404; título vacío → 422. En ningún caso se envía.
+- ✅ `api/tests/test_notificaciones.py` · `test_aviso_sin_credenciales_o_con_error` — Sin Firebase o si el envío falla, el aviso responde 200 con enviadas = 0.
+- ✅ `datos/tests/test_notificaciones.py` · `test_carga_notifica_una_vez_por_area` — La carga envía una notificación por área con alertas automáticas nuevas, con su cantidad;
+- ✅ `datos/tests/test_notificaciones.py` · `test_carga_sin_credenciales_funciona_igual` — Sin FIREBASE_CREDENCIALES la carga crea las alertas y no intenta enviar nada.
+- ✅ `datos/tests/test_notificaciones.py` · `test_error_de_envio_no_lanza_excepcion` — Si Firebase falla, se devuelve 0 y el error queda en el log.
+- ✅ `api/tests/test_notificaciones.py` · `test_error_de_envio_no_lanza_excepcion` — Si Firebase falla, el envío devuelve False y el error queda en el log.
+- ✅ `datos/tests/test_notificaciones.py` · `test_error_de_envio_no_rompe_la_carga` — Si Firebase falla, la carga termina bien y las alertas quedan guardadas.
+- ✅ `api/tests/test_notificaciones.py` · `test_error_de_envio_no_rompe_post_alertas` — Si Firebase falla, la alerta se crea igual y POST /alertas responde 200.
+- ✅ `api/tests/test_notificaciones.py` · `test_instruccion_se_notifica_al_tema_del_area` — Al enviar una instrucción, se notifica al tema del área del producto, sin datos sensibles.
+- ✅ `api/tests/test_notificaciones.py` · `test_mensaje_abre_alertas_y_se_recorta` — La notificación lleva pestana=alertas para que la app abra esa pestaña, y un texto acotado.
+- ✅ `api/tests/test_notificaciones.py` · `test_post_alertas_sin_credenciales_funciona_igual` — Sin Firebase configurado, la alerta se crea y no se intenta enviar nada.
+- ✅ `datos/tests/test_notificaciones.py` · `test_sin_credenciales_no_se_envia_nada` — Sin FIREBASE_CREDENCIALES no se llama a Firebase y no hay error.
+- ✅ `api/tests/test_notificaciones.py` · `test_sin_credenciales_no_se_envia_nada` — Sin FIREBASE_CREDENCIALES no se llama a Firebase y no hay error.
+- ✅ `datos/tests/test_notificaciones.py` · `test_tema_corresponde_al_area` — El tema de FCM es area_<código del área>, el mismo al que se suscribe la app.
+- ✅ `api/tests/test_notificaciones.py` · `test_tema_corresponde_al_area` — El tema de FCM es area_<código del área>, el mismo al que se suscribe la app.
+- ✅ `datos/tests/test_notificaciones.py` · `test_texto_de_la_notificacion` — Una sola notificación por área, con la cantidad de productos y sin otros datos.
+- ✅ `datos/tests/test_notificaciones.py` · `test_una_notificacion_por_area_con_alertas_nuevas` — Se envía un mensaje por área con alertas nuevas; las áreas sin alertas nuevas se omiten.
 
 ### RNF-01 · Mecanismo de autenticación.
 
