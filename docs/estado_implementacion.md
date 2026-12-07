@@ -32,7 +32,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | 4 · 08/10–21/10 | Indicadores e índice validados contra cálculo manual | ✅ automatizado | Productos de control; `test_indice.py`; FEFO por lote; tasa de merma (RF-23) | **Planilla de cálculo manual** revisada por la Jefa de Departamento |
 | 5 · 22/10–04/11 | API con autenticación y app con listado y detalle | 🟡 API sí, app no | API desplegada; 45 pruebas de la API | App Flutter; prueba con usuarios operativos |
 | 6 · 05/11–18/11 | Alertas en la app y reportes R1 y R3 | 🟡 Alertas en la app sí | `app/test/pantallas/pantalla_alertas_test.dart` | Reportes R1 y R3 |
-| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma. Notificaciones push por área (RF-40) | ✅ | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37 a RF-40. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Al 07-12: 184 pruebas de `datos/`, 74 de `api/` y 198 de `app/`, todas aprobadas. RF-40 probado a mano en un teléfono real el 07-12 (`docs/evidencias/notificaciones/`) | Validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
+| 8 · 03/12–16/12 | Áreas por usuario y alertas enviadas por la jefatura (RF-37 a RF-39). Rediseño de la app para el personal de sala, a partir de la opinión de personas que conocen la gestión de merma. Notificaciones push por área (RF-40) | ✅ | Pruebas de `datos/`, `api/` y `app/` marcadas con RF-37 a RF-40. Rediseño: `app/ESPECIFICACION.md` (sección *Pantallas*), `test/utilidades/lenguaje_test.dart` y pruebas de pantallas con RF-03, RF-27, RF-29, RF-34, RF-36 y RF-39. Al 07-12: 184 pruebas de `datos/`, 74 de `api/` y 198 de `app/`, todas aprobadas. RF-40 probado a mano en un teléfono real el 07-12 (`docs/evidencias/notificaciones/`), y prueba de punta a punta de una alerta atendida (RF-36, RF-39 y RF-40) en `docs/evidencias/e2e/` | Validación con la Jefa de Departamento; **prueba de usabilidad con personal de sala** (evidencia del RNF-04) |
 
 La matriz [`trazabilidad/matriz_trazabilidad.md`](trazabilidad/matriz_trazabilidad.md) muestra, para cada requerimiento, las pruebas que lo verifican y su resultado. Se regenera con `python herramientas/trazabilidad.py`, que ejecuta las pruebas de `datos/`, `api/` y `app/`.
 
@@ -62,7 +62,21 @@ El **07-12-2026** se probaron las notificaciones en un teléfono real (**Redmi 1
 | App cerrada | ✅ Llega la notificación; al tocarla, la app se abre en la pestaña *Alertas* | [`Prueba_3.jpg`](evidencias/notificaciones/Prueba_3.jpg) |
 | Sesión cerrada | ✅ No llega ninguna notificación | [`Prueba_4.jpg`](evidencias/notificaciones/Prueba_4.jpg) (pantalla de inicio de sesión) |
 
-La matriz de trazabilidad registra esta verificación en el RF-40 (campo `verificacion_manual` de `trazabilidad/requisitos.json`). Falta ver en operación la notificación de riesgo alto del ETL, que llegará cuando una carga cree alertas nuevas.
+La matriz de trazabilidad registra esta verificación en el RF-40 (lista `verificaciones_manuales` de `trazabilidad/requisitos.json`). Falta ver en operación la notificación de riesgo alto del ETL, que llegará cuando una carga cree alertas nuevas.
+
+### Prueba de punta a punta de una alerta atendida (RF-36, RF-39, RF-40)
+
+El **07-12-2026** se recorrió el flujo completo con los componentes desplegados: la página web (jefatura), la **API de Render**, la base de datos en **Supabase** y la app en un teléfono real (**Redmi 15**) con el operario `lacteos1` (área Lácteos). Las capturas están en `docs/evidencias/e2e/`.
+
+| Paso | Hora | Resultado | Evidencia |
+|---|---|---|---|
+| 1. Envío | 18:27 | ✅ La jefatura envía desde la página web una alerta «revisar» del **Yogur control** (SKU `20999999`) al área Lácteos. El producto ya tenía una alerta sin atender (`alerta_id` 5, creada el 03-12), así que la instrucción se agrega a esa alerta, sin duplicarla (RF-39) | [`Prueba_1.jpg`](evidencias/e2e/Prueba_1.jpg), [`Prueba_5.png`](evidencias/e2e/Prueba_5.png) |
+| 2. Notificación | 18:27 | ✅ Llega la notificación al teléfono del operario (RF-40). *Observado, sin captura* | — |
+| 3. Vista | 18:30 | ✅ El operario abre la alerta y queda como vista: «Vista por Operario Lácteos, 07-12 18:30» (RF-36) | [`Prueba_1.jpg`](evidencias/e2e/Prueba_1.jpg) |
+| 4. Atención | 18:32 | ✅ Con *Listo* registra un **retiro de 6 u.** con el comentario «Prueba E2E 07-12». La alerta pasa a *Hechas*: «Hecha por Operario Lácteos: retiro de 6 u.» (RF-36, RF-39) | [`Prueba_2.jpg`](evidencias/e2e/Prueba_2.jpg), [`Prueba_3.jpg`](evidencias/e2e/Prueba_3.jpg) |
+| 5. Base de datos | — | ✅ En `app.alerta`, la fila `alerta_id` 5 queda con `estado` atendida, `origen` jefatura, `instruccion` revisar, `accion` retiro, `unidades_accion` 6 y `comentario_atencion` «Prueba E2E 07-12» | [`Prueba_4.png`](evidencias/e2e/Prueba_4.png), [`Prueba_5.png`](evidencias/e2e/Prueba_5.png), [`Prueba_6.png`](evidencias/e2e/Prueba_6.png) |
+
+Supabase muestra las horas en UTC: `enviada_en` 21:27 y `actualizada_en` 21:32, que son las 18:27 y las 18:32 en Chile.
 
 ### Configurar Firebase (RF-40)
 

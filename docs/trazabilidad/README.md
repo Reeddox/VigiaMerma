@@ -28,10 +28,17 @@ testWidgets('RF-39: "Sin acción" oculta las unidades y no las envía', (tester)
 
 Solo cuenta el nombre de la prueba. Los IDs que aparecen en el nombre de un `group` no cuentan, así que cada prueba debe llevar los suyos.
 
-**Verificación manual.** Lo que se prueba a mano (por ejemplo, en un teléfono real) se registra en el campo opcional `verificacion_manual` del requerimiento en `requisitos.json`: fecha, entorno y cada caso con su resultado y sus capturas en `docs/evidencias/`. La matriz lo marca con 📱 y muestra una tabla en el detalle del requerimiento. Complementa a las pruebas automáticas; no las reemplaza.
+**Verificación manual.** Lo que se prueba a mano (por ejemplo, en un teléfono real o de punta a punta) se registra en la lista `verificaciones_manuales`, al final de `requisitos.json`. Cada verificación lleva:
+- su nombre y su fecha;
+- los requerimientos que cubre (una misma prueba puede cubrir varios);
+- el entorno;
+- cada caso con su resultado y sus capturas en `docs/evidencias/` (rutas desde la raíz del repositorio).
+
+La matriz marca esos requerimientos con 📱 y muestra la tabla de casos en el detalle de cada uno. Complementa a las pruebas automáticas; no las reemplaza.
 
 ```json
-"verificacion_manual": [{"fecha": "07-12-2026", "entorno": "Teléfono real ...",
+"verificaciones_manuales": [{"nombre": "Notificaciones push en un teléfono real", "fecha": "07-12-2026",
+  "requisitos": ["RF-40"], "entorno": "Teléfono real ...",
   "casos": [{"caso": "App abierta", "resultado": "...", "evidencia": ["docs/evidencias/notificaciones/Prueba_1.jpg"]}]}]
 ```
 

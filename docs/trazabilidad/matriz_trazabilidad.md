@@ -1,6 +1,6 @@
 # Matriz de trazabilidad
 
-Generada el 07-12-2026 18:10 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 07-12-2026 18:44 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
 **Pruebas ejecutadas:** 456 · aprobadas 456 · fallidas 0 · no ejecutadas 0
 
@@ -64,10 +64,10 @@ Generada el 07-12-2026 18:10 (hora de Chile) con `python herramientas/trazabilid
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 26 | 26/26 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 26 | 26/26 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 36 | 36/36 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Usuarios operativos |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
@@ -484,6 +484,16 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
 - ✅ `datos/tests/test_notificaciones.py` · `test_carga_notifica_una_vez_por_area` — La carga envía una notificación por área con alertas automáticas nuevas, con su cantidad;
 
+**Verificación manual del 07-12-2026: Prueba de punta a punta de una alerta atendida.** Página web (jefatura), teléfono real Redmi 15 con el usuario operativo lacteos1 (área Lácteos), API de Render y base de datos en Supabase.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| 1. Envío de la instrucción (18:27) | La jefatura envía desde la página web una alerta «revisar» del Yogur control (SKU 20999999) al área Lácteos. El producto ya tenía una alerta sin atender (alerta_id 5, creada el 03-12), así que la instrucción se agrega a esa alerta, sin duplicarla | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png) |
+| 2. Notificación en el teléfono | Llega la notificación de la instrucción al teléfono del operario de Lácteos (observado; sin captura) | — |
+| 3. Alerta vista (18:30) | El operario lacteos1 abre la alerta y queda como vista: «Vista por Operario Lácteos, 07-12 18:30» | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg) |
+| 4. Atención (18:32) | Con Listo registra un retiro de 6 u. con el comentario «Prueba E2E 07-12»; la alerta pasa a Hechas: «Hecha por Operario Lácteos: retiro de 6 u.» | [Prueba_2.jpg](../../docs/evidencias/e2e/Prueba_2.jpg), [Prueba_3.jpg](../../docs/evidencias/e2e/Prueba_3.jpg) |
+| 5. Registro en la base de datos | En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile) | [Prueba_4.png](../../docs/evidencias/e2e/Prueba_4.png), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png), [Prueba_6.png](../../docs/evidencias/e2e/Prueba_6.png) |
+
 ### RF-37 · Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías.
 
 - ✅ `app/test/estado/sesion_test.dart` · `Áreas del usuario (RF-37, RF-38) RF-37: /auth/yo trae las áreas nuevas y se guardan`
@@ -590,6 +600,16 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_areas_alertas.py` · `test_reglas_de_las_alertas[sql9-ck_alerta_unidades_con_accion]`
 - ✅ `api/tests/test_notificaciones.py` · `test_instruccion_se_notifica_al_tema_del_area` — Al enviar una instrucción, se notifica al tema del área del producto, sin datos sensibles.
 
+**Verificación manual del 07-12-2026: Prueba de punta a punta de una alerta atendida.** Página web (jefatura), teléfono real Redmi 15 con el usuario operativo lacteos1 (área Lácteos), API de Render y base de datos en Supabase.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| 1. Envío de la instrucción (18:27) | La jefatura envía desde la página web una alerta «revisar» del Yogur control (SKU 20999999) al área Lácteos. El producto ya tenía una alerta sin atender (alerta_id 5, creada el 03-12), así que la instrucción se agrega a esa alerta, sin duplicarla | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png) |
+| 2. Notificación en el teléfono | Llega la notificación de la instrucción al teléfono del operario de Lácteos (observado; sin captura) | — |
+| 3. Alerta vista (18:30) | El operario lacteos1 abre la alerta y queda como vista: «Vista por Operario Lácteos, 07-12 18:30» | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg) |
+| 4. Atención (18:32) | Con Listo registra un retiro de 6 u. con el comentario «Prueba E2E 07-12»; la alerta pasa a Hechas: «Hecha por Operario Lácteos: retiro de 6 u.» | [Prueba_2.jpg](../../docs/evidencias/e2e/Prueba_2.jpg), [Prueba_3.jpg](../../docs/evidencias/e2e/Prueba_3.jpg) |
+| 5. Registro en la base de datos | En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile) | [Prueba_4.png](../../docs/evidencias/e2e/Prueba_4.png), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png), [Prueba_6.png](../../docs/evidencias/e2e/Prueba_6.png) |
+
 ### RF-40 · Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales).
 
 - ✅ `app/test/estado/sesion_notificaciones_test.dart` · `RF-40: al abrir la app, si le cambiaron las áreas, cambia los temas`
@@ -629,7 +649,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_notificaciones.py` · `test_texto_de_la_notificacion` — Una sola notificación por área, con la cantidad de productos y sin otros datos.
 - ✅ `datos/tests/test_notificaciones.py` · `test_una_notificacion_por_area_con_alertas_nuevas` — Se envía un mensaje por área con alertas nuevas; las áreas sin alertas nuevas se omiten.
 
-**Verificación manual del 07-12-2026.** Teléfono real Redmi 15 con la app instalada, contra la API de Render, usuario operativo lacteos1 (área Lácteos).
+**Verificación manual del 07-12-2026: Notificaciones push en un teléfono real.** Teléfono real Redmi 15 con la app instalada, contra la API de Render, con el usuario operativo lacteos1 (área Lácteos).
 
 | Caso | Resultado | Evidencia |
 |---|---|---|
@@ -637,6 +657,16 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 | App en segundo plano | Llega la notificación «Nueva instrucción: Retirar» / «Leche entera 1 L · Lácteos» | [Prueba_2.jpg](../../docs/evidencias/notificaciones/Prueba_2.jpg) |
 | App cerrada | Llega la notificación; al tocarla, la app se abre en la pestaña Alertas | [Prueba_3.jpg](../../docs/evidencias/notificaciones/Prueba_3.jpg) |
 | Sesión cerrada | No llega ninguna notificación | [Prueba_4.jpg](../../docs/evidencias/notificaciones/Prueba_4.jpg) |
+
+**Verificación manual del 07-12-2026: Prueba de punta a punta de una alerta atendida.** Página web (jefatura), teléfono real Redmi 15 con el usuario operativo lacteos1 (área Lácteos), API de Render y base de datos en Supabase.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| 1. Envío de la instrucción (18:27) | La jefatura envía desde la página web una alerta «revisar» del Yogur control (SKU 20999999) al área Lácteos. El producto ya tenía una alerta sin atender (alerta_id 5, creada el 03-12), así que la instrucción se agrega a esa alerta, sin duplicarla | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png) |
+| 2. Notificación en el teléfono | Llega la notificación de la instrucción al teléfono del operario de Lácteos (observado; sin captura) | — |
+| 3. Alerta vista (18:30) | El operario lacteos1 abre la alerta y queda como vista: «Vista por Operario Lácteos, 07-12 18:30» | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg) |
+| 4. Atención (18:32) | Con Listo registra un retiro de 6 u. con el comentario «Prueba E2E 07-12»; la alerta pasa a Hechas: «Hecha por Operario Lácteos: retiro de 6 u.» | [Prueba_2.jpg](../../docs/evidencias/e2e/Prueba_2.jpg), [Prueba_3.jpg](../../docs/evidencias/e2e/Prueba_3.jpg) |
+| 5. Registro en la base de datos | En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile) | [Prueba_4.png](../../docs/evidencias/e2e/Prueba_4.png), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png), [Prueba_6.png](../../docs/evidencias/e2e/Prueba_6.png) |
 
 ### RNF-01 · Mecanismo de autenticación.
 

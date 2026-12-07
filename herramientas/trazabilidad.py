@@ -162,6 +162,11 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
     for p in resultados:
         for r in p["requisitos"]:
             por_req[r].append(p)
+    # Pruebas hechas a mano (p. ej. en un teléfono real); una puede cubrir varios requerimientos
+    manuales_por_req: dict[str, list[dict]] = defaultdict(list)
+    for m in catalogo.get("verificaciones_manuales", []):
+        for r in m["requisitos"]:
+            manuales_por_req[r].append(m)
     componentes = catalogo["componentes"]
     ahora = datetime.now(ZoneInfo("America/Santiago"))
     total = defaultdict(int)
@@ -193,9 +198,10 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
             (f"{aprobadas}/{ejecutadas}" if ejecutadas else "—")
         e = estado(req, pruebas, componentes)
         conteo_estados[e.split(" ")[0]] += 1
-        manuales = req.get("verificacion_manual", [])
+        manuales = manuales_por_req.get(req["id"], [])
         if manuales:
-            e += " · 📱 Verificado a mano el " + ", ".join(m["fecha"] for m in manuales)
+            fechas = list(dict.fromkeys(m["fecha"] for m in manuales))
+            e += " · 📱 Verificado a mano el " + ", ".join(fechas)
         out.append(f"| {req['id']} | {req['requerimiento']} | {req['criterio']} | {req['sprint']} | "
                    f"{len(pruebas)} | {resultado} | {e} | {req['valida']} |")
 
@@ -208,7 +214,7 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
             "la validación con la tienda sigue siendo necesaria.", "", "## Detalle de pruebas por requerimiento", ""]
     for req in catalogo["requisitos"]:
         pruebas = por_req.get(req["id"], [])
-        manuales = req.get("verificacion_manual", [])
+        manuales = manuales_por_req.get(req["id"], [])
         if not pruebas and not manuales:
             continue
         out.append(f"### {req['id']} · {req['requerimiento']}")
@@ -219,7 +225,7 @@ def generar_matriz(catalogo: dict, resultados: list[dict], resumen: dict) -> str
             detalle = f" — {p['descripcion']}" if p["descripcion"] else ""
             out.append(f"- {ICONO.get(p['resultado'], '?')} `{p['suite']}/{archivo}` · `{nombre}`{detalle}")
         for m in manuales:
-            out += ["", f"**Verificación manual del {m['fecha']}.** {m['entorno']}.", "",
+            out += ["", f"**Verificación manual del {m['fecha']}: {m['nombre']}.** {m['entorno']}.", "",
                     "| Caso | Resultado | Evidencia |", "|---|---|---|"]
             for c in m["casos"]:
                 # Las rutas del catálogo son desde la raíz del repositorio; la matriz está en docs/trazabilidad/
@@ -240,6 +246,13 @@ def main() -> int:
     desconocidos = {r for p in resultados for r in p["requisitos"]} - {r["id"] for r in catalogo["requisitos"]}
     if desconocidos:
         print(f"  ADVERTENCIA: pruebas marcadas con requerimientos que no están en el catálogo: {sorted(desconocidos)}")
+    ids = {r["id"] for r in catalogo["requisitos"]}
+    for m in catalogo.get("verificaciones_manuales", []):
+        if sobrantes := sorted(set(m["requisitos"]) - ids):
+            print(f"  ADVERTENCIA: la verificación manual «{m['nombre']}» cita requerimientos que no existen: {sobrantes}")
+        faltan = [e for c in m["casos"] for e in c.get("evidencia", []) if not (RAIZ / e).is_file()]
+        if faltan:
+            print(f"  ADVERTENCIA: faltan capturas de «{m['nombre']}»: {faltan}")
 
     (CARPETA / "matriz_trazabilidad.md").write_text(generar_matriz(catalogo, resultados, resumen), encoding="utf-8")
     evidencia = {"generado": datetime.now(ZoneInfo("America/Santiago")).isoformat(timespec="seconds"),
