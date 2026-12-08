@@ -1,0 +1,87 @@
+# ETL diario de la base mixta (RF-13): genera y carga los días que falten, hasta ayer.
+#
+# Horario: 09:00 UTC = 06:00 en Chile con horario de verano (UTC-3).
+# En abril, cuando Chile vuelve a UTC-4, 09:00 UTC pasa a ser las 05:00: cambiar el cron
+# a "0 10 * * *" para mantener las 06:00, y volver a "0 9 * * *" en septiembre.
+# El respaldo (respaldo.yml) corre una hora después, para que nunca coincidan.
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   DATABASE_URL               pooler de Supabase en modo sesión (puerto 5432), con ?sslmode=require
+#   FIREBASE_CREDENCIALES_JSON contenido de la clave de la cuenta de servicio (opcional)
+#
+# Los archivos generados tienen SKU reales: se escriben en carpetas temporales que se borran
+# y nunca se suben como artefactos. El log muestra solo conteos.
+name: ETL diario
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      notificar:
+        description: "Enviar notificaciones push por la carga del día actual"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etl-diario
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: datos
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: "1"
+      ZONA_HORARIA: America/Santiago
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: datos/requirements.txt
+
+      - name: Dependencias
+        run: pip install -r requirements.txt
+
+      - name: Clave de Firebase en un archivo temporal
+        env:
+          FIREBASE_JSON: ${{ secrets.FIREBASE_CREDENCIALES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_JSON" ]; then
+            umask 077
+            printf '%s' "$FIREBASE_JSON" > "$RUNNER_TEMP/firebase.json"
+            echo "FIREBASE_CREDENCIALES=$RUNNER_TEMP/firebase.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin FIREBASE_CREDENCIALES_JSON: la carga se hace sin notificaciones push"
+            echo "FIREBASE_CREDENCIALES=" >> "$GITHUB_ENV"
+          fi
+
+      - name: Generar y cargar los días pendientes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # En la ejecución programada siempre se notifica; a mano, según la casilla
+          NOTIFICAR: ${{ github.event_name != 'workflow_dispatch' || inputs.notificar }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Falta el secreto DATABASE_URL"
+            exit 1
+          fi
+          opciones="--origen programada"
+          if [ "$NOTIFICAR" != "true" ]; then
+            opciones="$opciones --sin-notificaciones"
+          fi
+          python -m merma_etl ponerse-al-dia $opciones
+
+      - name: Borrar la clave de Firebase
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase.json"

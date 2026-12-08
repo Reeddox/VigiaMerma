@@ -115,12 +115,13 @@ def test_riesgo_filtrado_por_area(cliente, jefa, operario_lacteos, operario_sin_
     lacteos = cliente.get("/riesgo", headers=operario_lacteos).json()
     esperados = [p["sku"] for p in todo["productos"] if p["categoria"] == "Lácteos"]
     assert esperados and [p["sku"] for p in lacteos["productos"]] == esperados
-    assert lacteos["total"] == sum(lacteos["resumen"].values()) == len(esperados) < todo["total"]
+    niveles = lacteos["resumen"]["alto"] + lacteos["resumen"]["medio"] + lacteos["resumen"]["bajo"]
+    assert lacteos["total"] == niveles == len(esperados) < todo["total"]
     assert lacteos["fecha_calculo"] == todo["fecha_calculo"]
 
     vacio = cliente.get("/riesgo", headers=operario_sin_areas).json()
     assert vacio["productos"] == [] and vacio["total"] == 0
-    assert vacio["resumen"] == {"alto": 0, "medio": 0, "bajo": 0}
+    assert vacio["resumen"] == {"alto": 0, "medio": 0, "bajo": 0, "sin_historial": 0}
 
 
 @pytest.mark.requisito("RF-38")

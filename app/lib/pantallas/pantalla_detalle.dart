@@ -186,6 +186,10 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
 
 /// Qué hacer con el producto, en palabras.
 String fraseRiesgo(DetalleProducto d) {
+  if (d.sinHistorial) {
+    return 'Este producto todavía no tiene días de venta suficientes para '
+        'calcular su riesgo.';
+  }
   final ur = d.ur;
   final stock = d.stock;
   if (ur == null || stock == null) {
@@ -252,10 +256,20 @@ class _Encabezado extends StatelessWidget {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (nivel == null)
+                if (d.sinHistorial)
+                  const EtiquetaSinHistorial(
+                    key: ValueKey('etiqueta_sin_historial'),
+                  )
+                else if (nivel == null)
                   Text('Sin cálculo', style: tema.textTheme.bodyMedium)
                 else
                   MarcaNivel(nivel, key: const ValueKey('nivel_detalle')),
+                if (d.esParcial && d.diasHistorial != null)
+                  Text(
+                    textoHistorial(d.diasHistorial!),
+                    key: const ValueKey('nota_historial'),
+                    style: secundario?.copyWith(fontStyle: FontStyle.italic),
+                  ),
                 Text(
                   ['', d.categoria, 'SKU ${d.sku}', ?d.marca].join(' · '),
                   style: secundario,
@@ -417,7 +431,13 @@ class _Razones extends StatelessWidget {
             _Razon(
               clave: 'vpd',
               icono: Icons.shopping_cart_outlined,
-              texto: textoVenta(d.vpd, um, diasVpd: d.diasVpd),
+              texto: textoVenta(
+                d.vpd,
+                um,
+                diasVpd: d.esParcial && d.diasHistorial != null
+                    ? d.diasHistorial!
+                    : d.diasVpd,
+              ),
             ),
             _Razon(
               clave: 'vencimiento',
@@ -543,9 +563,17 @@ class _ComoSeCalcula extends StatelessWidget {
         v == null ? sinDato : formatearCantidad(v, um);
     String dias(int? n) => n == null ? sinDato : textoDias(n);
     final estilo = tema.textTheme.bodyMedium;
+    final ventana = d.sinHistorial
+        ? 'Sin historial: no hay días con inventario en los últimos '
+              '${textoDias(d.diasVpd)}.'
+        : d.esParcial && d.diasHistorial != null
+        ? 'Promedio de los ${textoDias(d.diasHistorial!)} con historial '
+              '(de los ${textoDias(d.diasVpd)} de la ventana).'
+        : 'Promedio de los últimos ${textoDias(d.diasVpd)}.';
     final lineas = [
       'VPD (venta promedio diaria): ${d.vpd == null ? sinDato : '${cantidad(d.vpd)} / día'}. '
-          'Promedio de los últimos ${textoDias(d.diasVpd)}.',
+          '$ventana',
+      'Criterio de retiro: ${textoCriterioRetiro(tipoRetiro: d.tipoRetiro, dias: d.diasAnticipacion, origen: d.origenDias, categoria: d.categoria)}.',
       'Fecha de retiro: ${d.fechaRetiro == null ? sinDato : formatearFecha(d.fechaRetiro!)}. '
           'Es ${textoDias(d.diasAnticipacion)} antes del vencimiento '
           '(${d.fechaVencimiento == null ? sinDato : formatearFecha(d.fechaVencimiento!)}).',

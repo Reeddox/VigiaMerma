@@ -1,3 +1,4 @@
+import 'estado_calculo.dart';
 import 'json.dart';
 import 'nivel_riesgo.dart';
 
@@ -103,6 +104,12 @@ class DetalleProducto {
     required this.merma30Dias,
     required this.merma30DiasCosto,
     required this.lotes,
+    this.estadoCalculo,
+    this.diasHistorial,
+    this.ean,
+    this.tipoRetiro,
+    this.origenDias,
+    this.origen,
   });
 
   final String sku;
@@ -120,7 +127,8 @@ class DetalleProducto {
   /// Días de vida útil restantes.
   final int? diasHastaVencimiento;
 
-  /// Días antes del vencimiento en que la categoría retira el producto.
+  /// Días antes del vencimiento en que se retira el producto: los suyos si
+  /// los tiene; si no, los de su categoría.
   final int diasAnticipacion;
   final DateTime? fechaRetiro;
 
@@ -154,6 +162,28 @@ class DetalleProducto {
   /// Lotes con stock, del que vence primero al último.
   final List<Lote> lotes;
 
+  /// `null` si el producto no tiene cálculo o la API no lo manda.
+  final EstadoCalculo? estadoCalculo;
+
+  /// Días con inventario dentro de la ventana de la VPD.
+  final int? diasHistorial;
+
+  /// Código de barras, con sus ceros iniciales.
+  final String? ean;
+
+  /// Fila de la tabla de retiro que define los días de anticipación.
+  final String? tipoRetiro;
+
+  /// De dónde salen los días de anticipación.
+  final OrigenDias? origenDias;
+
+  /// `real` (producto de la sucursal) o `simulado`.
+  final String? origen;
+
+  bool get sinHistorial => estadoCalculo == EstadoCalculo.sinHistorial;
+
+  bool get esParcial => estadoCalculo == EstadoCalculo.parcial;
+
   factory DetalleProducto.desdeJson(Map<String, dynamic> json) =>
       DetalleProducto(
         sku: json['sku'] as String,
@@ -182,5 +212,11 @@ class DetalleProducto {
         lotes: json['lotes'] == null
             ? const []
             : leerLista(json['lotes'], Lote.desdeJson),
+        estadoCalculo: EstadoCalculo.desdeJsonONulo(json['estado_calculo']),
+        diasHistorial: json['dias_historial'] as int?,
+        ean: json['ean'] as String?,
+        tipoRetiro: json['tipo_retiro'] as String?,
+        origenDias: OrigenDias.desdeJsonONulo(json['origen_dias']),
+        origen: json['origen'] as String?,
       );
 }

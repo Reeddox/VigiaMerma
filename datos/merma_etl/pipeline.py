@@ -52,7 +52,10 @@ class ResumenEjecucion:
 
 
 def ejecutar_etl(url: str, carpeta: Path, origen: str = "manual", hoy: date | None = None,
-                 fecha_calculo: date | None = None) -> ResumenEjecucion:
+                 fecha_calculo: date | None = None, notificar: bool = True) -> ResumenEjecucion:
+    """Carga los archivos de `carpeta`, calcula el índice y, si `notificar`, envía las
+    notificaciones push de las alertas nuevas (RF-40). Con notificar=False las alertas se
+    crean igual, pero no se avisa (p. ej. al cargar días atrasados)."""
     hoy = hoy or hoy_local()
     resumen = ResumenEjecucion()
     with conectar(url) as conn:
@@ -77,7 +80,8 @@ def ejecutar_etl(url: str, carpeta: Path, origen: str = "manual", hoy: date | No
             mensaje = "; ".join(resumen.errores_archivo) or None
             carga.finalizar_ejecucion(conn, resumen.ejecucion_id, resumen.estado, resumen.contadores(), mensaje)
             # Después de guardar todo: un error aquí nunca deshace la carga (RF-40)
-            resumen.notificaciones_enviadas = notificaciones.notificar_riesgo_alto(nuevas)
+            if notificar:
+                resumen.notificaciones_enviadas = notificaciones.notificar_riesgo_alto(nuevas)
         except Exception as exc:
             conn.rollback()
             resumen.estado = "fallido"

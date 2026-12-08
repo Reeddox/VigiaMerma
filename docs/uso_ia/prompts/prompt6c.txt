@@ -1,0 +1,22 @@
+Paso 6c: API, app, ETL programado y respaldos para operar con la base mixta. Trabajamos en main. En este paso NO ejecutes nada contra Supabase: la recarga solo se prepara y se ejecuta cuando yo lo indique.
+
+1. API (solo cambios que agregan, nada que rompa a la web o a la app):
+   - GET /riesgo y GET /productos/{sku}: agrega estado_calculo y dias_historial. En GET /riesgo ningún campo existente pasa a null; los productos sin historial siguen fuera del listado, pero el resumen trae su cantidad (sin_historial).
+   - GET /productos/{sku}: agrega ean, tipo_retiro, origen_dias (tabla o respaldo) y origen (real o simulado). El detalle acepta un producto sin historial (indicadores en null).
+   - Documenta los cambios del contrato en api/README.md, en una sección para el equipo web.
+2. App:
+   - En el detalle, dentro de "¿Cómo se calcula?", muestra el criterio de retiro y su origen, por ejemplo "Yogurt, leche cultivada: 10 días (tabla de retiro de Tottus)" o "(respaldo del área)".
+   - Con estado parcial, una nota "Historial de X días". Sin historial, una etiqueta gris "Sin historial" en el detalle, y en el listado un aviso con la cantidad, si es mayor que 0.
+3. ETL programado con GitHub Actions (.github/workflows/etl_diario.yml):
+   - Todos los días a las 09:00 UTC (06:00 en Chile en horario de verano; documenta el cambio en abril) y también manual (workflow_dispatch).
+   - Genera y carga todos los días que falten, desde el último cargado hasta ayer (hora de Chile), para ponerse al día si una ejecución falla. Si el día ya está cargado, no lo repite.
+   - Secretos: DATABASE_URL y FIREBASE_CREDENCIALES_JSON (la clave se escribe en un archivo temporal durante la ejecución). Solo la ejecución del día actual notifica; los días de recuperación se cargan sin enviar notificaciones.
+   - Los archivos generados contienen SKU reales: no los subas como artefactos. El log debe mostrar un resumen (días cargados, registros, rechazos y alertas).
+4. Respaldo con GitHub Actions (.github/workflows/respaldo.yml):
+   - Diario y manual: pg_dump de Supabase (versión del cliente igual a la del servidor), cifrado con gpg usando el secreto RESPALDO_CLAVE, guardado como artefacto por 7 días.
+   - Agrega un script y un procedimiento para restaurar un respaldo en la base local y medir cuánto tarda (evidencia del RNF-10).
+5. Procedimiento de recarga de Supabase en docs/operacion/recarga_supabase.md, con un script que pida confirmación en cada paso:
+   respaldo local con pg_dump → aplicar 10_base_mixta.sql → reiniciar-dw --confirmar (conserva usuarios, áreas y umbrales) → generar-mixto con seleccion_productos.xlsx → cargar → generar y cargar desde el 01-12 hasta ayer SIN notificaciones → comparar los conteos con la base local → instrucciones para crear los secretos en GitHub y activar los flujos.
+6. Pruebas de lo nuevo (API, app y la lógica de días pendientes del flujo diario), trazabilidad actualizada (RF-13 programado y RNF-10 respaldo) y documentación en datos/README.md y app/ESPECIFICACION.md.
+
+Antes de escribir código, muéstrame el plan con los archivos que vas a cambiar y espera mi confirmación. Usa tus herramientas de edición. Al terminar, corre todas las pruebas. No hagas commit hasta que te lo diga.

@@ -43,15 +43,28 @@ def main(argv: list[str] | None = None) -> int:
                     help="no redondea la reposición a cajas completas de UT unidades")
 
     gd = sub.add_parser("generar-dia", help="genera los archivos del día siguiente al último cierre de la base")
-    gd.add_argument("--carpeta", type=Path, required=True,
-                    help="carpeta de la base mixta (con parametros_generacion.json)")
+    gd.add_argument("--carpeta", type=Path, default=None,
+                    help="carpeta de la base mixta (con parametros_generacion.json); sin ella, los parámetros "
+                         "se leen del esquema simulacion de la base")
+    gd.add_argument("--salida", type=Path, default=None, help="dónde escribir los archivos (por defecto, --carpeta)")
     gd.add_argument("--fecha", type=_fecha, default=None, help="día a generar (se verifica que sea el siguiente)")
+
+    rs = sub.add_parser("registrar-simulacion",
+                        help="guarda en la base (esquema simulacion) los parámetros que escribió generar-mixto")
+    rs.add_argument("--carpeta", type=Path, required=True, help="carpeta de salida de generar-mixto")
+
+    pd_ = sub.add_parser("ponerse-al-dia",
+                         help="genera y carga los días que falten, desde el último cierre hasta ayer (hora de Chile)")
+    pd_.add_argument("--origen", choices=["manual", "programada"], default="programada")
+    pd_.add_argument("--sin-notificaciones", action="store_true",
+                     help="no envía notificaciones push, ni siquiera por el día actual")
 
     c = sub.add_parser("cargar", help="ejecuta el ETL sobre una carpeta de archivos")
     c.add_argument("--entrada", type=Path, default=config.carpeta_entrada())
     c.add_argument("--origen", choices=["manual", "programada"], default="manual")
     c.add_argument("--fecha-calculo", type=_fecha, default=None,
                    help="fecha 'actual' del índice (por defecto, día siguiente al último stock)")
+    c.add_argument("--sin-notificaciones", action="store_true", help="carga sin enviar notificaciones push")
 
     i = sub.add_parser("indice", help="recalcula el índice (p. ej. tras cambiar umbrales o n)")
     i.add_argument("--fecha-calculo", type=_fecha, default=None)
@@ -87,14 +100,41 @@ def main(argv: list[str] | None = None) -> int:
     url = config.url_base_datos()
     if args.comando == "generar-dia":
         from .generador_mixto import generar_dia
-        r = generar_dia(url, args.carpeta, args.fecha)
-        print(f"Archivos del {r['fecha']} en {args.carpeta} (último cierre cargado: {r['ultimo_cierre']}): "
+        if args.carpeta is None and args.salida is None:
+            print("Indique --carpeta (parámetros en archivos) o --salida (parámetros en la base).")
+            return 1
+        r = generar_dia(url, args.carpeta, args.fecha, args.salida)
+        print(f"Archivos del {r['fecha']} en {args.salida or args.carpeta} "
+              f"(último cierre cargado: {r['ultimo_cierre']}): "
               f"stock {r['filas_stock']}, ventas {r['filas_ventas']}, merma {r['filas_merma']} filas")
         for a in r["acciones"]:
             estado = "aplicada" if a in r["aplicadas"] else "sin efecto"
             print(f"  alerta {a.alerta_id}: {a.accion} de {a.unidades:g} u. del SKU {a.sku}"
                   f"{f' (lote {a.lote})' if a.lote else ''}: {estado}")
         return 0
+
+    if args.comando == "registrar-simulacion":
+        from .generador_mixto import registrar_simulacion
+        r = registrar_simulacion(url, args.carpeta)
+        print(f"Simulación registrada en la base: semilla {r['semilla']}, {r['productos']} productos")
+        return 0
+
+    if args.comando == "ponerse-al-dia":
+        from .programado import ponerse_al_dia
+        r = ponerse_al_dia(url, origen=args.origen, notificar=not args.sin_notificaciones)
+        # Solo conteos: el log del flujo programado no debe mostrar SKU ni descripciones
+        print(f"Último cierre antes de la carga: {r.ultimo_cierre_inicial}")
+        if not r.dias:
+            print("La base ya está al día: no hay días pendientes.")
+            return 0
+        for d in r.dias:
+            aviso = f"notificaciones {d.notificaciones}" if d.notificado else "sin notificaciones"
+            print(f"  {d.fecha}: ejecución {d.ejecucion_id} {d.estado}, registros {d.registros}, "
+                  f"rechazados {d.rechazados}, en riesgo alto {d.alertas}, "
+                  f"acciones aplicadas {d.acciones_aplicadas}, {aviso}")
+        print(f"Días cargados {len(r.dias)} ({r.dias[0].fecha} a {r.dias[-1].fecha}), registros {r.registros}, "
+              f"rechazados {r.rechazados}, alertas de riesgo alto del último cálculo {r.dias[-1].alertas}")
+        return 0 if all(d.estado != "fallido" for d in r.dias) else 1
 
     if args.comando == "esquema":
         from .db import aplicar_esquema
@@ -115,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.comando == "cargar":
         from .pipeline import ejecutar_etl
-        r = ejecutar_etl(url, args.entrada, args.origen, fecha_calculo=args.fecha_calculo)
+        r = ejecutar_etl(url, args.entrada, args.origen, fecha_calculo=args.fecha_calculo,
+                         notificar=not args.sin_notificaciones)
         print(f"Ejecución {r.ejecucion_id}: {r.estado}")
         print(f"  archivos procesados {r.archivos_procesados}, omitidos (ya cargados) {r.archivos_omitidos}")
         print(f"  registros leídos {r.registros_leidos}, válidos {r.registros_validos}, "

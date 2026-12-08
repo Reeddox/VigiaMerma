@@ -20,12 +20,14 @@ La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcl
 ```
 datos/
 ├── sql/
-│   ├── 01_esquemas.sql … 10_base_mixta.sql  # se aplican en orden; son idempotentes
+│   ├── 01_esquemas.sql … 11_simulacion.sql  # se aplican en orden; son idempotentes
 │   └── opcional/rol_lectura_powerbi.sql  # usuario de solo lectura para Power BI
 ├── merma_etl/
 │   ├── __main__.py      # línea de comandos
 │   ├── generador.py     # datos de prueba
 │   ├── generador_mixto.py # base mixta y modo diario
+│   ├── programado.py    # carga diaria: días pendientes y cuándo notificar (RF-13)
+│   ├── operacion.py     # respaldo, restauración (RNF-10) y recarga de la base
 │   ├── extraccion.py    # lectura de CSV / Excel
 │   ├── normalizacion.py # estandarización de SKU, fechas, números, categorías, motivos
 │   ├── validacion.py    # reglas de calidad (función pura, sin base de datos)
@@ -83,8 +85,10 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 | `python -m merma_etl esquema` | Crea o actualiza los esquemas. Se puede repetir sin perder datos. |
 | `python -m merma_etl generar [--fecha-fin AAAA-MM-DD] [--dias 60] [--semilla 42] [--formato csv\|xlsx] [--sin-errores] [--salida carpeta]` | Genera archivos de prueba. |
 | `python -m merma_etl generar-mixto --seleccion archivo.xlsx --salida carpeta [--desde 2026-09-01] [--hasta 2026-11-30] [--semilla 2026] [--sin-cajas]` | Genera la base mixta (ver sección 5.1). |
-| `python -m merma_etl generar-dia --carpeta carpeta [--fecha AAAA-MM-DD]` | Genera los archivos de un día desde el último cierre cargado, aplicando las alertas atendidas ese día (ver sección 5.2). |
-| `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD]` | Ejecuta el ETL completo y calcula el índice. |
+| `python -m merma_etl generar-dia [--carpeta carpeta] [--salida carpeta] [--fecha AAAA-MM-DD]` | Genera los archivos de un día desde el último cierre cargado, aplicando las alertas atendidas ese día (ver sección 5.2). Sin `--carpeta`, lee los parámetros del esquema `simulacion` y exige `--salida`. |
+| `python -m merma_etl registrar-simulacion --carpeta carpeta` | Guarda en el esquema `simulacion` la semilla y los parámetros por producto de una base mixta generada (ver sección 5.3). |
+| `python -m merma_etl ponerse-al-dia [--origen manual\|programada] [--sin-notificaciones]` | Genera y carga cada día pendiente hasta ayer (hora de Chile). Solo el día de ayer notifica (ver sección 5.3). |
+| `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD] [--sin-notificaciones]` | Ejecuta el ETL completo y calcula el índice. |
 | `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
 | `python -m merma_etl resumen` | Muestra la última ejecución y los 15 productos de mayor riesgo. |
 | `python -m merma_etl exportar-modelo [--salida carpeta]` | Genera desde la base el DDL para erwin y el diccionario de datos del DW (por defecto en `docs/modelo-datos`). |
@@ -106,7 +110,7 @@ Para activarlas, agreguen en `datos\.env` la ruta de la clave de la cuenta de se
 FIREBASE_CREDENCIALES=C:\Users\<usuario>\Documents\VigiaMerma_secretos\firebase.json
 ```
 
-Cuando el ETL corra como *Cron Job* en Render, la clave se sube como **Secret File** `firebase.json` y se define `FIREBASE_CREDENCIALES=/etc/secrets/firebase.json`, igual que en la API (ver `../api/README.md`, sección *Notificaciones push*).
+En la carga diaria de GitHub Actions, la clave está en el secreto `FIREBASE_CREDENCIALES_JSON`: el flujo la escribe en un archivo temporal, define `FIREBASE_CREDENCIALES` con esa ruta y lo borra al terminar (ver sección 5.3).
 
 ---
 
@@ -122,8 +126,8 @@ Cuando el ETL corra como *Cron Job* en Render, la clave se sube como **Secret Fi
    Si la contraseña tiene caracteres como `@`, `#` o `/`, escríbalos codificados (`%40`, `%23`, `%2F`).
 4. Cree los esquemas, de una de estas dos formas:
    - Desde su computador: `python -m merma_etl esquema`
-   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/10_…`, **en orden**.
-5. Cargue los datos de prueba: `python -m merma_etl generar` y `python -m merma_etl cargar`.
+   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/11_…`, **en orden**.
+5. Cargue los datos: la base mixta se carga con el procedimiento de `../docs/operacion/recarga_supabase.md`, que también activa la carga diaria y el respaldo.
 6. (Opcional) Usuario de solo lectura para Power BI: edite la contraseña en `sql/opcional/rol_lectura_powerbi.sql` y ejecútelo una vez en el SQL Editor.
 
 **Seguridad.** Los esquemas `staging`, `dw` y `app` no se exponen en la API REST automática de Supabase (solo se exponen los esquemas listados en *Exposed schemas*, por defecto `public`); no los agregue en *Settings → API → Exposed schemas*. Según la arquitectura del informe, solo el ETL, el backend y Power BI se conectan a la base. No use la base de Supabase para las pruebas automáticas: las pruebas borran los esquemas.
@@ -139,7 +143,7 @@ python -m pytest                    # pruebas unitarias; las de integración se 
 Para incluir las pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
 
 ```bash
-python -m pytest                    # con TEST_DATABASE_URL definida: 216 pruebas
+python -m pytest                    # con TEST_DATABASE_URL definida: todas (el número está en docs/trazabilidad/matriz_trazabilidad.md)
 python -m pytest -m "not integracion"   # solo unitarias
 ```
 
@@ -152,6 +156,8 @@ python -m pytest -m "not integracion"   # solo unitarias
 | `test_generador.py` | Archivos generados, determinismo, manifiesto de errores, producto de control |
 | `test_generador_mixto.py` | Base mixta (RF-42): lectura de la selección con ceros iniciales, relleno de áreas, controles con sus días, calendario por producto, cajas completas de UT, venta ponderada, determinismo, retiro, rebaja y reubicación en el modo diario |
 | `test_base_mixta.py` | Carga de la base mixta, controles, calendario por producto (RF-20), estado del cálculo y días de historial (RF-21), sin alerta sin historial (RF-36), acciones según el día de atención y cumplimiento de alertas (RF-41) |
+| `test_programado.py` | Carga diaria (RF-13): días pendientes hasta ayer, solo el último día notifica, parámetros en el esquema `simulacion`, el día generado desde la base es igual al generado desde la carpeta, independiente del orden de los lotes, controles con los resultados del informe cada día |
+| `test_operacion.py` | Flujos de GitHub Actions (horarios, sin artefactos en el ETL, respaldo cifrado por 7 días con los cuatro esquemas), restauración de un respaldo cifrado con los mismos conteos (RNF-10), pasos de la recarga sin notificaciones, solo localhost |
 | `test_notificaciones.py` | Notificaciones push (RF-40): tema por área, una notificación por área con alertas nuevas, sin reenvío al repetir la carga, sin credenciales no se envía nada, un error de envío no hace fallar la carga. Nunca llama a Firebase |
 | `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
 
@@ -239,11 +245,11 @@ Los días de anticipación por categoría y los umbrales (medio 0,25; alto 0,50)
 | Días de anticipación y tipo de retiro de la tabla de retiro (`origen_dias`: `tabla` o `respaldo`) | Productos de relleno de pescados (`9007…`) y congelados (`9009…`), hasta 8 por área |
 | | Los 2 productos de control (`20999999` y `20999998`), con sus 3 días explícitos |
 
-**Los datos reales no entran al repositorio.** La selección (`seleccion_productos_propuesta.xlsx`, filas con `seleccionado = si`) y los archivos generados quedan en una carpeta fuera del repo. Las pruebas usan una selección inventada (`tests/conftest.py`).
+**Los datos reales no entran al repositorio.** La selección (`seleccion_productos.xlsx`, filas con `seleccionado = si`), el script que la arma y los archivos generados quedan en una carpeta fuera del repo. Las pruebas usan una selección inventada (`tests/conftest.py`).
 
 ```powershell
 python -m merma_etl esquema
-python -m merma_etl generar-mixto --seleccion C:\ruta\seleccion_productos_propuesta.xlsx --salida C:\ruta\entrada_mixta
+python -m merma_etl generar-mixto --seleccion C:\ruta\seleccion_productos.xlsx --salida C:\ruta\entrada_mixta
 python -m merma_etl cargar --entrada C:\ruta\entrada_mixta
 ```
 
@@ -259,14 +265,33 @@ Además de los archivos de entrada, escribe dos archivos de apoyo, que el ETL no
 - `simulacion_productos.csv`: demanda, vida útil, UT y sobrepedido de cada producto; lo usa el modo diario.
 - `parametros_generacion.json`: semilla, período, días por área, huella SHA-256 de la selección, productos por área y origen, y los resultados esperados de los controles.
 
-Resultado en la base local con la selección propuesta (88 productos: 70 reales y 18 simulados):
+**Selección definitiva.** `seleccion_productos.xlsx` es la propuesta inicial con las correcciones que validó la tienda:
+- los postres tipo gelatina, las jaleas y los postres de leche de proveedor van a lácteos, fila «Postres» (5 días); el mote con huesillos queda en platos preparados (3 días);
+- las tortas de marca propia elaboradas por un proveedor usan «Productos refrigerados proveedor» (2 días);
+- el pan pre horneado que se termina en la tienda sigue fuera del cálculo por fecha («Pan horneado en tienda», 4 horas de exhibición);
+- quedan como supuestos no confirmados la vida útil menor a 90 días del cerdo al vacío (3 días) y los 10 días de barquillos, galletas, waffles y pan de pascua.
+
+Resultado en la base local con la selección definitiva (88 productos: 70 reales y 18 simulados):
 
 ```
 Ejecución 1: exitoso
   archivos procesados 275, omitidos (ya cargados) 0
-  registros leídos 18663, válidos 18663, rechazados 0, nuevos 18662, ya existentes 1
-  índice al 2026-12-01: 88 productos, 22 en riesgo alto
+  registros leídos 18723, válidos 18723, rechazados 0, nuevos 18722, ya existentes 1
+  índice al 2026-12-01: 88 productos, 14 en riesgo alto
 ```
+
+| Área | Reales | Simulados | Alto | Medio | Bajo |
+|---|---|---|---|---|---|
+| Lácteos | 11 | 2 (controles) | 0 | 2 | 11 |
+| Quesos | 10 | — | 1 | 1 | 8 |
+| Panadería | 10 | — | 1 | 2 | 7 |
+| Pastelería | 10 | — | 4 | 1 | 5 |
+| Platos preparados | 9 | — | 2 | 4 | 3 |
+| Carnes | 10 | — | 3 | 2 | 5 |
+| Pescados | — | 8 | 3 | 3 | 2 |
+| Frutas y verduras | 10 | — | 0 | 4 | 6 |
+| Congelados | — | 8 | 0 | 0 | 8 |
+| **Total** | **70** | **18** | **14** | **19** | **55** |
 
 Los controles siguen dando los resultados del informe: `20999999` UR 45, IR 0,375, medio; `20999998` UR 10, IR 0,111, bajo.
 
@@ -286,7 +311,7 @@ python -m merma_etl cargar --entrada C:\ruta\entrada_mixta
   - `reubicacion` y `sin_accion` no cambian el stock.
 - **Fecha:** solo acepta el día siguiente al último cierre cargado. Así no se generan días salteados ni repetidos.
 
-**Ejemplo de la validación local.** La alerta del 01-12 de un producto real de Carnes se atendió a las 10:30 con un retiro de 33 unidades:
+**Ejemplo de la validación local** (hecho con la selección propuesta, antes de las correcciones; con la selección definitiva la simulación es otra y los números cambian). La alerta del 01-12 de un producto real de Carnes se atendió a las 10:30 con un retiro de 33 unidades:
 
 | Fecha | Stock al cierre | Merma | Cálculo del día siguiente |
 |---|---|---|---|
@@ -296,6 +321,32 @@ python -m merma_etl cargar --entrada C:\ruta\entrada_mixta
 | 03-12 | 85 | 0 | 04-12: UR 12,1, IR 0,14, bajo |
 
 Sin el retiro, el 01-12 habría cerrado con 17 unidades del lote que vence el 04-12, además de las 48 del lote nuevo.
+
+Los **productos de control** no se simulan: cada día se renuevan respecto del cálculo siguiente, igual que en la carga histórica, así que todos los cálculos dan los resultados del informe (`20999999` UR 45 e IR 0,375; `20999998` UR 10).
+
+### 5.3 Carga diaria programada (RF-13) y respaldo (RNF-10)
+
+Mientras no existan exportaciones reales de Tottus, la carga diaria **genera** el día con la simulación y lo carga. Los parámetros de la simulación (semilla y datos por producto) quedan en el esquema propio `simulacion`, separado del modelo operacional, para que el flujo no necesite la planilla privada. Cuando haya exportaciones reales, se borra con `DROP SCHEMA simulacion CASCADE` sin tocar `dw`, `app` ni `staging`.
+
+```powershell
+python -m merma_etl registrar-simulacion --carpeta C:\ruta\entrada_mixta   # una vez, después de cargar la base mixta
+python -m merma_etl ponerse-al-dia                                          # genera y carga los días que falten
+```
+
+`ponerse-al-dia`:
+- carga cada día entre el último cierre y **ayer** (hora de Chile), en orden. Si el flujo no corrió algún día, al siguiente se pone al día solo;
+- envía notificaciones solo por el día de ayer: los días atrasados no avisan de alertas que ya pasaron;
+- genera los archivos en una carpeta temporal que borra al terminar, y muestra solo conteos (sin SKU ni descripciones);
+- si la base ya está al día, no hace nada.
+
+**GitHub Actions** (`.github/workflows/`):
+
+| Flujo | Cuándo | Qué hace |
+|---|---|---|
+| `etl_diario.yml` | 09:00 UTC (06:00 en Chile en verano) y a mano | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
+| `respaldo.yml` | 10:00 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app` y `simulacion`, cifrado con gpg, guardado 7 días como artefacto. |
+
+Los secretos (`DATABASE_URL` con el **pooler de Supabase en modo sesión, puerto 5432**; `FIREBASE_CREDENCIALES_JSON`; `RESPALDO_CLAVE`), la recarga de Supabase y la restauración de un respaldo están en `../docs/operacion/recarga_supabase.md` y `../docs/operacion/respaldo_restauracion.md`.
 
 ---
 
@@ -370,11 +421,14 @@ El usuario de Power BI tiene permiso de lectura sobre ella (`sql/opcional/rol_le
 
 **`staging`:** una tabla por tipo de archivo, todo como texto, con ejecución, archivo y número de fila. Guarda solo la última ejecución.
 
+**`simulacion`:** parámetros de la base mixta (`parametro`, una sola fila con la semilla y el período; `producto`, uno por producto simulado). Lo usa solo la carga diaria mientras no haya exportaciones reales; `reiniciar-dw` lo conserva y se puede borrar sin afectar los demás esquemas.
+
 ---
 
 ## 8. Próximos pasos
 
-- **Ejecución programada en Render:** un *Cron Job* con `python -m merma_etl cargar --origen programada`. Render usa horario UTC: las 06:00 de Chile son las 09:00 UTC en horario de verano y las 10:00 UTC en horario de invierno.
+- **Recarga de Supabase y activación de los flujos:** preparada en `../docs/operacion/recarga_supabase.md`; se ejecuta cuando el equipo lo decida.
+- **Cambio de horario:** en abril, pasar los cron a 10:00 y 11:00 UTC; en septiembre, de vuelta a 09:00 y 10:00.
 - **Origen de los archivos en la nube:** definir dónde deja la sucursal los archivos (por ejemplo, un *bucket* de Supabase Storage), y que el ETL los descargue antes de procesarlos.
 - **Tasa histórica de merma (RF-23):** se puede construir como vista sobre `hechos_merma` y `hechos_ventas`.
 - **API FastAPI:** JWT y bcrypt sobre `app.usuario`; endpoints de listado (`dw.v_riesgo_actual`), detalle, alertas y umbrales.

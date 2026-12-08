@@ -43,6 +43,36 @@ La documentación interactiva está en `/docs`. Para probar ahí, aprieten **Aut
 
 Para usar la API, una solicitud lleva el encabezado `Authorization: Bearer <access_token>`. Un `401` significa que la sesión no es válida o expiró, y la app debe volver a la pantalla de inicio de sesión. Un `403` significa que el rol no tiene permiso para esa acción.
 
+### Cambios del contrato para el equipo web (base mixta, paso 6c)
+
+Solo se **agregan** campos: ninguno existente cambia de nombre, de tipo ni pasa a `null`. Una página que ignore los campos nuevos sigue funcionando igual, salvo por el aviso del punto 3.
+
+**`GET /riesgo`**
+
+1. Cada producto trae dos campos nuevos:
+   - `estado_calculo`: `"completo"` o `"parcial"`. Parcial significa que la VPD se calculó con menos de n días, por ejemplo en un producto nuevo. Conviene mostrar «Historial de X días».
+   - `dias_historial`: entero, los días con inventario dentro de la ventana de la VPD.
+2. Los productos **sin historial** (ningún día con inventario en la ventana) no tienen índice y **no aparecen en la lista**, igual que antes.
+3. `resumen` trae una clave nueva, `sin_historial`: cuántos productos quedaron sin índice, con el mismo filtro por área. Por eso **`total` es `alto + medio + bajo`, no la suma de todas las claves de `resumen`**. Si la página suma `Object.values(resumen)`, hay que cambiarla.
+
+```json
+"resumen": {"alto": 14, "medio": 19, "bajo": 55, "sin_historial": 0}
+```
+
+**`GET /productos/{sku}`**
+
+| Campo nuevo | Tipo | Significado |
+|---|---|---|
+| `estado_calculo` | `"completo"`, `"parcial"`, `"sin_historial"` o `null` | `null` si el producto aún no tiene cálculo |
+| `dias_historial` | entero o `null` | Días con inventario dentro de la ventana de la VPD |
+| `ean` | texto o `null` | Código de barras, con sus ceros iniciales (8 a 14 dígitos) |
+| `tipo_retiro` | texto o `null` | Fila de la tabla de retiro de la tienda, por ejemplo «Lácteos: Yogurt, leche cultivada» |
+| `origen_dias` | `"tabla"`, `"respaldo"`, `"area"` o `null` | De dónde salen los días de anticipación: `tabla`, de la tabla de retiro de la tienda; `respaldo`, del valor de respaldo de su área (el producto no tiene una fila clara en la tabla); `area`, el producto no tiene días propios y usa el calendario de su categoría |
+| `origen` | `"real"`, `"simulado"` o `null` | Si el producto es de la sucursal o de relleno en la base mixta |
+
+- **`dias_anticipacion`** ahora es el valor vigente del producto: sus días propios si los tiene; si no, los de su categoría. Antes siempre eran los de la categoría.
+- **Un producto sin historial** responde `200`, con `estado_calculo = "sin_historial"`, `dias_historial = 0`, `vpd`, `dc`, `ur`, `ir` y `nivel` en `null` y `lotes` vacío. `fecha_calculo` y `stock` sí vienen. Conviene mostrar una etiqueta gris «Sin historial» en vez del nivel.
+
 ## Instalación local
 
 Requiere que la base ya tenga el esquema (`python -m merma_etl esquema` en `../datos`).

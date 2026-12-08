@@ -413,7 +413,7 @@ class Accion:
 
 def simular_siguiente_dia(productos: list[ProductoMixto], lotes_por_sku: dict[str, list[Lote]], dia: date,
                           acciones: list[Accion], semilla: int, cajas: bool = True,
-                          controles: dict[str, list[Lote]] | None = None) -> dict:
+                          con_controles: bool = False) -> dict:
     """Parte pura del modo diario: simula `dia` desde el stock por lote del cierre anterior.
 
     Devuelve {'stock', 'ventas', 'merma'} (listas de filas) y 'aplicadas' (acciones usadas)."""
@@ -423,7 +423,9 @@ def simular_siguiente_dia(productos: list[ProductoMixto], lotes_por_sku: dict[st
         por_sku.setdefault(a.sku, []).append(a)
     stock, ventas, merma, aplicadas = [], [], [], []
     for p in sorted(productos, key=lambda x: x.sku):
-        lotes = [list(l) for l in lotes_por_sku.get(p.sku, [])]
+        # Del que vence primero al último, como en la carga histórica: la merma por deterioro
+        # sale del primer lote, así que el orden debe ser siempre el mismo (determinismo)
+        lotes = [list(l) for l in sorted(lotes_por_sku.get(p.sku, []), key=lambda l: (l[1], l[2]))]
         propias = por_sku.get(p.sku, [])
         retiros = [(a.lote, a.unidades) for a in propias if a.accion == "retiro"]
         rebaja = sum(a.unidades for a in propias if a.accion == "rebaja")
@@ -433,25 +435,95 @@ def simular_siguiente_dia(productos: list[ProductoMixto], lotes_por_sku: dict[st
         if vendido > 0:
             ventas.append({"fecha": dia.isoformat(), "sku": p.sku, "unidades": str(vendido)})
         merma += [{"fecha": dia.isoformat(), "sku": p.sku, "cantidad": str(c), "motivo": m} for c, m in mermas]
-    # Los productos de control no tienen movimientos: conservan sus lotes y su venta diaria fija
-    for sku, lotes in sorted((controles or {}).items()):
-        stock += _filas_stock(dia, sku, lotes)
-        vpd = g.CONTROL_VPD if sku == g.CONTROL.sku else g.CONTROL_FEFO_VPD
-        ventas.append({"fecha": dia.isoformat(), "sku": sku, "unidades": str(vpd)})
+    # Los productos de control se renuevan cada día respecto del cálculo siguiente (dia + 1),
+    # igual que en la carga histórica: así cada cálculo da los resultados del informe
+    # (UR 45 e IR 0,375; y el caso FEFO). Si conservaran sus lotes, se acercarían al retiro.
+    if con_controles:
+        s, v = _control_dia(dia, dia + timedelta(days=1))
+        stock += s
+        ventas += v
     return {"stock": stock, "ventas": ventas, "merma": merma, "aplicadas": aplicadas}
 
 
-def generar_dia(url: str, carpeta: Path, fecha: date | None = None, salida: Path | None = None) -> dict:
-    """Genera los archivos del día siguiente al último cierre cargado en la base."""
-    import psycopg  # solo el modo diario necesita la base
+_COLUMNAS_SIMULACION = ["sku", "ean", "descripcion", "area", "origen", "unidades_totales", "ut", "costo",
+                        "vida_util", "demanda", "sobrepedido", "antic", "dias_propios", "tipo_retiro", "origen_dias"]
+
+
+def registrar_simulacion(url: str, carpeta: Path) -> dict:
+    """Copia al esquema simulacion los parámetros que escribió generar-mixto
+    (parametros_generacion.json y simulacion_productos.csv). Reemplaza lo que hubiera."""
+    import psycopg
 
     carpeta = Path(carpeta)
-    salida = Path(salida or carpeta)
     parametros = json.loads((carpeta / "parametros_generacion.json").read_text(encoding="utf-8"))
     productos = leer_productos_simulacion(carpeta)
+    sel = parametros.get("seleccion") or {}
+    if sel.get("archivo"):  # en la base, solo el nombre del archivo (no la ruta local)
+        sel = parametros["seleccion"] = {**sel, "archivo": Path(sel["archivo"]).name}
     with psycopg.connect(url) as conn:
-        ultimo = conn.execute("SELECT max(t.fecha) FROM dw.hechos_inventario i "
-                              "JOIN dw.dim_tiempo t USING (fecha_key)").fetchone()[0]
+        conn.execute("DELETE FROM simulacion.producto")
+        conn.execute("""
+            INSERT INTO simulacion.parametro (parametro_id, semilla, fecha_desde, fecha_hasta, cajas_completas_ut,
+                                              seleccion_archivo, seleccion_sha256, parametros, registrado_en)
+            VALUES (1, %s, %s, %s, %s, %s, %s, %s, now())
+            ON CONFLICT (parametro_id) DO UPDATE SET
+                semilla = EXCLUDED.semilla, fecha_desde = EXCLUDED.fecha_desde, fecha_hasta = EXCLUDED.fecha_hasta,
+                cajas_completas_ut = EXCLUDED.cajas_completas_ut, seleccion_archivo = EXCLUDED.seleccion_archivo,
+                seleccion_sha256 = EXCLUDED.seleccion_sha256, parametros = EXCLUDED.parametros,
+                registrado_en = now()""",
+            (parametros["semilla"], parametros["fecha_inicio"], parametros["fecha_fin"],
+             parametros["opciones"]["cajas_completas_ut"], sel.get("archivo"),
+             sel.get("sha256"), json.dumps(parametros, ensure_ascii=False)))
+        with conn.cursor() as cur:
+            cur.executemany(
+                f"INSERT INTO simulacion.producto ({', '.join(_COLUMNAS_SIMULACION)}) "
+                f"VALUES ({', '.join(['%s'] * len(_COLUMNAS_SIMULACION))})",
+                [tuple(getattr(p, c) if c not in ("ean", "tipo_retiro", "origen_dias") else (getattr(p, c) or None)
+                       for c in _COLUMNAS_SIMULACION) for p in productos])
+    return {"semilla": parametros["semilla"], "productos": len(productos)}
+
+
+def leer_simulacion_base(conn) -> tuple[dict, list[ProductoMixto]]:
+    """Parámetros y productos de la simulación guardados en el esquema simulacion."""
+    fila = conn.execute("SELECT parametros FROM simulacion.parametro WHERE parametro_id = 1").fetchone()
+    if fila is None:
+        raise ValueError("la base no tiene los parámetros de la simulación: ejecute registrar-simulacion "
+                         "con la carpeta que escribió generar-mixto")
+    parametros = fila[0] if isinstance(fila[0], dict) else json.loads(fila[0])
+    productos = [ProductoMixto(
+        sku=r[0], ean=r[1] or "", descripcion=r[2], area=r[3], origen=r[4], unidades_totales=float(r[5]),
+        ut=int(r[6]), costo=int(r[7]), vida_util=int(r[8]), demanda=float(r[9]), sobrepedido=float(r[10]),
+        antic=int(r[11]), dias_propios=None if r[12] is None else int(r[12]), tipo_retiro=r[13] or "",
+        origen_dias=r[14] or "")
+        for r in conn.execute(f"SELECT {', '.join(_COLUMNAS_SIMULACION)} FROM simulacion.producto ORDER BY sku")]
+    return parametros, productos
+
+
+def ultimo_cierre(conn) -> date | None:
+    """Fecha del último stock cargado en el DW."""
+    return conn.execute("SELECT max(t.fecha) FROM dw.hechos_inventario i "
+                        "JOIN dw.dim_tiempo t USING (fecha_key)").fetchone()[0]
+
+
+def generar_dia(url: str, carpeta: Path | None = None, fecha: date | None = None,
+                salida: Path | None = None) -> dict:
+    """Genera los archivos del día siguiente al último cierre cargado en la base.
+
+    Los parámetros de la simulación se leen de `carpeta` (archivos de generar-mixto) o,
+    sin carpeta, del esquema simulacion de la base; en ese caso hay que indicar `salida`."""
+    import psycopg  # solo el modo diario necesita la base
+
+    if carpeta is None and salida is None:
+        raise ValueError("sin carpeta de parámetros hay que indicar la carpeta de salida")
+    salida = Path(salida or carpeta)
+    with psycopg.connect(url) as conn:
+        if carpeta is not None:
+            carpeta = Path(carpeta)
+            parametros = json.loads((carpeta / "parametros_generacion.json").read_text(encoding="utf-8"))
+            productos = leer_productos_simulacion(carpeta)
+        else:
+            parametros, productos = leer_simulacion_base(conn)
+        ultimo = ultimo_cierre(conn)
         if ultimo is None:
             raise ValueError("la base no tiene inventario cargado: cargue primero la base mixta histórica")
         dia = ultimo + timedelta(days=1)
@@ -463,7 +535,8 @@ def generar_dia(url: str, carpeta: Path, fecha: date | None = None, salida: Path
                 FROM dw.hechos_inventario i
                 JOIN dw.dim_producto p USING (producto_key)
                 JOIN dw.dim_tiempo tv ON tv.fecha_key = i.fecha_vencimiento_key
-                WHERE i.fecha_key = %s AND i.stock > 0""", (int(ultimo.strftime("%Y%m%d")),)):
+                WHERE i.fecha_key = %s AND i.stock > 0
+                ORDER BY p.sku, tv.fecha, i.lote""", (int(ultimo.strftime("%Y%m%d")),)):
             lotes_por_sku.setdefault(sku, []).append([int(cant), venc, lote])
         # Acciones de las alertas atendidas ese día (hora de Chile), sin importar la fecha de la alerta
         acciones = [Accion(*f) for f in conn.execute("""
@@ -471,9 +544,8 @@ def generar_dia(url: str, carpeta: Path, fecha: date | None = None, salida: Path
                 FROM app.alerta a JOIN dw.dim_producto p USING (producto_key)
                 WHERE a.estado = 'atendida' AND (a.atendida_en AT TIME ZONE %s)::date = %s
                 ORDER BY a.atendida_en, a.alerta_id""", (ZONA_HORARIA, dia))]
-    controles = {s: lotes_por_sku.get(s, []) for s in sorted(g.CONTROLES)}
     resultado = simular_siguiente_dia(productos, lotes_por_sku, dia, acciones, parametros["semilla"],
-                                      parametros["opciones"]["cajas_completas_ut"], controles)
+                                      parametros["opciones"]["cajas_completas_ut"], True)
     salida.mkdir(parents=True, exist_ok=True)
     _escribir_dia(salida, dia, resultado["stock"], resultado["ventas"], resultado["merma"])
     return {"fecha": dia, "ultimo_cierre": ultimo, "acciones": acciones, "aplicadas": resultado["aplicadas"],

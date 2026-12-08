@@ -12,6 +12,9 @@ EstadoAlerta = Literal["pendiente", "revisada", "atendida"]
 OrigenAlerta = Literal["automatica", "jefatura"]
 Instruccion = Literal["retirar", "rebajar", "reubicar", "revisar"]
 Accion = Literal["retiro", "rebaja", "reubicacion", "sin_accion"]
+EstadoCalculo = Literal["completo", "parcial", "sin_historial"]
+OrigenDias = Literal["tabla", "respaldo", "area"]
+OrigenProducto = Literal["real", "simulado"]
 
 
 class Token(BaseModel):
@@ -71,12 +74,16 @@ class ProductoRiesgo(BaseModel):
     ur: float = Field(description="Unidades en riesgo (suma de los lotes)")
     ir: float = Field(description="Índice de riesgo, entre 0 y 1")
     nivel: Nivel
+    estado_calculo: Literal["completo", "parcial"] = Field(
+        "completo", description="parcial: la VPD usa menos de n días (producto nuevo o con días sin inventario)")
+    dias_historial: int = Field(description="Días con inventario dentro de la ventana de la VPD")
 
 
 class ResumenNiveles(BaseModel):
     alto: int = 0
     medio: int = 0
     bajo: int = 0
+    sin_historial: int = Field(0, description="Productos sin historial: no tienen índice y no aparecen en la lista")
 
 
 class ListadoRiesgo(BaseModel):
@@ -120,7 +127,8 @@ class DetalleProducto(BaseModel):
     stock: float | None
     fecha_vencimiento: date | None = Field(description="Vencimiento del lote que vence primero")
     dias_hasta_vencimiento: int | None = Field(description="Días restantes de vida útil")
-    dias_anticipacion: int = Field(description="Criterio de retiro de la categoría")
+    dias_anticipacion: int = Field(description="Días de anticipación vigentes: los del producto si los tiene; "
+                                               "si no, los de su categoría")
     fecha_retiro: date | None
     dhr: int | None = Field(description="Días hasta retiro")
     vpd: float | None = Field(description="Venta promedio diaria")
@@ -134,6 +142,17 @@ class DetalleProducto(BaseModel):
     merma_30_dias: float = Field(description="Unidades mermadas en los últimos 30 días")
     merma_30_dias_costo: float = Field(description="Costo de la merma de los últimos 30 días ($)")
     lotes: list[LoteRiesgo] = Field(default_factory=list, description="Lotes con stock, del que vence primero al último")
+    # Agregados en el paso 6c (base mixta); los anteriores no cambian
+    estado_calculo: EstadoCalculo | None = Field(
+        None, description="completo, parcial o sin_historial (sin índice: indicadores en null); "
+                          "null si el producto aún no tiene cálculo")
+    dias_historial: int | None = Field(None, description="Días con inventario dentro de la ventana de la VPD")
+    ean: str | None = Field(None, description="Código de barras (8 a 14 dígitos, con sus ceros iniciales)")
+    tipo_retiro: str | None = Field(None, description="Fila de la tabla de retiro que define los días de anticipación")
+    origen_dias: OrigenDias | None = Field(
+        None, description="tabla: tabla de retiro de la tienda; respaldo: valor de respaldo del área; "
+                          "area: el producto usa el calendario de su categoría; null: sin dato")
+    origen: OrigenProducto | None = Field(None, description="real (producto de la sucursal) o simulado")
 
 
 class DiaHistorial(BaseModel):

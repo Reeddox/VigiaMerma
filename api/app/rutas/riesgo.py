@@ -22,7 +22,10 @@ def listado(nivel: list[Nivel] | None = Query(None, description="Filtrar por niv
     con su nivel y los días hasta el retiro. Incluye el conteo por nivel.
 
     El rol operativo recibe solo los productos de sus áreas, y el conteo por nivel
-    usa ese mismo filtro; sin áreas asignadas, la lista viene vacía (RF-38)."""
+    usa ese mismo filtro; sin áreas asignadas, la lista viene vacía (RF-38).
+
+    Los productos sin historial no tienen índice: no están en la lista, pero el resumen
+    trae cuántos son (sin_historial), con el mismo filtro por área."""
     areas = areas_visibles(usuario)
     cab = conn.execute("""
         SELECT max(fecha_key) AS fk FROM dw.hechos_riesgo""").fetchone()
@@ -38,9 +41,15 @@ def listado(nivel: list[Nivel] | None = Query(None, description="Filtrar por niv
         SELECT nivel, count(*) AS n FROM dw.v_riesgo
         WHERE fecha_key = %(fk)s AND (%(areas)s::text[] IS NULL OR categoria_codigo = ANY(%(areas)s::text[]))
         GROUP BY nivel""", {"fk": fk, "areas": areas})}
+    conteo["sin_historial"] = conn.execute("""
+        SELECT count(*) AS n FROM dw.hechos_riesgo r JOIN dw.dim_producto p USING (producto_key)
+        WHERE r.fecha_key = %(fk)s AND r.estado_calculo = 'sin_historial'
+          AND (%(areas)s::text[] IS NULL OR p.categoria_codigo = ANY(%(areas)s::text[]))""",
+        {"fk": fk, "areas": areas}).fetchone()["n"]
 
     filas = conn.execute("""
-        SELECT sku, descripcion, categoria, unidad_medida, stock, lotes, fecha_vencimiento, dhr, ur, ir, nivel
+        SELECT sku, descripcion, categoria, unidad_medida, stock, lotes, fecha_vencimiento, dhr, ur, ir, nivel,
+               estado_calculo, dias_historial
         FROM dw.v_riesgo
         WHERE fecha_key = %(fk)s
           AND (%(niveles)s::text[] IS NULL OR nivel = ANY(%(niveles)s::text[]))

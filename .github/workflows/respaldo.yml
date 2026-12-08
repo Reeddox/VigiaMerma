@@ -1,0 +1,85 @@
+# Respaldo diario de la base (RNF-10): pg_dump cifrado con gpg, guardado como artefacto 7 días.
+#
+# Horario: 10:00 UTC, una hora después del ETL diario (etl_diario.yml), para que nunca
+# coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del día.
+# Respalda los esquemas del sistema: staging, dw, app y simulacion (no los internos de Supabase).
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   DATABASE_URL    pooler de Supabase en modo sesión (puerto 5432), con ?sslmode=require
+#   RESPALDO_CLAVE  frase para cifrar el respaldo (guárdenla también fuera de GitHub:
+#                   sin ella el respaldo no se puede restaurar)
+#
+# El artefacto queda cifrado. Para restaurarlo: herramientas/restaurar_respaldo.py
+# (procedimiento en docs/operacion/respaldo_restauracion.md).
+name: Respaldo
+
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+    steps:
+      - name: Secretos
+        run: |
+          for s in DATABASE_URL RESPALDO_CLAVE; do
+            if [ -z "${!s}" ]; then echo "::error::Falta el secreto $s"; exit 1; fi
+          done
+
+      - name: Cliente de PostgreSQL de la misma versión que el servidor
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          MAYOR=$(psql "$DATABASE_URL" -XAtc "SELECT current_setting('server_version_num')::int / 10000")
+          echo "Servidor PostgreSQL $MAYOR"
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-$MAYOR" >/dev/null
+          echo "PG_BIN=/usr/lib/postgresql/$MAYOR/bin" >> "$GITHUB_ENV"
+          "/usr/lib/postgresql/$MAYOR/bin/pg_dump" --version
+
+      - name: pg_dump cifrado
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/respaldo"
+          nombre="vigiamerma_$(date -u +%Y%m%d_%H%M).dump.gpg"
+          "$PG_BIN/pg_dump" --format=custom --no-owner --no-privileges \
+              --schema=staging --schema=dw --schema=app --schema=simulacion "$DATABASE_URL" \
+            | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                  --passphrase-fd 3 --output "$RUNNER_TEMP/respaldo/$nombre" 3< <(printf '%s' "$RESPALDO_CLAVE")
+          ls -l "$RUNNER_TEMP/respaldo"
+
+      - name: Conteos para verificar la restauración
+        run: |
+          psql "$DATABASE_URL" -XAt -F ';' -c "
+            SELECT n.nspname || '.' || c.relname,
+                   (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM %I.%I', n.nspname, c.relname),
+                                                       false, true, '')))[1]::text
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE c.relkind = 'r' AND n.nspname IN ('staging', 'dw', 'app', 'simulacion')
+            ORDER BY 1" > "$RUNNER_TEMP/respaldo/conteos.txt"
+          wc -l "$RUNNER_TEMP/respaldo/conteos.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: ${{ runner.temp }}/respaldo/
+          retention-days: 7
+          if-no-files-found: error

@@ -52,11 +52,17 @@ def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
         SELECT fecha_calculo, stock, fecha_vencimiento, dias_hasta_vencimiento, dhr, vpd, dc, ur, ir, nivel
         FROM dw.v_riesgo
         WHERE producto_key = %s AND fecha_key = {_ULTIMO}""", (p["producto_key"],)).fetchone() or {}
+    # El estado sale de hechos_riesgo: v_riesgo no trae los productos sin historial
+    estado = conn.execute(f"""
+        SELECT r.estado_calculo, r.dias_historial, t.fecha AS fecha_calculo, r.stock
+        FROM dw.hechos_riesgo r JOIN dw.dim_tiempo t USING (fecha_key)
+        WHERE r.producto_key = %s AND r.fecha_key = {_ULTIMO}""", (p["producto_key"],)).fetchone() or {}
+
     merma = conn.execute("""
         SELECT coalesce(sum(m.cantidad), 0) AS cantidad, coalesce(sum(m.costo_total), 0) AS costo
         FROM dw.hechos_merma m JOIN dw.dim_tiempo t USING (fecha_key)
         WHERE m.producto_key = %s AND t.fecha > %s""",
-        (p["producto_key"], (ind.get("fecha_calculo") or date.today()) - timedelta(days=30))).fetchone()
+        (p["producto_key"], (ind.get("fecha_calculo") or estado.get("fecha_calculo") or date.today()) - timedelta(days=30))).fetchone()
 
     lotes = conn.execute(f"""
         SELECT lote, fecha_vencimiento, dhr, stock, unidades_vendibles, ur,
@@ -69,13 +75,16 @@ def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
     return DetalleProducto(
         **{k: p[k] for k in ("sku", "descripcion", "categoria", "marca", "unidad_medida", "costo_unitario",
                              "dias_anticipacion", "dias_vpd", "umbral_medio", "umbral_alto")},
-        fecha_calculo=ind.get("fecha_calculo"), stock=ind.get("stock"), fecha_vencimiento=venc,
+        fecha_calculo=ind.get("fecha_calculo") or estado.get("fecha_calculo"),
+        stock=ind.get("stock") if ind else estado.get("stock"), fecha_vencimiento=venc,
         dias_hasta_vencimiento=ind.get("dias_hasta_vencimiento"),
         fecha_retiro=venc - timedelta(days=p["dias_anticipacion"]) if venc else None,
         dhr=ind.get("dhr"), vpd=ind.get("vpd"), dc=ind.get("dc"), ur=ind.get("ur"), ir=ind.get("ir"),
         nivel=ind.get("nivel"),
         merma_30_dias=merma["cantidad"], merma_30_dias_costo=merma["costo"],
         lotes=[LoteRiesgo(**l) for l in lotes],
+        estado_calculo=estado.get("estado_calculo"), dias_historial=estado.get("dias_historial"),
+        ean=p["ean"], tipo_retiro=p["tipo_retiro"], origen_dias=p["origen_dias"], origen=p["origen"],
     )
 
 

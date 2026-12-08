@@ -77,7 +77,8 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
       - cuántas unidades no alcanzarían a venderse, con el % del stock como dato secundario.
    4. **Últimos 30 días:** merma en unidades y en $.
    5. **Botones:** *Ver historial* y, para la jefatura y el administrador, *Enviar alerta al área*.
-   6. **¿Cómo se calcula?** (plegado): siglas, fórmulas, umbrales de nivel y fecha del cálculo.
+   6. **¿Cómo se calcula?** (plegado): siglas, fórmulas, umbrales de nivel, fecha del cálculo y el **criterio de retiro** con su origen, por ejemplo *"Criterio de retiro: Retiro por fecha, 5 días antes del vencimiento (tabla de retiro de Tottus)"* o *"(respaldo del área)"*.
+   - **Historial incompleto (RF-21):** si el cálculo es `parcial`, el encabezado muestra la nota *"Historial de X días"* y la venta diaria se explica con esos días. Si es `sin_historial`, en vez del nivel va la etiqueta gris *"Sin historial"* y la frase de riesgo dice que todavía no hay ventas suficientes para calcularlo.
 4. **Historial.** Gráfico simple de barras de ventas y merma por día (dibujado con `CustomPaint`, sin librerías de gráficos) y lista de días con stock, ventas y merma.
 5. **Alertas** (lista de tareas).
    - **Por hacer:** alertas pendientes y vistas.
@@ -180,6 +181,8 @@ Admite `?nivel=alto&nivel=medio`, `categoria=lacteos` y `limite=200`.
 
 `dhr` y `fecha_vencimiento` pueden venir en `null` si no hay stock. La lista ya viene ordenada de mayor a menor `ir`.
 
+Desde la base mixta (paso 6c), cada producto trae además `estado_calculo` (`completo` o `parcial`) y `dias_historial`, y `resumen` trae `sin_historial`: los productos sin historial **no** aparecen en `productos` ni en `total` (`total = alto + medio + bajo`). Si hay alguno, el listado muestra el aviso *"N productos sin historial no aparecen en la lista: todavía no tienen días de venta para calcular su riesgo."*. Si la API no trae estos campos, la app asume `completo` y 0.
+
 Para el rol `operativo`, `productos`, `total` y `resumen` cuentan solo los productos de sus áreas. Sin áreas, `productos` viene vacío y el resumen en cero; `fecha_calculo` viene igual.
 
 ### `GET /productos?q=yogur&categoria=lacteos`
@@ -209,6 +212,8 @@ Responde 404 si el producto no existe.
 ```
 
 Los indicadores (`stock`, `vpd`, `dhr`, `dc`, `ur`, `ir`, `nivel`, las fechas) pueden venir en `null` si el producto no tiene cálculo. `dc` es `null` si la VPD es 0.
+
+También trae, todos opcionales: `estado_calculo` (`completo`, `parcial` o `sin_historial`; en este último caso `nivel` viene en `null`), `dias_historial`, `ean`, `tipo_retiro`, `origen_dias` (`tabla`, `respaldo` o `area`) y `origen` (`real` o `simulado`). `dias_anticipacion` son los días propios del producto si los tiene.
 
 ### `GET /productos/{sku}/historial?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`
 
@@ -320,6 +325,7 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | *Enviar alerta al área* en el detalle (jefatura y administrador): instrucción, lote opcional de los lotes del producto y comentario; la pestaña *Alertas* se recarga al volver a ella | RF-39 | `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
 | Notificaciones push con Firebase Cloud Messaging: suscripción del operativo a los temas de sus áreas (y desuscripción al cerrar sesión, al vencer la sesión o al cambiar las áreas), permiso de Android 13, apertura de *Alertas* al tocar la notificación y aviso con *Ver* cuando llega con la app abierta | RF-40 | `test/servicios/notificaciones_test.dart`, `test/estado/sesion_notificaciones_test.dart`, `test/pantallas/notificaciones_push_test.dart` |
 | Rediseño para el personal de sala. Reemplaza lo anterior donde no coincide. Incluye: lenguaje sin siglas; listado por secciones según cuándo actuar y tarjetas con la acción; información del cálculo tras un ícono; detalle con *Qué hacer* (lotes como tarjetas), *¿Por qué está en riesgo?* y *¿Cómo se calcula?*; alertas como tareas (*Por hacer*/*Hechas*, botón *Listo* con el formulario prellenado, vista automática del operativo y número en la barra inferior); textos de 14 sp o más y botones de 48 dp | RF-03, RF-27, RF-29, RF-34, RF-36, RF-39 | `test/utilidades/lenguaje_test.dart`, `test/pantallas/pantalla_listado_test.dart`, `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
+| Base mixta: criterio de retiro con su origen en *¿Cómo se calcula?*; nota *Historial de X días* con cálculo parcial; etiqueta gris *Sin historial* en el detalle; aviso en el listado con la cantidad de productos sin historial; compatible con la API anterior | RF-20, RF-21, RF-36 | `test/pantallas/base_mixta_test.dart` |
 
 ### Pendiente
 

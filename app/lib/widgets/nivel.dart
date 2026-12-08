@@ -87,3 +87,28 @@ class EtiquetaNivel extends StatelessWidget {
     );
   }
 }
+
+/// Etiqueta gris «Sin historial»: el producto no tiene días con inventario en
+/// la ventana de la VPD, así que no tiene índice ni nivel.
+class EtiquetaSinHistorial extends StatelessWidget {
+  const EtiquetaSinHistorial({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: esquema.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        'Sin historial',
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: esquema.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}

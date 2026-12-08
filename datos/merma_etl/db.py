@@ -13,7 +13,7 @@ def conectar(url: str) -> psycopg.Connection:
 
 
 def archivos_esquema(carpeta: Path = CARPETA_SQL) -> list[Path]:
-    """Scripts 01_…10_ en orden (la carpeta sql/opcional no se aplica sola)."""
+    """Scripts 01_…11_ en orden (la carpeta sql/opcional no se aplica sola)."""
     return sorted(p for p in Path(carpeta).glob("[0-9][0-9]_*.sql"))
 
 
@@ -28,9 +28,9 @@ def aplicar_esquema(url: str, carpeta: Path = CARPETA_SQL) -> list[str]:
 
 
 def eliminar_esquema(url: str) -> None:
-    """Borra los tres esquemas. Solo para pruebas o para reinstalar desde cero."""
+    """Borra todos los esquemas del sistema. Solo para pruebas o para reinstalar desde cero."""
     with psycopg.connect(url, autocommit=True) as conn:
-        conn.execute("DROP SCHEMA IF EXISTS staging, app, dw CASCADE")
+        conn.execute("DROP SCHEMA IF EXISTS staging, app, dw, simulacion CASCADE")
 
 
 def reiniciar_dw(url: str, carpeta: Path = CARPETA_SQL) -> list[str]:
@@ -41,7 +41,8 @@ def reiniciar_dw(url: str, carpeta: Path = CARPETA_SQL) -> list[str]:
     enviadas por la jefatura y la atención registrada en ellas: apuntan a productos y
     fechas del DW, que se regeneran con llaves nuevas, y no se pueden recuperar.
     Conserva usuarios, roles, categorías, áreas asignadas (app.usuario_area), umbrales
-    y el registro de accesos. Luego vuelve a aplicar todos los scripts.
+    y el registro de accesos. El esquema simulacion tampoco se toca: registrar-simulacion
+    reemplaza su contenido. Luego vuelve a aplicar todos los scripts.
     """
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute("DROP SCHEMA IF EXISTS dw, staging CASCADE")

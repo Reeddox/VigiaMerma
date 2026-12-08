@@ -112,6 +112,14 @@ class _PantallaListadoState extends State<PantallaListado> {
                   texto: _estado.error!,
                   error: true,
                 ),
+              if (_estado.listado!.resumen.sinHistorial > 0)
+                _Aviso(
+                  key: const ValueKey('aviso_sin_historial'),
+                  icono: Icons.history_toggle_off,
+                  texto: textoAvisoSinHistorial(
+                    _estado.listado!.resumen.sinHistorial,
+                  ),
+                ),
               _Filtros(estado: _estado, buscador: _buscador),
               const Divider(height: 1),
               Expanded(

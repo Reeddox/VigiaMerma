@@ -3,6 +3,7 @@
 /// la sección "¿Cómo se calcula?" del detalle).
 library;
 
+import '../modelos/estado_calculo.dart';
 import '../modelos/listado_riesgo.dart';
 import '../modelos/nivel_riesgo.dart';
 import 'formato.dart';
@@ -176,3 +177,39 @@ String textoUnidadesEnRiesgo(double? ur, String unidadMedida) {
       : 'no alcanzarían';
   return '${formatearCantidad(ur, unidadMedida)} $verbo a venderse';
 }
+
+/// Criterio de retiro con su origen, para "¿Cómo se calcula?":
+/// - `Yogurt, leche cultivada: 10 días (tabla de retiro de Tottus)`
+/// - `Pan de molde variedades y especiales: 2 días (respaldo del área)`
+/// - `Lácteos: 10 días (respaldo del área)`, si el producto no tiene fila propia.
+///
+/// De [tipoRetiro] se quita el departamento (`Lácteos: Yogurt…` → `Yogurt…`).
+/// Sin origen conocido no se agrega el paréntesis.
+String textoCriterioRetiro({
+  required String? tipoRetiro,
+  required int dias,
+  required OrigenDias? origen,
+  required String categoria,
+}) {
+  final fila = (tipoRetiro ?? '').trim();
+  final separador = fila.indexOf(': ');
+  final nombre = fila.isEmpty
+      ? categoria
+      : (separador >= 0 ? fila.substring(separador + 2) : fila);
+  final de = switch (origen) {
+    OrigenDias.tabla => ' (tabla de retiro de Tottus)',
+    OrigenDias.respaldo || OrigenDias.area => ' (respaldo del área)',
+    null => '',
+  };
+  return '$nombre: ${textoDias(dias)}$de';
+}
+
+/// Nota del cálculo parcial: `Historial de 3 días`.
+String textoHistorial(int dias) => 'Historial de ${textoDias(dias)}';
+
+/// Aviso del listado: cuántos productos quedaron fuera por no tener historial.
+String textoAvisoSinHistorial(int cantidad) => cantidad == 1
+    ? '1 producto sin historial no aparece en la lista: todavía no tiene '
+          'días de venta para calcular su riesgo.'
+    : '$cantidad productos sin historial no aparecen en la lista: todavía no '
+          'tienen días de venta para calcular su riesgo.';

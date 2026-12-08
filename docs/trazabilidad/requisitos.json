@@ -34,7 +34,11 @@
       "estado": "pendiente"
     },
     "programacion": {
-      "nombre": "Ejecución programada del ETL (06:00)",
+      "nombre": "Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo",
+      "estado": "pendiente"
+    },
+    "respaldo": {
+      "nombre": "Respaldo diario en GitHub Actions: flujo listo y restauración ensayada en local; falta activarlo y restaurar un artefacto real",
       "estado": "pendiente"
     },
     "nube": {
@@ -593,7 +597,7 @@
       "criterio": "Respaldo diario y restauración en máximo 24 horas.",
       "sprint": 8,
       "componentes": [
-        "nube"
+        "respaldo"
       ],
       "valida": "Gerente de Tienda y profesor guía"
     }
