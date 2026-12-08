@@ -1,0 +1,14 @@
+Paso 6a: propuesta de productos reales para la base mixta. En este paso NO cambies el repositorio; solo analiza y genera un archivo de revisión.
+
+Archivos (fuera del repositorio; no los copies al repo ni subas su contenido):
+- C:\Users\elpav\Documents\VigiaMerma_datos_reales\Frescos.xlsx (hoja frescos: SKU, EAN, DESCRIPTION, UNIDADES, UT)
+- C:\Users\elpav\Documents\VigiaMerma_datos_reales\Tabla_retiro_revisada.xlsx (hojas "Tabla de retiro" y "Propuesta 9 áreas")
+
+1. Lee SKU y EAN como texto, conservando los ceros iniciales. Agrupa por SKU: descripción, UT, UNIDADES totales y cantidad de filas (los SKU repetidos pueden ser cajas de distintos pallets; no son duplicados).
+2. Excluye graneles y productos que se venden por peso (por ejemplo, descripción que termina en "KG" o dice "GRANEL"). Los envasados de peso fijo (por ejemplo "MALLA 1 KG") sí sirven. Si hay duda, márcalo para revisión.
+3. Clasifica cada SKU en una de las 9 áreas por palabras clave, usando los códigos de app.categoria (lacteos, quesos, panaderia, pasteleria, platos_preparados, carnes, pescados, frutas_verduras, congelados), con confianza alta o baja.
+4. Asigna a cada producto la fila de la tabla de retiro que le corresponde y sus días de anticipación. Si no hay fila clara, usa el respaldo del área (hoja "Propuesta 9 áreas") y márcalo como "respaldo".
+5. Propón entre 8 y 10 productos por área, variados y priorizando los de más UNIDADES totales. Indica cuántos faltan en cada área (pescados y congelados probablemente no tengan) para completarlos con productos simulados.
+6. Genera VigiaMerma_datos_reales\seleccion_productos_propuesta.xlsx con una fila por SKU y estas columnas exactas: sku, ean, descripcion, area, confianza, tipo_retiro, dias_anticipacion, origen_dias (tabla o respaldo), unidades_totales, ut, seleccionado (si/no), observaciones. Es para que Sebastián lo revise; el paso siguiente leerá este mismo formato.
+
+Muéstrame un resumen por área: total de productos, seleccionados y cuántos faltan.

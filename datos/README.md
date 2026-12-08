@@ -9,20 +9,23 @@ Esta carpeta contiene la primera pieza del sistema:
 |---|---|---|
 | Esquema PostgreSQL (`staging`, `dw`, `app`) | `sql/` | RF-09, RF-12, RF-14 a RF-19 |
 | Generador de datos de prueba con errores a propósito | `merma_etl/generador.py` | — |
+| Base mixta (productos y calendario reales, movimientos simulados) y modo diario | `merma_etl/generador_mixto.py` | RF-42 |
+| Cumplimiento de alertas para Power BI | `sql/10_base_mixta.sql` (`app.v_cumplimiento_alertas`) | RF-41 |
 | ETL: extracción, validación, estandarización, carga incremental, bitácora | `merma_etl/` | RF-06 a RF-13 |
 | Índice de riesgo y alertas | `merma_etl/indice.py`, `merma_etl/carga.py` | RF-20 a RF-27, RF-36 |
-| Pruebas automáticas (152) | `tests/` | — |
+| Pruebas automáticas (216) | `tests/` | — |
 
 La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcleo y se construyen después.
 
 ```
 datos/
 ├── sql/
-│   ├── 01_esquemas.sql … 08_api.sql      # se aplican en orden; son idempotentes
+│   ├── 01_esquemas.sql … 10_base_mixta.sql  # se aplican en orden; son idempotentes
 │   └── opcional/rol_lectura_powerbi.sql  # usuario de solo lectura para Power BI
 ├── merma_etl/
 │   ├── __main__.py      # línea de comandos
 │   ├── generador.py     # datos de prueba
+│   ├── generador_mixto.py # base mixta y modo diario
 │   ├── extraccion.py    # lectura de CSV / Excel
 │   ├── normalizacion.py # estandarización de SKU, fechas, números, categorías, motivos
 │   ├── validacion.py    # reglas de calidad (función pura, sin base de datos)
@@ -79,6 +82,8 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 |---|---|
 | `python -m merma_etl esquema` | Crea o actualiza los esquemas. Se puede repetir sin perder datos. |
 | `python -m merma_etl generar [--fecha-fin AAAA-MM-DD] [--dias 60] [--semilla 42] [--formato csv\|xlsx] [--sin-errores] [--salida carpeta]` | Genera archivos de prueba. |
+| `python -m merma_etl generar-mixto --seleccion archivo.xlsx --salida carpeta [--desde 2026-09-01] [--hasta 2026-11-30] [--semilla 2026] [--sin-cajas]` | Genera la base mixta (ver sección 5.1). |
+| `python -m merma_etl generar-dia --carpeta carpeta [--fecha AAAA-MM-DD]` | Genera los archivos de un día desde el último cierre cargado, aplicando las alertas atendidas ese día (ver sección 5.2). |
 | `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD]` | Ejecuta el ETL completo y calcula el índice. |
 | `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
 | `python -m merma_etl resumen` | Muestra la última ejecución y los 15 productos de mayor riesgo. |
@@ -117,7 +122,7 @@ Cuando el ETL corra como *Cron Job* en Render, la clave se sube como **Secret Fi
    Si la contraseña tiene caracteres como `@`, `#` o `/`, escríbalos codificados (`%40`, `%23`, `%2F`).
 4. Cree los esquemas, de una de estas dos formas:
    - Desde su computador: `python -m merma_etl esquema`
-   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/08_…`, **en orden**.
+   - Desde el **SQL Editor** de Supabase: pegue y ejecute `sql/01_…` a `sql/10_…`, **en orden**.
 5. Cargue los datos de prueba: `python -m merma_etl generar` y `python -m merma_etl cargar`.
 6. (Opcional) Usuario de solo lectura para Power BI: edite la contraseña en `sql/opcional/rol_lectura_powerbi.sql` y ejecútelo una vez en el SQL Editor.
 
@@ -134,7 +139,7 @@ python -m pytest                    # pruebas unitarias; las de integración se 
 Para incluir las pruebas de integración (necesitan PostgreSQL), defina `TEST_DATABASE_URL` en `.env` apuntando a una base **cuyo nombre contenga `test`** (p. ej. `merma_test`). Las pruebas borran y recrean los esquemas de esa base; la regla del nombre evita ejecutarlas por error sobre la base de trabajo.
 
 ```bash
-python -m pytest                    # con TEST_DATABASE_URL definida: 184 pruebas
+python -m pytest                    # con TEST_DATABASE_URL definida: 216 pruebas
 python -m pytest -m "not integracion"   # solo unitarias
 ```
 
@@ -145,6 +150,8 @@ python -m pytest -m "not integracion"   # solo unitarias
 | `test_normalizacion.py` | Formatos de SKU, fechas, números con coma decimal, categorías y motivos |
 | `test_extraccion.py` | Lectura de CSV (`;` y `,`, UTF-8 y Latin-1) y Excel, columnas faltantes, archivo vacío |
 | `test_generador.py` | Archivos generados, determinismo, manifiesto de errores, producto de control |
+| `test_generador_mixto.py` | Base mixta (RF-42): lectura de la selección con ceros iniciales, relleno de áreas, controles con sus días, calendario por producto, cajas completas de UT, venta ponderada, determinismo, retiro, rebaja y reubicación en el modo diario |
+| `test_base_mixta.py` | Carga de la base mixta, controles, calendario por producto (RF-20), estado del cálculo y días de historial (RF-21), sin alerta sin historial (RF-36), acciones según el día de atención y cumplimiento de alertas (RF-41) |
 | `test_notificaciones.py` | Notificaciones push (RF-40): tema por área, una notificación por área con alertas nuevas, sin reenvío al repetir la carga, sin credenciales no se envía nada, un error de envío no hace fallar la carga. Nunca llama a Firebase |
 | `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
 
@@ -157,12 +164,13 @@ El ETL procesa todos los `.csv`, `.xlsx` y `.xls` de la carpeta de entrada. El t
 | Prefijo del archivo | Tipo | Columnas (obligatorias en **negrita**) | Clave para duplicados |
 |---|---|---|---|
 | `calendario…` | calendario de retiro | **categoria**, **dias_anticipacion** | categoria |
-| `productos…` / `maestro…` | maestro de productos | **sku**, **descripcion**, **categoria**, marca, unidad_medida (UN/KG), costo_unitario | sku |
+| `productos…` / `maestro…` | maestro de productos | **sku**, **descripcion**, **categoria**, marca, unidad_medida (UN/KG), costo_unitario, ean, dias_anticipacion, tipo_retiro, origen_dias (tabla/respaldo), origen (real/simulado) | sku |
 | `stock…` / `inventario…` | stock al cierre | **fecha**, **sku**, **stock**, fecha_vencimiento (obligatoria si stock > 0) | fecha + sku |
 | `ventas…` | ventas del día | **fecha**, **sku**, **unidades** | fecha + sku |
 | `merma…` | registros de merma | **folio**, **fecha**, **sku**, **cantidad**, motivo (si falta: `otro`) | folio |
 
 - Los encabezados se aceptan con tildes, mayúsculas y algunos alias (`Código` → `sku`, `Vencimiento` → `fecha_vencimiento`, `Unidades vendidas` → `unidades`, etc.).
+- **Calendario por producto (opcional).** Si el maestro trae `dias_anticipacion` (0 a 60), el producto usa esos días en vez de los de su categoría, y un cambio posterior del calendario de la categoría no los pisa. `origen_dias` dice si vienen de la tabla de retiro (`tabla`) o de un valor de respaldo (`respaldo`), y no se acepta sin `dias_anticipacion`. El EAN se guarda como texto de 8 a 14 dígitos, conservando los ceros iniciales.
 - CSV con `;` o `,`, en UTF-8 o Latin-1. Fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AAAA` o celdas de fecha de Excel. Números con punto o coma decimal (`12,5`, `1.234,5`).
 
 > **Supuesto por validar:** la estructura real de las exportaciones de Tottus no se conoce aún. Cuando se tengan, basta con ajustar los alias de `normalizacion.py`; el resto del sistema no cambia.
@@ -219,6 +227,76 @@ Además escribe `errores_inyectados.json`, con cada error, su archivo, su fila y
 
 Los días de anticipación por categoría y los umbrales (medio 0,25; alto 0,50) son **valores de prueba**: deben reemplazarse por el calendario real de Tottus y los umbrales que se validen con la jefatura.
 
+### 5.1 Base mixta (RF-42)
+
+`generar-mixto` arma una base para validar el sistema con **productos reales y movimientos simulados**.
+
+| Real (de la selección de productos) | Simulado |
+|---|---|
+| SKU, EAN, descripción y área | Stock por lote, ventas, reposición y merma día a día |
+| Unidades vendidas en el período de referencia (solo como **peso** para repartir la venta del área) | Volumen de venta del área (promedio de la categoría en el generador de prueba) |
+| Unidad de transporte (UT, unidades por caja) | Costo unitario (dentro del rango del área) y vida útil |
+| Días de anticipación y tipo de retiro de la tabla de retiro (`origen_dias`: `tabla` o `respaldo`) | Productos de relleno de pescados (`9007…`) y congelados (`9009…`), hasta 8 por área |
+| | Los 2 productos de control (`20999999` y `20999998`), con sus 3 días explícitos |
+
+**Los datos reales no entran al repositorio.** La selección (`seleccion_productos_propuesta.xlsx`, filas con `seleccionado = si`) y los archivos generados quedan en una carpeta fuera del repo. Las pruebas usan una selección inventada (`tests/conftest.py`).
+
+```powershell
+python -m merma_etl esquema
+python -m merma_etl generar-mixto --seleccion C:\ruta\seleccion_productos_propuesta.xlsx --salida C:\ruta\entrada_mixta
+python -m merma_etl cargar --entrada C:\ruta\entrada_mixta
+```
+
+Por defecto simula del 01-09-2026 al 30-11-2026 (91 días) con la semilla 2026; la fecha de cálculo queda en el 01-12-2026. Reglas:
+
+- **Reposición en cajas completas:** cada pedido se redondea hacia arriba a un múltiplo de la UT. Con `--sin-cajas` se repone la cantidad exacta.
+- **Venta ponderada:** la venta del área se reparte entre sus productos según sus unidades reales.
+- **Vida útil:** se sortea en el rango del área, pero siempre deja entre la recepción y el retiro los días necesarios para vender una caja con la demanda media, más uno (y al menos 3).
+- **Calendario por área** (cuando el producto no trae días propios): lácteos 10, quesos 10, panadería 2, pastelería 3, platos preparados 5, carnes 2, pescados 2, frutas y verduras 2, congelados 20.
+- **Reproducible:** la misma selección y la misma semilla generan los mismos archivos.
+
+Además de los archivos de entrada, escribe dos archivos de apoyo, que el ETL no carga:
+- `simulacion_productos.csv`: demanda, vida útil, UT y sobrepedido de cada producto; lo usa el modo diario.
+- `parametros_generacion.json`: semilla, período, días por área, huella SHA-256 de la selección, productos por área y origen, y los resultados esperados de los controles.
+
+Resultado en la base local con la selección propuesta (88 productos: 70 reales y 18 simulados):
+
+```
+Ejecución 1: exitoso
+  archivos procesados 275, omitidos (ya cargados) 0
+  registros leídos 18663, válidos 18663, rechazados 0, nuevos 18662, ya existentes 1
+  índice al 2026-12-01: 88 productos, 22 en riesgo alto
+```
+
+Los controles siguen dando los resultados del informe: `20999999` UR 45, IR 0,375, medio; `20999998` UR 10, IR 0,111, bajo.
+
+### 5.2 Modo diario
+
+`generar-dia` simula el día siguiente al último cierre cargado. Parte del stock por lote de la base, aplica las **alertas atendidas ese día** y deja los tres archivos del día en la misma carpeta, listos para `cargar`:
+
+```powershell
+python -m merma_etl generar-dia --carpeta C:\ruta\entrada_mixta --fecha 2026-12-01
+python -m merma_etl cargar --entrada C:\ruta\entrada_mixta
+```
+
+- **Qué alertas aplica:** las atendidas ese día, según la fecha de `atendida_en` en hora de Chile (America/Santiago), no según la fecha de la alerta. Una alerta antigua atendida hoy afecta el día de hoy.
+- **Cómo aplica cada acción:**
+  - `retiro` baja las unidades indicadas, primero del lote de la alerta y después en orden FEFO, y las registra como merma `retiro_calendario`;
+  - `rebaja` aumenta la venta del día;
+  - `reubicacion` y `sin_accion` no cambian el stock.
+- **Fecha:** solo acepta el día siguiente al último cierre cargado. Así no se generan días salteados ni repetidos.
+
+**Ejemplo de la validación local.** La alerta del 01-12 de un producto real de Carnes se atendió a las 10:30 con un retiro de 33 unidades:
+
+| Fecha | Stock al cierre | Merma | Cálculo del día siguiente |
+|---|---|---|---|
+| 30-11 | 65 (9 del lote que vence el 03-12, 56 del que vence el 04-12) | 0 | 01-12: UR 33, IR 0,51, **alto** (genera la alerta) |
+| 01-12 | 48 (un lote nuevo) | 33 (el retiro) | 02-12: UR 0, IR 0, bajo |
+| 02-12 | 69 | 0 | 03-12: UR 2,4, IR 0,04, bajo |
+| 03-12 | 85 | 0 | 04-12: UR 12,1, IR 0,14, bajo |
+
+Sin el retiro, el 01-12 habría cerrado con 17 unidades del lote que vence el 04-12, además de las 48 del lote nuevo.
+
 ---
 
 ## 6. Índice de riesgo
@@ -226,7 +304,7 @@ Los días de anticipación por categoría y los umbrales (medio 0,25; alto 0,50)
 | Indicador | Fórmula |
 |---|---|
 | VPD (venta promedio diaria) | ventas de los últimos n días / n |
-| DHR (días hasta retiro) | fecha de vencimiento − días de anticipación de la categoría − fecha actual |
+| DHR (días hasta retiro) | fecha de vencimiento − días de anticipación (del producto si los tiene; si no, de su categoría) − fecha actual |
 | DC (días de cobertura) | stock / VPD |
 | UR (unidades en riesgo) | máx(0; stock − VPD × DHR) |
 | IR (índice de riesgo) | UR / stock |
@@ -236,7 +314,11 @@ Clasificación por categoría (`app.umbral_riesgo`): IR < umbral medio → **baj
 **Convenciones adoptadas** (conviene declararlas en el informe):
 
 - **Fecha actual = fecha de cálculo.** En la operación diaria, el ETL corre a las 06:00 con los archivos del cierre anterior, así que la fecha de cálculo es el día siguiente al último stock cargado. Se puede fijar otra con `--fecha-calculo`.
-- **Ventana de la VPD.** Son los n días cerrados anteriores a la fecha de cálculo. Un día sin registro de ventas cuenta como 0. El valor de n se configura por categoría en `app.categoria.dias_vpd` (RF-25).
+- **Ventana de la VPD.** Son los n días cerrados anteriores a la fecha de cálculo. El valor de n se configura por categoría en `app.categoria.dias_vpd` (RF-25).
+- **Días con historial.** Solo cuentan los días de la ventana en que el producto tuvo inventario cargado; en esos días, uno sin registro de ventas cuenta como 0. La VPD es la venta de esos días dividida por su número, y `hechos_riesgo` guarda `dias_historial` y `estado_calculo`:
+  - `completo`: los n días tienen inventario;
+  - `parcial`: entre 1 y n − 1 días (por ejemplo, un producto nuevo); el índice se calcula igual con esos días;
+  - `sin_historial`: ningún día. VPD, DC, UR, IR y nivel quedan vacíos (una regla `CHECK` lo exige), el producto no genera alerta y no aparece en `dw.v_riesgo`, que solo muestra filas con nivel.
 - **DHR negativo.** Si ya pasó la fecha de retiro, en UR se usa DHR = 0: todo el stock queda en riesgo e IR = 1. Así IR siempre está entre 0 y 1, como exige RF-24.
 - **VPD = 0.** Sin ventas, DC no está definido (se guarda vacío) y todo el stock queda en riesgo.
 - **Stock = 0.** UR = 0, IR = 0 y nivel bajo.
@@ -261,7 +343,7 @@ Los indicadores se guardan precalculados en `dw.hechos_riesgo` (una fila por pro
 | Tabla | Tipo | Grano / contenido | Llave primaria |
 |---|---|---|---|
 | `dim_tiempo` | Dimensión | Un día calendario (2024–2030 precargado; el ETL agrega los que falten). Cumple dos roles: fecha del hecho y fecha de vencimiento | `fecha_key` (AAAAMMDD) |
-| `dim_producto` | Dimensión (SCD 1) | Un SKU, con categoría y criterio de retiro | `producto_key` |
+| `dim_producto` | Dimensión (SCD 1) | Un SKU, con categoría, criterio de retiro, días de anticipación propios (si los tiene), EAN y origen real o simulado | `producto_key` |
 | `dim_motivo` | Dimensión | Motivo de merma | `motivo_key` |
 | `hechos_inventario` | Hechos (snapshot) | Stock por producto, día y lote, con el vencimiento de cada lote | `fecha_key, producto_key, lote` |
 | `hechos_ventas` | Hechos | Unidades vendidas por producto y día | `fecha_key, producto_key` |
@@ -278,6 +360,13 @@ Las reglas del modelo se verifican con pruebas automáticas (`tests/test_modelo_
 - las reglas de dominio y de coherencia del índice rechazan datos inválidos (por ejemplo, un nivel que no corresponde al IR, o UR mayor que el stock).
 
 **`app` (3FN):** `rol`, `usuario` (con `password_hash` para bcrypt), `categoria` (días de anticipación y n de la VPD), `umbral_riesgo`, `alerta`, `registro_acceso`, y la bitácora en `etl_ejecucion`, `etl_archivo` y `etl_rechazo`. Las vistas `dw.v_producto` y `dw.v_riesgo` unen el DW con esta configuración mediante `categoria_codigo`.
+
+**Cumplimiento de alertas (RF-41).** `app.alerta` guarda `atendida_en`, que un trigger completa al pasar la alerta a atendida y conserva después. La vista `app.v_cumplimiento_alertas` entrega una fila por alerta con su área, origen, instrucción, acción, unidades y minutos de respuesta, y su `resultado`:
+- `atendida`: si es automática, se atendió antes del cálculo siguiente;
+- `no_atendida`: es automática y llegó el cálculo siguiente sin atenderla;
+- `abierta`: todavía no hay un cálculo siguiente, o es una instrucción de la jefatura pendiente.
+
+El usuario de Power BI tiene permiso de lectura sobre ella (`sql/opcional/rol_lectura_powerbi.sql`).
 
 **`staging`:** una tabla por tipo de archivo, todo como texto, con ejecución, archivo y número de fila. Guarda solo la última ejecución.
 

@@ -104,7 +104,8 @@ def copiar_a_staging(conn, tipo: str, crudo: pd.DataFrame, archivo: str, ejecuci
 
 _TEMPORALES = {
     "calendario_retiro": "categoria text, dias_anticipacion int",
-    "productos": "sku text, descripcion text, categoria text, marca text, unidad_medida text, costo_unitario numeric",
+    "productos": "sku text, descripcion text, categoria text, marca text, unidad_medida text, costo_unitario numeric, "
+                 "ean text, dias_anticipacion int, tipo_retiro text, origen_dias text, origen text",
     "stock": "fecha date, sku text, lote text, stock numeric, fecha_vencimiento date",
     "ventas": "fecha date, sku text, unidades numeric",
     "merma": "folio text, fecha date, sku text, cantidad numeric, motivo text",
@@ -117,23 +118,32 @@ _INSERCION = {
         ON CONFLICT (codigo) DO UPDATE
             SET dias_anticipacion = EXCLUDED.dias_anticipacion, actualizado_en = now()
             WHERE app.categoria.dias_anticipacion IS DISTINCT FROM EXCLUDED.dias_anticipacion""",
+    # Los días propios del producto (si vienen) mandan sobre los de su categoría (RF-20)
     "productos": """
         INSERT INTO dw.dim_producto (sku, descripcion, marca, unidad_medida, costo_unitario,
-                                     categoria_codigo, categoria_nombre, dias_anticipacion)
+                                     categoria_codigo, categoria_nombre, dias_anticipacion,
+                                     ean, dias_anticipacion_producto, tipo_retiro, origen_dias, origen)
         SELECT t.sku, t.descripcion, t.marca, t.unidad_medida, round(t.costo_unitario)::integer,
-               c.codigo, c.nombre, c.dias_anticipacion
+               c.codigo, c.nombre, coalesce(t.dias_anticipacion, c.dias_anticipacion),
+               t.ean, t.dias_anticipacion, t.tipo_retiro, t.origen_dias, t.origen
         FROM tmp_carga t JOIN app.categoria c ON c.codigo = t.categoria
         ON CONFLICT (sku) DO UPDATE SET
             descripcion = EXCLUDED.descripcion, marca = EXCLUDED.marca, unidad_medida = EXCLUDED.unidad_medida,
             costo_unitario = EXCLUDED.costo_unitario, categoria_codigo = EXCLUDED.categoria_codigo,
             categoria_nombre = EXCLUDED.categoria_nombre, dias_anticipacion = EXCLUDED.dias_anticipacion,
+            ean = EXCLUDED.ean, dias_anticipacion_producto = EXCLUDED.dias_anticipacion_producto,
+            tipo_retiro = EXCLUDED.tipo_retiro, origen_dias = EXCLUDED.origen_dias, origen = EXCLUDED.origen,
             fecha_actualizacion = now()
         WHERE (dw.dim_producto.descripcion, dw.dim_producto.marca, dw.dim_producto.unidad_medida,
                dw.dim_producto.costo_unitario, dw.dim_producto.categoria_codigo,
-               dw.dim_producto.categoria_nombre, dw.dim_producto.dias_anticipacion)
+               dw.dim_producto.categoria_nombre, dw.dim_producto.dias_anticipacion,
+               dw.dim_producto.ean, dw.dim_producto.dias_anticipacion_producto, dw.dim_producto.tipo_retiro,
+               dw.dim_producto.origen_dias, dw.dim_producto.origen)
               IS DISTINCT FROM
               (EXCLUDED.descripcion, EXCLUDED.marca, EXCLUDED.unidad_medida, EXCLUDED.costo_unitario,
-               EXCLUDED.categoria_codigo, EXCLUDED.categoria_nombre, EXCLUDED.dias_anticipacion)""",
+               EXCLUDED.categoria_codigo, EXCLUDED.categoria_nombre, EXCLUDED.dias_anticipacion,
+               EXCLUDED.ean, EXCLUDED.dias_anticipacion_producto, EXCLUDED.tipo_retiro,
+               EXCLUDED.origen_dias, EXCLUDED.origen)""",
     "stock": """
         INSERT INTO dw.hechos_inventario (fecha_key, producto_key, lote, fecha_vencimiento_key, stock, ejecucion_id)
         SELECT to_char(t.fecha, 'YYYYMMDD')::int, p.producto_key, t.lote,
@@ -178,13 +188,16 @@ def cargar_validos(conn, tipo: str, validos: pd.DataFrame, ejecucion_id: int) ->
         # categorías nuevas reciben los umbrales por defecto
         conn.execute("INSERT INTO app.umbral_riesgo (categoria_id) SELECT categoria_id FROM app.categoria "
                      "ON CONFLICT (categoria_id) DO NOTHING")
-        # el criterio de retiro se replica en la dimensión producto (SCD tipo 1)
+        # el criterio de retiro se replica en la dimensión producto (SCD tipo 1), salvo en los
+        # productos con días propios: esos no cambian con el calendario de su área (RF-20)
         conn.execute("""
             UPDATE dw.dim_producto p
-            SET dias_anticipacion = c.dias_anticipacion, categoria_nombre = c.nombre, fecha_actualizacion = now()
+            SET dias_anticipacion = coalesce(p.dias_anticipacion_producto, c.dias_anticipacion),
+                categoria_nombre = c.nombre, fecha_actualizacion = now()
             FROM app.categoria c
             WHERE c.codigo = p.categoria_codigo
-              AND (p.dias_anticipacion, p.categoria_nombre) IS DISTINCT FROM (c.dias_anticipacion, c.nombre)""")
+              AND (p.dias_anticipacion, p.categoria_nombre)
+                  IS DISTINCT FROM (coalesce(p.dias_anticipacion_producto, c.dias_anticipacion), c.nombre)""")
     return insertados
 
 
@@ -225,14 +238,23 @@ def calcular_indice(conn, ejecucion_id: int | None, fecha_calculo: date | None =
         (fecha_calculo - timedelta(days=max_n), fecha_calculo)).fetchall(),
         columns=["producto_key", "fecha", "unidades"])
 
-    calculo = indice.calcular_indicadores(inventario, ventas, fecha_calculo)
+    # Días de la ventana en que cada producto tiene registro de inventario (RF-21)
+    dias_inventario = pd.DataFrame(conn.execute("""
+        SELECT DISTINCT i.producto_key, t.fecha
+        FROM dw.hechos_inventario i JOIN dw.dim_tiempo t USING (fecha_key)
+        WHERE t.fecha >= %s AND t.fecha < %s""",
+        (fecha_calculo - timedelta(days=max_n), fecha_calculo)).fetchall(),
+        columns=["producto_key", "fecha"])
+
+    calculo = indice.calcular_indicadores(inventario, ventas, fecha_calculo, dias_inventario)
     resultado, lotes = calculo.productos, calculo.lotes
     fk = _fecha_key(fecha_calculo)
     for df in (resultado, lotes):
         df["fecha_vencimiento_key"] = df["fecha_vencimiento"].map(
             lambda f: None if f is None or pd.isna(f) else _fecha_key(f))
     columnas = ["producto_key", "fecha_vencimiento_key", "stock", "lotes", "dias_anticipacion", "dias_vpd", "vpd",
-                "dias_hasta_vencimiento", "dhr", "dc", "ur", "ir", "nivel", "umbral_medio", "umbral_alto"]
+                "dias_hasta_vencimiento", "dhr", "dc", "ur", "ir", "nivel", "umbral_medio", "umbral_alto",
+                "estado_calculo", "dias_historial"]
     columnas_lote = ["producto_key", "lote", "fecha_vencimiento_key", "stock", "dhr", "unidades_vendibles", "ur"]
 
     conn.execute("SELECT dw.asegurar_dim_tiempo(%s, %s)", (fecha_calculo, fecha_calculo))
@@ -267,7 +289,7 @@ def calcular_indice(conn, ejecucion_id: int | None, fecha_calculo: date | None =
         AND NOT EXISTS (SELECT 1 FROM dw.hechos_riesgo i
                         WHERE i.fecha_key = a.fecha_key AND i.producto_key = a.producto_key AND i.nivel = 'alto')""",
                  {"fk": fk})
-    alertas = int((resultado["nivel"] == "alto").sum())
+    alertas = int((resultado["nivel"] == "alto").sum())  # sin historial: nivel vacío, sin alerta (RF-36)
     return fecha_calculo, len(resultado), alertas
 
 

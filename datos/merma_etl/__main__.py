@@ -32,6 +32,21 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--formato", choices=["csv", "xlsx"], default="csv")
     g.add_argument("--sin-errores", action="store_true")
 
+    gm = sub.add_parser("generar-mixto", help="genera la base mixta: productos reales y movimientos simulados")
+    gm.add_argument("--seleccion", type=Path, required=True, help="seleccion_productos.xlsx (formato del paso 6a)")
+    gm.add_argument("--salida", type=Path, required=True,
+                    help="carpeta de salida (fuera del repositorio: contiene datos reales)")
+    gm.add_argument("--desde", type=_fecha, default=None, help="primer día (por defecto 2026-09-01)")
+    gm.add_argument("--hasta", type=_fecha, default=None, help="último día (por defecto 2026-11-30)")
+    gm.add_argument("--semilla", type=int, default=None, help="por defecto 2026")
+    gm.add_argument("--sin-cajas", action="store_true",
+                    help="no redondea la reposición a cajas completas de UT unidades")
+
+    gd = sub.add_parser("generar-dia", help="genera los archivos del día siguiente al último cierre de la base")
+    gd.add_argument("--carpeta", type=Path, required=True,
+                    help="carpeta de la base mixta (con parametros_generacion.json)")
+    gd.add_argument("--fecha", type=_fecha, default=None, help="día a generar (se verifica que sea el siguiente)")
+
     c = sub.add_parser("cargar", help="ejecuta el ETL sobre una carpeta de archivos")
     c.add_argument("--entrada", type=Path, default=config.carpeta_entrada())
     c.add_argument("--origen", choices=["manual", "programada"], default="manual")
@@ -58,7 +73,29 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Fecha de cálculo del índice: {m['fecha_calculo']}")
         return 0
 
+    if args.comando == "generar-mixto":
+        from . import generador_mixto as gm
+        p = gm.generar_mixta(args.seleccion, args.salida, desde=args.desde or gm.FECHA_DESDE,
+                             hasta=args.hasta or gm.FECHA_HASTA,
+                             semilla=gm.SEMILLA if args.semilla is None else args.semilla, cajas=not args.sin_cajas)
+        print(f"Base mixta en {args.salida} ({p['fecha_inicio']} a {p['fecha_fin']}, {p['dias']} días), "
+              f"{p['productos']} productos: {p['productos_por_origen']}")
+        print("Productos por área: " + ", ".join(f"{a} {n}" for a, n in p["productos_por_area"].items()))
+        print(f"Fecha de cálculo del índice: {p['fecha_calculo']}")
+        return 0
+
     url = config.url_base_datos()
+    if args.comando == "generar-dia":
+        from .generador_mixto import generar_dia
+        r = generar_dia(url, args.carpeta, args.fecha)
+        print(f"Archivos del {r['fecha']} en {args.carpeta} (último cierre cargado: {r['ultimo_cierre']}): "
+              f"stock {r['filas_stock']}, ventas {r['filas_ventas']}, merma {r['filas_merma']} filas")
+        for a in r["acciones"]:
+            estado = "aplicada" if a in r["aplicadas"] else "sin efecto"
+            print(f"  alerta {a.alerta_id}: {a.accion} de {a.unidades:g} u. del SKU {a.sku}"
+                  f"{f' (lote {a.lote})' if a.lote else ''}: {estado}")
+        return 0
+
     if args.comando == "esquema":
         from .db import aplicar_esquema
         for nombre in aplicar_esquema(url):

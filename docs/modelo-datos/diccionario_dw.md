@@ -34,6 +34,11 @@ erDiagram
         boolean activo
         timestamp fecha_alta
         timestamp fecha_actualizacion
+        varchar ean
+        smallint dias_anticipacion_producto
+        varchar tipo_retiro
+        varchar origen_dias
+        varchar origen
     }
     dim_motivo {
         smallint motivo_key PK
@@ -87,6 +92,8 @@ erDiagram
         numeric umbral_alto
         integer ejecucion_id
         timestamp fecha_calculo
+        varchar estado_calculo
+        smallint dias_historial
     }
     hechos_riesgo_lote {
         integer fecha_key PK,FK
@@ -196,17 +203,28 @@ Dimensión producto: un registro por SKU perecible, con su categoría y criterio
 | `costo_unitario` | Costo Unitario | integer | Número entero | Sí |  | `ck_dim_producto_costo` | Costo por unidad de medida, en pesos chilenos (sin decimales). |
 | `categoria_codigo` | Código de Categoría | varchar(40) | Texto | No |  | `ck_dim_producto_categoria` | Código de la categoría (ej.: lacteos). Llave de negocio para unir con la configuración de la aplicación. |
 | `categoria_nombre` | Nombre de Categoría | varchar(80) | Texto | No |  |  | Nombre de la categoría para reportes (ej.: Lácteos). |
-| `dias_anticipacion` | Días de Anticipación | smallint | Número entero | No |  | `ck_dim_producto_anticipacion` | Criterio de retiro: días antes del vencimiento en que el producto debe salir de sala, según el calendario de su categoría. |
+| `dias_anticipacion` | Días de Anticipación | smallint | Número entero | No |  | `ck_dim_producto_anticipacion`, `ck_dim_producto_dias_vigentes` | Criterio de retiro vigente: días antes del vencimiento en que el producto debe salir de sala. Son los días propios del producto si los tiene; si no, los de su categoría. |
 | `activo` | Activo | boolean · por defecto true | Sí/No | No |  |  | Falso si el producto ya no se comercializa; se conserva por la historia. |
 | `fecha_alta` | Fecha de Alta | timestamp with time zone · por defecto now() | Fecha y hora | No |  | `ck_dim_producto_fechas` | Fecha y hora en que el producto se incorporó al DW. |
 | `fecha_actualizacion` | Fecha de Actualización | timestamp with time zone · por defecto now() | Fecha y hora | No |  | `ck_dim_producto_fechas` | Fecha y hora de la última modificación de sus atributos. |
+| `ean` | Ean | varchar(14) | Texto | Sí |  | `ck_dim_producto_ean` | Código de barras EAN del producto (texto, conserva los ceros iniciales). Opcional. |
+| `dias_anticipacion_producto` | Dias Anticipacion Producto | smallint | Número entero | Sí |  | `ck_dim_producto_dias_propios`, `ck_dim_producto_dias_vigentes`, `ck_dim_producto_origen_dias_con_dias` | Días de anticipación propios del producto según la tabla de retiro. Vacío: se usan los de su categoría. |
+| `tipo_retiro` | Tipo Retiro | varchar(150) | Texto | Sí |  |  | Fila de la tabla de retiro que corresponde al producto (texto). Opcional. |
+| `origen_dias` | Origen Dias | varchar(8) | Texto | Sí |  | `ck_dim_producto_origen_dias`, `ck_dim_producto_origen_dias_con_dias` | De dónde salen los días propios: tabla (fila de la tabla de retiro) o respaldo (fila de respaldo del área). |
+| `origen` | Origen | varchar(8) | Texto | Sí |  | `ck_dim_producto_origen` | real: producto del surtido de la sucursal; simulado: producto creado para las pruebas. Vacío si no se informó. |
 
 Reglas de validación:
 
 - `ck_dim_producto_anticipacion`: `CHECK ((dias_anticipacion BETWEEN 0 AND 60))`
 - `ck_dim_producto_categoria`: `CHECK (((categoria_codigo) ~ '^[a-z0-9_]+$'))`
 - `ck_dim_producto_costo`: `CHECK ((costo_unitario >= 0))`
+- `ck_dim_producto_dias_propios`: `CHECK ((dias_anticipacion_producto BETWEEN 0 AND 60))`
+- `ck_dim_producto_dias_vigentes`: `CHECK (((dias_anticipacion_producto IS NULL) OR (dias_anticipacion = dias_anticipacion_producto)))`
+- `ck_dim_producto_ean`: `CHECK (((ean) ~ '^[0-9]{8,14}$'))`
 - `ck_dim_producto_fechas`: `CHECK ((fecha_actualizacion >= fecha_alta))`
+- `ck_dim_producto_origen`: `CHECK (((origen) IN ('real', 'simulado')))`
+- `ck_dim_producto_origen_dias`: `CHECK (((origen_dias) IN ('tabla', 'respaldo')))`
+- `ck_dim_producto_origen_dias_con_dias`: `CHECK (((origen_dias IS NULL) OR (dias_anticipacion_producto IS NOT NULL)))`
 - `ck_dim_producto_sku`: `CHECK (((sku) ~ '^[0-9A-Z-]{3,20}$'))`
 - `ck_dim_producto_unidad`: `CHECK ((unidad_medida IN ('UN', 'KG')))`
 
@@ -294,18 +312,20 @@ Hechos de riesgo: indicadores del índice de riesgo de merma de cada producto en
 | `stock` | Stock | numeric(12,3) | Número decimal | No |  | `ck_riesgo_lotes`, `ck_riesgo_stock`, `ck_riesgo_ur` | Stock total (suma de lotes) del último cierre anterior a la fecha de cálculo. |
 | `lotes` | Cantidad de Lotes | smallint | Número entero | No |  | `ck_riesgo_lotes` | Cantidad de lotes con stock considerados en el cálculo. |
 | `dias_anticipacion` | Días de Anticipación | smallint | Número entero | No |  | `ck_riesgo_anticipacion` | Días de anticipación de la categoría usados en el cálculo. |
-| `dias_vpd` | Días para VPD | smallint | Número entero | No |  | `ck_riesgo_dias_vpd` | n: cantidad de días usados para la venta promedio diaria. |
-| `vpd` | Venta Promedio Diaria | numeric(12,3) | Número decimal | No |  | `ck_riesgo_dc`, `ck_riesgo_vpd` | VPD: ventas de los últimos n días cerrados / n. |
+| `dias_vpd` | Días para VPD | smallint | Número entero | No |  | `ck_riesgo_dias_vpd`, `ck_riesgo_historial` | n: cantidad de días usados para la venta promedio diaria. |
+| `vpd` | Venta Promedio Diaria | numeric(12,3) | Número decimal | Sí |  | `ck_riesgo_dc`, `ck_riesgo_sin_historial`, `ck_riesgo_vpd` | VPD: ventas de los días con inventario dentro de los últimos n días cerrados / esos días. Vacío si no hay historial. |
 | `dias_hasta_vencimiento` | Días Hasta Vencimiento | integer | Número entero | Sí |  |  | Días restantes de vida útil: vencimiento − fecha de cálculo. |
 | `dhr` | Días Hasta Retiro | integer | Número entero | Sí |  | `ck_riesgo_dhr` | DHR del lote que vence primero: vencimiento − días de anticipación − fecha de cálculo. Negativo si ya pasó la fecha de retiro. |
-| `dc` | Días de Cobertura | numeric(12,2) | Número decimal | Sí |  | `ck_riesgo_dc` | DC: stock / VPD. Vacío si la VPD es 0. |
-| `ur` | Unidades en Riesgo | numeric(12,3) | Número decimal | No |  | `ck_riesgo_ur` | UR: suma de las unidades en riesgo de sus lotes (reparto FEFO). Con un lote: máx(0; stock − VPD × máx(DHR; 0)). |
-| `ir` | Índice de Riesgo | numeric(5,4) | Número decimal | No |  | `ck_riesgo_ir`, `ck_riesgo_nivel` | IR: UR / stock, entre 0 y 1 (0 si no hay stock). |
-| `nivel` | Nivel | varchar(5) | Texto | No |  | `ck_riesgo_nivel` | Clasificación: bajo (IR < umbral medio), medio, alto (IR ≥ umbral alto). |
+| `dc` | Días de Cobertura | numeric(12,2) | Número decimal | Sí |  | `ck_riesgo_dc`, `ck_riesgo_sin_historial` | DC: stock / VPD. Vacío si la VPD es 0 o no hay historial. |
+| `ur` | Unidades en Riesgo | numeric(12,3) | Número decimal | Sí |  | `ck_riesgo_sin_historial`, `ck_riesgo_ur` | UR: suma de las unidades en riesgo de sus lotes (reparto FEFO). Con un lote: máx(0; stock − VPD × máx(DHR; 0)). Vacío si no hay historial. |
+| `ir` | Índice de Riesgo | numeric(5,4) | Número decimal | Sí |  | `ck_riesgo_ir`, `ck_riesgo_nivel`, `ck_riesgo_sin_historial` | IR: UR / stock, entre 0 y 1 (0 si no hay stock). Vacío si no hay historial. |
+| `nivel` | Nivel | varchar(5) | Texto | Sí |  | `ck_riesgo_nivel`, `ck_riesgo_sin_historial` | Clasificación: bajo (IR < umbral medio), medio, alto (IR ≥ umbral alto). Vacío si no hay historial. |
 | `umbral_medio` | Umbral Medio | numeric(4,3) | Número decimal | No |  | `ck_riesgo_nivel`, `ck_riesgo_umbrales` | Umbral medio de la categoría vigente al calcular. |
 | `umbral_alto` | Umbral Alto | numeric(4,3) | Número decimal | No |  | `ck_riesgo_nivel`, `ck_riesgo_umbrales` | Umbral alto de la categoría vigente al calcular. |
 | `ejecucion_id` | Ejecución ETL | integer | Número entero | Sí |  |  | Ejecución del ETL que hizo el cálculo (trazabilidad; ver app.etl_ejecucion). Vacío si se recalculó a mano. |
 | `fecha_calculo` | Fecha de Cálculo | timestamp with time zone · por defecto now() | Fecha y hora | No |  |  | Fecha y hora en que se calculó el registro. |
+| `estado_calculo` | Estado Calculo | varchar(13) · por defecto 'completo' | Texto | No |  | `ck_riesgo_estado`, `ck_riesgo_historial`, `ck_riesgo_sin_historial` | completo: hubo inventario los n días de la ventana; parcial: menos de n (la VPD usa los días disponibles); sin_historial: ninguno (sin VPD, DC, UR, IR ni nivel, y sin alerta). |
+| `dias_historial` | Dias Historial | smallint | Número entero | No |  | `ck_riesgo_historial` | Días de la ventana de la VPD en que el producto tiene registro de inventario (0 a n). |
 
 Reglas de validación:
 
@@ -313,9 +333,12 @@ Reglas de validación:
 - `ck_riesgo_dc`: `CHECK ((((vpd = 0) AND (dc IS NULL)) OR ((vpd > 0) AND (dc >= 0))))`
 - `ck_riesgo_dhr`: `CHECK (((fecha_vencimiento_key IS NULL) = (dhr IS NULL)))`
 - `ck_riesgo_dias_vpd`: `CHECK ((dias_vpd BETWEEN 1 AND 90))`
+- `ck_riesgo_estado`: `CHECK (((estado_calculo) IN ('completo', 'parcial', 'sin_historial')))`
+- `ck_riesgo_historial`: `CHECK ((((dias_historial >= 0) AND (dias_historial <= dias_vpd)) AND ((estado_calculo) = CASE WHEN (dias_historial = 0) THEN 'sin_historial' WHEN (dias_historial < dias_vpd) THEN 'parcial' ELSE 'completo' END)))`
 - `ck_riesgo_ir`: `CHECK ((ir BETWEEN 0 AND 1))`
 - `ck_riesgo_lotes`: `CHECK (((lotes >= 0) AND ((stock = 0) = (lotes = 0))))`
 - `ck_riesgo_nivel`: `CHECK (((nivel) = CASE WHEN (ir >= umbral_alto) THEN 'alto' WHEN (ir >= umbral_medio) THEN 'medio' ELSE 'bajo' END))`
+- `ck_riesgo_sin_historial`: `CHECK ( CASE WHEN ((estado_calculo) = 'sin_historial') THEN ((vpd IS NULL) AND (dc IS NULL) AND (ur IS NULL) AND (ir IS NULL) AND (nivel IS NULL)) ELSE ((vpd IS NOT NULL) AND (ur IS NOT NULL) AND (ir IS NOT NULL) AND (nivel IS NOT NULL)) END)`
 - `ck_riesgo_stock`: `CHECK ((stock >= 0))`
 - `ck_riesgo_umbrales`: `CHECK (((umbral_medio > 0) AND (umbral_medio < umbral_alto) AND (umbral_alto <= 1)))`
 - `ck_riesgo_ur`: `CHECK (((ur >= 0) AND (ur <= stock)))`

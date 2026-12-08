@@ -1,0 +1,25 @@
+Paso 6b: base mixta (productos y calendario reales, movimientos simulados), validada SOLO en una base local. No toques Supabase ni Render en este paso. Trabajamos en main.
+
+Datos reales (fuera del repositorio; no copies su contenido al repo, ni a las pruebas ni a los commits):
+- C:\Users\elpav\Documents\VigiaMerma_datos_reales\seleccion_productos_propuesta.xlsx (formato del paso 6a; después Sebastián entregará seleccion_productos.xlsx con el mismo formato).
+Los archivos de entrada generados para la base mixta también contienen datos reales: escríbelos fuera del repo, en VigiaMerma_datos_reales\entrada_mixta\.
+
+1. Generador, modo mixto (el modo actual de 36 productos simulados se mantiene igual para las pruebas):
+   - Lee la selección (solo seleccionado = si). SKU y EAN como texto.
+   - Completa pescados y congelados con productos simulados hasta 8 por área, y conserva los 2 productos de control del informe.
+   - Período histórico: 01-09-2026 al 30-11-2026 (91 días), con semilla fija.
+   - Reposición en cajas completas según UT (con una opción para desactivarlo si UT resulta no ser unidades por caja).
+   - Venta de cada SKU ponderada por sus UNIDADES totales dentro de su área (supuesto de simulación).
+   - Costo unitario simulado dentro del rango actual de su área.
+   - La vida útil simulada de cada producto debe ser mayor que sus días de anticipación.
+   - Escribe un archivo con los parámetros de generación (semilla, período, archivo de selección y opciones) para que la carga sea reproducible.
+2. Modo diario: genera los archivos de un día a partir del último estado de la base (stock por lote) y aplica las acciones atendidas del día anterior en app.alerta: retiro → baja el stock de ese lote (o del que vence primero) y registra merma con motivo retiro_calendario; rebaja → esas unidades se venden más rápido; reubicación o sin acción → no cambia nada.
+3. Calendario por producto: productos.xlsx acepta las columnas opcionales ean, dias_anticipacion, tipo_retiro, origen_dias y origen (real o simulado). Si el producto trae días, se usan esos; si no, los de su área. Agrégalos a staging, a dim_producto y a v_producto.
+4. "Sin historial": en hechos_riesgo agrega estado_calculo ('completo', 'parcial' o 'sin_historial') y dias_historial. La VPD se calcula solo con los días en que el producto tiene fila en hechos_inventario dentro de la ventana. Si tiene menos de n días, el estado es 'parcial' y se usan los días disponibles. Si no tiene ninguno, es 'sin_historial': vpd, dc, ur, ir y nivel quedan en NULL (con un CHECK que lo permita solo en ese caso) y no se genera alerta.
+5. Cumplimiento de alertas: vista (por ejemplo app.v_cumplimiento_alertas) con una fila por alerta: alerta_id, fecha_key, producto_key, área, origen, instrucción, estado, resultado (atendida, no_atendida o abierta), acción, unidades, fechas y minutos de respuesta. Una automática no atendida antes del cálculo siguiente cuenta como no_atendida. Dale permiso de lectura al rol de Power BI en datos/sql/opcional/rol_lectura_powerbi.sql.
+6. Esquema: los cambios van en un script nuevo datos/sql/10_base_mixta.sql, idempotente (ADD COLUMN IF NOT EXISTS, etc.), aplicable sobre lo que ya hay en Supabase. Regenera docs/modelo-datos (dw_erwin.sql y diccionario_dw.md).
+7. Pruebas, solo con datos simulados (nunca datos de Tottus en las pruebas): calendario por producto con respaldo del área; estados completo, parcial y sin_historial; reposición en múltiplos de UT; ventas ponderadas; un retiro registrado baja el stock y crea la merma al día siguiente; la vista de cumplimiento; y que la misma semilla genera los mismos archivos. Propón los IDs de requisito (nuevos o ampliados) para la trazabilidad.
+8. Validación local: crea una base local merma_mixta, aplica el esquema, genera y carga la base mixta completa, calcula el índice y muéstrame un resumen: productos por área y por origen, filas por tabla, rechazos, alertas y niveles de riesgo del último día.
+9. Documenta en datos/README.md el modo mixto, el modo diario y qué datos son reales y cuáles simulados.
+
+Antes de escribir código, muéstrame el plan con los archivos que vas a cambiar y espera mi confirmación. Usa tus herramientas de edición. Al terminar, corre todas las pruebas (datos/, api/ y app/) y regenera la trazabilidad. No hagas commit hasta que te lo diga.

@@ -4,7 +4,7 @@ Esta carpeta tiene el modelo del data warehouse (esquema `dw`) listo para erwin 
 
 | Archivo | Para qué sirve |
 |---|---|
-| `dw_erwin.sql` | DDL de PostgreSQL con las 8 tablas, sus llaves, 38 reglas `CHECK`, 14 relaciones, índices y la descripción de cada tabla y columna. Se importa en erwin con *Reverse Engineer*. |
+| `dw_erwin.sql` | DDL de PostgreSQL con las 8 tablas, sus llaves, 47 reglas `CHECK`, 14 relaciones, índices y la descripción de cada tabla y columna. Se importa en erwin con *Reverse Engineer*. |
 | `diccionario_dw.md` | Diccionario de datos: entidades, nombre lógico de cada atributo, tipos, nulos, llaves, reglas y relaciones, con un diagrama que GitHub muestra como imagen. |
 | `VigiaMerma_DW.erwin` | El modelo de erwin, una vez creado (guárdenlo aquí). |
 
@@ -29,20 +29,23 @@ python -m merma_etl exportar-modelo
 4. **SCD tipo 1 en `dim_producto`.** Los cambios de descripción, costo o criterio de retiro sobrescriben el valor anterior. El histórico de interés (stock, ventas, merma, riesgo) queda en los hechos.
 5. **Grano por lote y reparto FEFO.** Un producto perecible puede tener en sala lotes con distinto vencimiento. Por eso el inventario se guarda por lote, y el índice reparte la venta esperada primero al lote que vence antes. Así calcula cuántas unidades de **cada lote** habrá que retirar (`hechos_riesgo_lote`). Si la fuente no informa el lote, cada fecha de vencimiento distinta se trata como un lote.
 6. **Integración entre hechos (*drill-across*).** Los hechos tienen granos distintos, así que no se unen directamente: unir ventas (producto × día) con inventario (producto × día × lote) repetiría cada venta tantas veces como lotes haya. La vista `dw.v_producto_dia` agrega cada hecho por separado al grano común y recién después los une. Las pruebas verifican que los totales no cambian.
-7. **DW autocontenido.** No hay llaves foráneas hacia otros esquemas. La configuración que cambia (umbrales y n de la VPD) vive en el esquema `app` y se une por la llave de negocio `categoria_codigo`. Los valores usados en cada cálculo quedan registrados en `hechos_riesgo`, para que el histórico sea reproducible.
-8. **Tipos.**
+7. **Calendario por producto y estado del cálculo (base mixta).** `dim_producto` guarda los días de anticipación propios del producto según la tabla de retiro (`dias_anticipacion_producto`, con su `tipo_retiro` y `origen_dias`), el EAN y si el producto es real o simulado (`origen`). Si no tiene días propios, usa los de su categoría. `hechos_riesgo` registra `estado_calculo` y `dias_historial`: la VPD solo considera los días en que el producto tuvo inventario dentro de la ventana; sin ninguno, el producto queda sin índice y no genera alerta.
+8. **DW autocontenido.** No hay llaves foráneas hacia otros esquemas. La configuración que cambia (umbrales y n de la VPD) vive en el esquema `app` y se une por la llave de negocio `categoria_codigo`. Los valores usados en cada cálculo quedan registrados en `hechos_riesgo`, para que el histórico sea reproducible.
+9. **Tipos.**
    - Llaves enteras.
    - Cantidades `numeric(12,3)`, porque frutas, verduras y carnes se venden por kilo.
    - Montos en pesos chilenos como enteros (`integer`, `bigint`), porque el peso no tiene decimales.
    - Índice `numeric(5,4)` entre 0 y 1.
    - Fechas de auditoría `timestamp with time zone`.
-9. **Reglas de dominio y de negocio como `CHECK`.**
+10. **Reglas de dominio y de negocio como `CHECK`.**
    - Rangos de calendario y coherencia de `fecha_key` con la fecha.
    - Formato del SKU, de los códigos y de las unidades.
    - Cantidades no negativas y stock con vencimiento.
    - Coherencia del índice: UR ≤ stock, DC vacío solo si la VPD es 0, y nivel calculado desde el IR y los umbrales.
    - Cuadre por lote: unidades vendibles + UR = stock del lote; un producto con stock tiene al menos un lote.
-10. **Nombres estándar.** Tablas `dim_` y `hechos_`, llaves `_key`, restricciones `pk_`, `fk_`, `uq_`, `ck_` e índices `ix_`.
+   - Estado del cálculo: los días de historial definen si el cálculo es completo, parcial o sin historial, y solo un producto sin historial puede dejar vacíos VPD, DC, UR, IR y nivel.
+   - Calendario por producto: si el producto tiene días propios, son los vigentes.
+11. **Nombres estándar.** Tablas `dim_` y `hechos_`, llaves `_key`, restricciones `pk_`, `fk_`, `uq_`, `ck_` e índices `ix_`.
 
 ---
 

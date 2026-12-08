@@ -140,6 +140,32 @@ def normalizar_motivo(valor) -> str:
     return ALIAS_MOTIVOS.get(codigo, codigo)
 
 
+def normalizar_ean(valor) -> str:
+    """Código de barras como texto: conserva los ceros iniciales ('07802...' sigue igual)."""
+    texto = re.sub(r"\s+", "", str(valor))
+    texto = re.sub(r"^(\d+)\.0+$", r"\1", texto)  # exportado como número desde Excel
+    if not re.fullmatch(r"\d{8,14}", texto):
+        raise ValorInvalido(f"EAN con formato inválido: '{valor}'")
+    return texto
+
+
+def _de_lista(valor, permitidos: tuple[str, ...], nombre: str) -> str:
+    codigo = a_codigo(valor)
+    if codigo not in permitidos:
+        raise ValorInvalido(f"{nombre} desconocido: '{valor}' (se espera {' o '.join(permitidos)})")
+    return codigo
+
+
+def normalizar_origen_dias(valor) -> str:
+    """De dónde salen los días propios del producto: tabla de retiro o respaldo del área."""
+    return _de_lista(valor, ("tabla", "respaldo"), "origen_dias")
+
+
+def normalizar_origen(valor) -> str:
+    """Si el producto es del surtido real de la sucursal o uno simulado."""
+    return _de_lista(valor, ("real", "simulado"), "origen")
+
+
 def normalizar_unidad(valor) -> str:
     codigo = a_codigo(valor)
     if codigo in {"un", "und", "unidad", "unidades", "u"}:

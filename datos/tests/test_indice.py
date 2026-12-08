@@ -194,3 +194,50 @@ def test_sin_separar_lotes_el_riesgo_se_sobreestima():
 def test_lotes_sin_stock_no_se_consideran():
     r = ix.calcular_indicadores(_inventario_lotes([("A", 0, 1), ("B", 40, 2)]), _ventas(1, 10, 7), HOY)
     assert r.productos.iloc[0].lotes == 1 and list(r.lotes.lote) == ["B"]
+
+
+# ---------- Estado del cálculo según el historial (RF-21, RF-36) ----------
+
+def _dias_inventario(producto, dias):
+    """Días con registro de inventario, contando hacia atrás desde el día anterior al cálculo."""
+    return pd.DataFrame([{"producto_key": producto, "fecha": HOY - timedelta(days=d)} for d in range(1, dias + 1)],
+                        columns=["producto_key", "fecha"])
+
+
+@pytest.mark.requisito("RF-21")
+def test_historial_completo_da_el_mismo_resultado():  # RF-21
+    r = ix.calcular_indicadores(_inventario(), _ventas(1, 15, 7), HOY, _dias_inventario(1, 7)).productos.iloc[0]
+    assert (r.estado_calculo, r.dias_historial, r.vpd, r.ur, r.ir) == ("completo", 7, 15, 45, 0.375)
+
+
+@pytest.mark.requisito("RF-21")
+def test_historial_parcial_usa_los_dias_disponibles():  # RF-21
+    """Producto con 3 días en sala: la VPD divide por 3, no por n = 7."""
+    r = ix.calcular_indicadores(_inventario(), _ventas(1, 15, 3), HOY, _dias_inventario(1, 3)).productos.iloc[0]
+    assert (r.estado_calculo, r.dias_historial, r.vpd) == ("parcial", 3, 15)
+    assert (r.ur, r.ir, r.nivel) == (45, 0.375, "medio")
+
+
+@pytest.mark.requisito("RF-21")
+def test_ventas_de_dias_sin_inventario_no_cuentan():  # RF-21
+    ventas = pd.concat([_ventas(1, 15, 3), pd.DataFrame([{"producto_key": 1, "fecha": HOY - timedelta(days=5),
+                                                          "unidades": 300}])])
+    r = ix.calcular_indicadores(_inventario(), ventas, HOY, _dias_inventario(1, 3)).productos.iloc[0]
+    assert r.vpd == 15
+
+
+@pytest.mark.requisito("RF-21", "RF-36")
+def test_sin_historial_no_tiene_indice_ni_nivel():  # RF-21, RF-36
+    calculo = ix.calcular_indicadores(_inventario(), _ventas(1, 15, 7), HOY, _dias_inventario(1, 0))
+    r = calculo.productos.iloc[0]
+    assert (r.estado_calculo, r.dias_historial, r.stock, r.dhr) == ("sin_historial", 0, 120, 5)
+    assert all(pd.isna(r[c]) for c in ("vpd", "dc", "ur", "ir", "nivel"))
+    assert calculo.lotes.empty                                   # sin reparto por lote
+
+
+@pytest.mark.requisito("RF-21", "RF-29")
+def test_sin_historial_va_al_final_del_listado():  # RF-21, RF-29
+    inventario = pd.concat([_inventario(producto_key=1), _inventario(producto_key=2)])
+    dias = pd.concat([_dias_inventario(1, 0), _dias_inventario(2, 7)])
+    r = ix.calcular_indicadores(inventario, _ventas(2, 1, 7), HOY, dias).productos
+    assert list(r.producto_key) == [2, 1] and list(r.estado_calculo) == ["completo", "sin_historial"]

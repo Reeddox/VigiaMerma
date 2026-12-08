@@ -142,7 +142,9 @@ def limpiar_expresion(expr: str) -> str:
     """Hace legible la definición que devuelve PostgreSQL (sin conversiones implícitas),
     tal como se escribió en 03_dw.sql: más fácil de leer y de importar en erwin."""
     expr = re.sub(r"\((-?\d+(?:\.\d+)?)\)::numeric", r"\1", expr)
+    expr = re.sub(r"::(text|bpchar|character varying)\[\]", "", expr)   # (ARRAY[...])::text[]
     expr = re.sub(r"::(text|numeric|bpchar|character varying|integer)\b", "", expr)
+    expr = re.sub(r"= ANY \(\(ARRAY\[(.*?)\]\)\)", r"IN (\1)", expr)
     expr = re.sub(r"= ANY \(ARRAY\[(.*?)\]\)", r"IN (\1)", expr)
     expr = re.sub(r"\s+", " ", expr).strip()
     # (dia >= 1) AND (dia <= 31)  ->  dia BETWEEN 1 AND 31

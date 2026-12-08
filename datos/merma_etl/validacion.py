@@ -24,6 +24,9 @@ ESPECIFICACION: dict[str, dict] = {
         "campos": {
             "sku": ("sku", True), "descripcion": ("texto", True), "categoria": ("categoria", True),
             "marca": ("texto", False), "unidad_medida": ("unidad", False), "costo_unitario": ("numero", False),
+            # Opcionales (base mixta): calendario propio del producto y su procedencia
+            "ean": ("ean", False), "dias_anticipacion": ("entero", False), "tipo_retiro": ("texto", False),
+            "origen_dias": ("origen_dias", False), "origen": ("origen", False),
         },
         "clave": ["sku"],
     },
@@ -57,6 +60,9 @@ _CONVERSORES = {
     "texto": lambda v: " ".join(str(v).split()),
     "folio": lambda v: "".join(str(v).split()).upper(),
     "lote": nz.normalizar_lote,
+    "ean": nz.normalizar_ean,
+    "origen_dias": nz.normalizar_origen_dias,
+    "origen": nz.normalizar_origen,
 }
 
 
@@ -188,6 +194,11 @@ def _reglas_productos(t, e, ctx):
     _marcar(t, e, lambda f: f["categoria"] is not None and f["categoria"] not in ctx.categorias,
             lambda f: f"categoría desconocida: {f['categoria']}")
     _no_negativo("costo_unitario")(t, e, ctx)
+    # Días propios del producto (RF-20): si no vienen, se usan los de su área
+    _marcar(t, e, lambda f: f["dias_anticipacion"] is not None and not 0 <= f["dias_anticipacion"] <= 60,
+            "dias_anticipacion fuera de rango (0 a 60)")
+    _marcar(t, e, lambda f: f["origen_dias"] is not None and f["dias_anticipacion"] is None and not e[f.name],
+            "origen_dias informado sin dias_anticipacion")
     t["unidad_medida"] = t["unidad_medida"].map(lambda u: u or "UN")
 
 

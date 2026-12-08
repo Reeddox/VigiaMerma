@@ -35,6 +35,11 @@ CREATE TABLE dw.dim_producto (
     activo                   boolean                    DEFAULT true NOT NULL,
     fecha_alta               timestamp with time zone   DEFAULT now() NOT NULL,
     fecha_actualizacion      timestamp with time zone   DEFAULT now() NOT NULL,
+    ean                      varchar(14)                NULL,
+    dias_anticipacion_producto smallint                   NULL,
+    tipo_retiro              varchar(150)               NULL,
+    origen_dias              varchar(8)                 NULL,
+    origen                   varchar(8)                 NULL,
     CONSTRAINT pk_dim_producto PRIMARY KEY (producto_key)
 );
 
@@ -87,17 +92,19 @@ CREATE TABLE dw.hechos_riesgo (
     lotes                    smallint                   NOT NULL,
     dias_anticipacion        smallint                   NOT NULL,
     dias_vpd                 smallint                   NOT NULL,
-    vpd                      numeric(12,3)              NOT NULL,
+    vpd                      numeric(12,3)              NULL,
     dias_hasta_vencimiento   integer                    NULL,
     dhr                      integer                    NULL,
     dc                       numeric(12,2)              NULL,
-    ur                       numeric(12,3)              NOT NULL,
-    ir                       numeric(5,4)               NOT NULL,
-    nivel                    varchar(5)                 NOT NULL,
+    ur                       numeric(12,3)              NULL,
+    ir                       numeric(5,4)               NULL,
+    nivel                    varchar(5)                 NULL,
     umbral_medio             numeric(4,3)               NOT NULL,
     umbral_alto              numeric(4,3)               NOT NULL,
     ejecucion_id             integer                    NULL,
     fecha_calculo            timestamp with time zone   DEFAULT now() NOT NULL,
+    estado_calculo           varchar(13)                DEFAULT 'completo' NOT NULL,
+    dias_historial           smallint                   NOT NULL,
     CONSTRAINT pk_hechos_riesgo PRIMARY KEY (fecha_key, producto_key)
 );
 
@@ -134,7 +141,13 @@ ALTER TABLE dw.dim_tiempo ADD CONSTRAINT ck_dim_tiempo_trimestre CHECK ((trimest
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_anticipacion CHECK ((dias_anticipacion BETWEEN 0 AND 60));
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_categoria CHECK (((categoria_codigo) ~ '^[a-z0-9_]+$'));
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_costo CHECK ((costo_unitario >= 0));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_dias_propios CHECK ((dias_anticipacion_producto BETWEEN 0 AND 60));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_dias_vigentes CHECK (((dias_anticipacion_producto IS NULL) OR (dias_anticipacion = dias_anticipacion_producto)));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_ean CHECK (((ean) ~ '^[0-9]{8,14}$'));
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_fechas CHECK ((fecha_actualizacion >= fecha_alta));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_origen CHECK (((origen) IN ('real', 'simulado')));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_origen_dias CHECK (((origen_dias) IN ('tabla', 'respaldo')));
+ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_origen_dias_con_dias CHECK (((origen_dias IS NULL) OR (dias_anticipacion_producto IS NOT NULL)));
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_sku CHECK (((sku) ~ '^[0-9A-Z-]{3,20}$'));
 ALTER TABLE dw.dim_producto ADD CONSTRAINT ck_dim_producto_unidad CHECK ((unidad_medida IN ('UN', 'KG')));
 ALTER TABLE dw.dim_motivo ADD CONSTRAINT ck_dim_motivo_codigo CHECK (((codigo) ~ '^[a-z_]+$'));
@@ -148,9 +161,12 @@ ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_anticipacion CHECK ((dias_
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_dc CHECK ((((vpd = 0) AND (dc IS NULL)) OR ((vpd > 0) AND (dc >= 0))));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_dhr CHECK (((fecha_vencimiento_key IS NULL) = (dhr IS NULL)));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_dias_vpd CHECK ((dias_vpd BETWEEN 1 AND 90));
+ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_estado CHECK (((estado_calculo) IN ('completo', 'parcial', 'sin_historial')));
+ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_historial CHECK ((((dias_historial >= 0) AND (dias_historial <= dias_vpd)) AND ((estado_calculo) = CASE WHEN (dias_historial = 0) THEN 'sin_historial' WHEN (dias_historial < dias_vpd) THEN 'parcial' ELSE 'completo' END)));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_ir CHECK ((ir BETWEEN 0 AND 1));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_lotes CHECK (((lotes >= 0) AND ((stock = 0) = (lotes = 0))));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_nivel CHECK (((nivel) = CASE WHEN (ir >= umbral_alto) THEN 'alto' WHEN (ir >= umbral_medio) THEN 'medio' ELSE 'bajo' END));
+ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_sin_historial CHECK ( CASE WHEN ((estado_calculo) = 'sin_historial') THEN ((vpd IS NULL) AND (dc IS NULL) AND (ur IS NULL) AND (ir IS NULL) AND (nivel IS NULL)) ELSE ((vpd IS NOT NULL) AND (ur IS NOT NULL) AND (ir IS NOT NULL) AND (nivel IS NOT NULL)) END);
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_stock CHECK ((stock >= 0));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_umbrales CHECK (((umbral_medio > 0) AND (umbral_medio < umbral_alto) AND (umbral_alto <= 1)));
 ALTER TABLE dw.hechos_riesgo ADD CONSTRAINT ck_riesgo_ur CHECK (((ur >= 0) AND (ur <= stock)));
@@ -211,10 +227,15 @@ COMMENT ON COLUMN dw.dim_producto.unidad_medida IS 'Unidad de venta: UN = unidad
 COMMENT ON COLUMN dw.dim_producto.costo_unitario IS 'Costo por unidad de medida, en pesos chilenos (sin decimales).';
 COMMENT ON COLUMN dw.dim_producto.categoria_codigo IS 'Código de la categoría (ej.: lacteos). Llave de negocio para unir con la configuración de la aplicación.';
 COMMENT ON COLUMN dw.dim_producto.categoria_nombre IS 'Nombre de la categoría para reportes (ej.: Lácteos).';
-COMMENT ON COLUMN dw.dim_producto.dias_anticipacion IS 'Criterio de retiro: días antes del vencimiento en que el producto debe salir de sala, según el calendario de su categoría.';
+COMMENT ON COLUMN dw.dim_producto.dias_anticipacion IS 'Criterio de retiro vigente: días antes del vencimiento en que el producto debe salir de sala. Son los días propios del producto si los tiene; si no, los de su categoría.';
 COMMENT ON COLUMN dw.dim_producto.activo IS 'Falso si el producto ya no se comercializa; se conserva por la historia.';
 COMMENT ON COLUMN dw.dim_producto.fecha_alta IS 'Fecha y hora en que el producto se incorporó al DW.';
 COMMENT ON COLUMN dw.dim_producto.fecha_actualizacion IS 'Fecha y hora de la última modificación de sus atributos.';
+COMMENT ON COLUMN dw.dim_producto.ean IS 'Código de barras EAN del producto (texto, conserva los ceros iniciales). Opcional.';
+COMMENT ON COLUMN dw.dim_producto.dias_anticipacion_producto IS 'Días de anticipación propios del producto según la tabla de retiro. Vacío: se usan los de su categoría.';
+COMMENT ON COLUMN dw.dim_producto.tipo_retiro IS 'Fila de la tabla de retiro que corresponde al producto (texto). Opcional.';
+COMMENT ON COLUMN dw.dim_producto.origen_dias IS 'De dónde salen los días propios: tabla (fila de la tabla de retiro) o respaldo (fila de respaldo del área).';
+COMMENT ON COLUMN dw.dim_producto.origen IS 'real: producto del surtido de la sucursal; simulado: producto creado para las pruebas. Vacío si no se informó.';
 COMMENT ON TABLE dw.dim_motivo IS 'Dimensión motivo de merma (vencimiento, retiro por calendario, deterioro, etc.).';
 COMMENT ON COLUMN dw.dim_motivo.motivo_key IS 'Llave sustituta del motivo (autoincremental).';
 COMMENT ON COLUMN dw.dim_motivo.codigo IS 'Código del motivo (llave de negocio), en minúsculas.';
@@ -252,17 +273,19 @@ COMMENT ON COLUMN dw.hechos_riesgo.stock IS 'Stock total (suma de lotes) del úl
 COMMENT ON COLUMN dw.hechos_riesgo.lotes IS 'Cantidad de lotes con stock considerados en el cálculo.';
 COMMENT ON COLUMN dw.hechos_riesgo.dias_anticipacion IS 'Días de anticipación de la categoría usados en el cálculo.';
 COMMENT ON COLUMN dw.hechos_riesgo.dias_vpd IS 'n: cantidad de días usados para la venta promedio diaria.';
-COMMENT ON COLUMN dw.hechos_riesgo.vpd IS 'VPD: ventas de los últimos n días cerrados / n.';
+COMMENT ON COLUMN dw.hechos_riesgo.vpd IS 'VPD: ventas de los días con inventario dentro de los últimos n días cerrados / esos días. Vacío si no hay historial.';
 COMMENT ON COLUMN dw.hechos_riesgo.dias_hasta_vencimiento IS 'Días restantes de vida útil: vencimiento − fecha de cálculo.';
 COMMENT ON COLUMN dw.hechos_riesgo.dhr IS 'DHR del lote que vence primero: vencimiento − días de anticipación − fecha de cálculo. Negativo si ya pasó la fecha de retiro.';
-COMMENT ON COLUMN dw.hechos_riesgo.dc IS 'DC: stock / VPD. Vacío si la VPD es 0.';
-COMMENT ON COLUMN dw.hechos_riesgo.ur IS 'UR: suma de las unidades en riesgo de sus lotes (reparto FEFO). Con un lote: máx(0; stock − VPD × máx(DHR; 0)).';
-COMMENT ON COLUMN dw.hechos_riesgo.ir IS 'IR: UR / stock, entre 0 y 1 (0 si no hay stock).';
-COMMENT ON COLUMN dw.hechos_riesgo.nivel IS 'Clasificación: bajo (IR < umbral medio), medio, alto (IR ≥ umbral alto).';
+COMMENT ON COLUMN dw.hechos_riesgo.dc IS 'DC: stock / VPD. Vacío si la VPD es 0 o no hay historial.';
+COMMENT ON COLUMN dw.hechos_riesgo.ur IS 'UR: suma de las unidades en riesgo de sus lotes (reparto FEFO). Con un lote: máx(0; stock − VPD × máx(DHR; 0)). Vacío si no hay historial.';
+COMMENT ON COLUMN dw.hechos_riesgo.ir IS 'IR: UR / stock, entre 0 y 1 (0 si no hay stock). Vacío si no hay historial.';
+COMMENT ON COLUMN dw.hechos_riesgo.nivel IS 'Clasificación: bajo (IR < umbral medio), medio, alto (IR ≥ umbral alto). Vacío si no hay historial.';
 COMMENT ON COLUMN dw.hechos_riesgo.umbral_medio IS 'Umbral medio de la categoría vigente al calcular.';
 COMMENT ON COLUMN dw.hechos_riesgo.umbral_alto IS 'Umbral alto de la categoría vigente al calcular.';
 COMMENT ON COLUMN dw.hechos_riesgo.ejecucion_id IS 'Ejecución del ETL que hizo el cálculo (trazabilidad; ver app.etl_ejecucion). Vacío si se recalculó a mano.';
 COMMENT ON COLUMN dw.hechos_riesgo.fecha_calculo IS 'Fecha y hora en que se calculó el registro.';
+COMMENT ON COLUMN dw.hechos_riesgo.estado_calculo IS 'completo: hubo inventario los n días de la ventana; parcial: menos de n (la VPD usa los días disponibles); sin_historial: ninguno (sin VPD, DC, UR, IR ni nivel, y sin alerta).';
+COMMENT ON COLUMN dw.hechos_riesgo.dias_historial IS 'Días de la ventana de la VPD en que el producto tiene registro de inventario (0 a n).';
 COMMENT ON TABLE dw.hechos_riesgo_lote IS 'Hechos de riesgo por lote: reparto FEFO de la venta esperada entre los lotes de cada producto y unidades de cada lote que habrá que retirar.';
 COMMENT ON COLUMN dw.hechos_riesgo_lote.fecha_key IS 'Fecha de cálculo (misma que en hechos_riesgo).';
 COMMENT ON COLUMN dw.hechos_riesgo_lote.producto_key IS 'Producto al que pertenece el lote.';

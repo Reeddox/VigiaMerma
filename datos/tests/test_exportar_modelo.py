@@ -34,6 +34,8 @@ def test_exporta_todas_las_tablas_y_restricciones(url_bd, tmp_path):
     ("CHECK ((stock >= (0)::numeric))", "CHECK ((stock >= 0))"),
     ("CHECK (((dia >= 1) AND (dia <= 31)))", "CHECK ((dia BETWEEN 1 AND 31))"),
     ("CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))", "CHECK ((unidad_medida IN ('UN', 'KG')))"),
+    ("CHECK (((origen)::text = ANY ((ARRAY['real'::character varying, 'simulado'::character varying])::text[])))",
+     "CHECK (((origen) IN ('real', 'simulado')))"),
 ])
 def test_expresiones_legibles(entrada, salida):
     assert limpiar_expresion(entrada) == salida

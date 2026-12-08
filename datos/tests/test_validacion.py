@@ -122,3 +122,30 @@ def test_columnas_opcionales_ausentes():
     df = _df([{"sku": "1001", "descripcion": "Yogur", "categoria": "lacteos"}])
     r = validar(df, "productos", CTX)
     assert r.rechazos.empty and r.validos.iloc[0].unidad_medida == "UN"
+
+
+def _producto(**cambios):
+    return {"sku": "20010009", "descripcion": "Yogur ficticio", "categoria": "lacteos", **cambios}
+
+
+@pytest.mark.requisito("RF-20")
+def test_productos_con_calendario_propio():  # RF-20
+    r = validar(_df([_producto(ean="07800000000017", dias_anticipacion="10", tipo_retiro="Yogurt",
+                               origen_dias="Tabla", origen="REAL"),
+                     _producto(sku="20010010")]), "productos", CTX)
+    assert r.rechazos.empty
+    con, sin = r.validos.iloc[0], r.validos.iloc[1]
+    assert (con.ean, con.dias_anticipacion, con.origen_dias, con.origen) == ("07800000000017", 10, "tabla", "real")
+    assert sin.dias_anticipacion is None and sin.ean is None      # opcionales: se usan los del área
+
+
+@pytest.mark.requisito("RF-20")
+@pytest.mark.parametrize("cambios,motivo", [
+    (dict(dias_anticipacion="61"), "dias_anticipacion fuera de rango"),
+    (dict(ean="12AB"), "EAN con formato inválido"),
+    (dict(origen="ficticio"), "origen desconocido"),
+    (dict(origen_dias="respaldo"), "origen_dias informado sin dias_anticipacion"),
+])
+def test_productos_calendario_invalido(cambios, motivo):  # RF-20
+    r = validar(_df([_producto(**cambios)]), "productos", CTX)
+    assert r.validos.empty and motivo in r.rechazos.motivo.iloc[0]

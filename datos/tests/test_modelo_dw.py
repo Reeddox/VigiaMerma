@@ -114,8 +114,8 @@ def test_reglas_de_dominio(url, sql, restriccion):
 
 
 _RIESGO = ("INSERT INTO dw.hechos_riesgo (fecha_key, producto_key, fecha_vencimiento_key, stock, lotes, "
-           "dias_anticipacion, dias_vpd, vpd, dhr, dc, ur, ir, nivel, umbral_medio, umbral_alto) VALUES "
-           "(20261027, 1, 20261104, 120, {lotes}, 3, 7, {vpd}, 5, {dc}, {ur}, {ir}, '{nivel}', 0.25, 0.5)")
+           "dias_anticipacion, dias_vpd, vpd, dhr, dc, ur, ir, nivel, umbral_medio, umbral_alto, dias_historial) "
+           "VALUES (20261027, 1, 20261104, 120, {lotes}, 3, 7, {vpd}, 5, {dc}, {ur}, {ir}, '{nivel}', 0.25, 0.5, 7)")
 
 
 @pytest.mark.parametrize("valores,restriccion", [

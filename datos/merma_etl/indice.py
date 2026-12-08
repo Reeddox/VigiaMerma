@@ -10,7 +10,11 @@ Convenciones (documentadas en el README):
   * La "fecha actual" (fecha de cálculo) es el día en que se usa el listado.
     En la operación diaria es el día siguiente al cierre del último stock cargado.
   * La ventana de la VPD son los n días cerrados anteriores a la fecha de cálculo.
-    Los días sin registro de ventas cuentan como 0.
+    Solo cuentan los días en que el producto tiene registro de inventario (está en
+    sala); en ellos, un día sin registro de ventas cuenta como 0.
+  * Estado del cálculo (RF-21): completo si hay inventario los n días; parcial si hay
+    menos (la VPD usa los días disponibles); sin_historial si no hay ninguno: entonces
+    VPD, DC, UR, IR y nivel quedan vacíos y el producto no genera alerta.
   * Si DHR < 0 (ya pasó la fecha de retiro) se usa DHR = 0 en UR, de modo que
     todo el stock queda en riesgo e IR = 1. Así IR siempre está entre 0 y 1.
   * Si VPD = 0, DC no está definido (None) y todo el stock queda en riesgo.
@@ -103,11 +107,15 @@ def _vacio(valor) -> bool:
     return valor is None or (not isinstance(valor, str) and pd.isna(valor))
 
 
-def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_calculo: date) -> ResultadoRiesgo:
+def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_calculo: date,
+                         dias_inventario: pd.DataFrame | None = None) -> ResultadoRiesgo:
     """Calcula los indicadores de cada producto y de cada uno de sus lotes.
 
     inventario: una fila por lote del último cierre (COLUMNAS_INVENTARIO; 'lote' es opcional).
     ventas: columnas producto_key, fecha, unidades (puede traer días de más; se filtra por n).
+    dias_inventario: columnas producto_key, fecha: días en que cada producto tiene registro
+        de inventario (puede traer días de más). Si no se entrega, se supone que todos los
+        productos tienen inventario los n días de su ventana (cálculo completo).
     """
     inv = inventario.copy()
     if "lote" not in inv.columns:
@@ -120,23 +128,56 @@ def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_c
 
     # Unidades vendidas dentro de la ventana de cada producto: [fecha_calculo − n, fecha_calculo − 1]
     params = inv.groupby("producto_key", sort=False).first()
+
+    def en_ventana(df: pd.DataFrame) -> pd.DataFrame:
+        df = df.merge(params[["dias_vpd"]], left_on="producto_key", right_index=True,
+                      how="inner").reset_index(drop=True)
+        dias_atras = df["fecha"].map(lambda f: (fecha_calculo - f).days)
+        return df[(dias_atras >= 1) & (dias_atras <= df["dias_vpd"])]
+
+    # Días de historial: días de la ventana con registro de inventario
+    if dias_inventario is None:
+        historial = params["dias_vpd"].astype(int)
+        dias_validos = None
+    else:
+        dias_validos = en_ventana(dias_inventario[["producto_key", "fecha"]].drop_duplicates())
+        historial = dias_validos.groupby("producto_key").size().reindex(params.index, fill_value=0).astype(int)
+
     vendidas = pd.Series(0.0, index=params.index)
     if not ventas.empty:
-        v = ventas.merge(params[["dias_vpd"]], left_on="producto_key", right_index=True, how="inner")
-        dias_atras = v["fecha"].map(lambda f: (fecha_calculo - f).days)
-        en_ventana = (dias_atras >= 1) & (dias_atras <= v["dias_vpd"])
-        suma = v[en_ventana].groupby("producto_key")["unidades"].sum().astype(float)
+        v = en_ventana(ventas)
+        if dias_validos is not None:  # solo las ventas de días con inventario
+            v = v.merge(dias_validos[["producto_key", "fecha"]], on=["producto_key", "fecha"], how="inner")
+        suma = v.groupby("producto_key")["unidades"].sum().astype(float)
         vendidas = vendidas.add(suma, fill_value=0.0).reindex(params.index)
 
     filas_producto, filas_lote = [], []
     for producto_key, grupo in inv.groupby("producto_key", sort=False):
         p = params.loc[producto_key]
         antic = int(p["dias_anticipacion"])
-        vpd = venta_promedio_diaria(float(vendidas.loc[producto_key]), int(p["dias_vpd"]))
+        n = int(p["dias_vpd"])
+        dias_hist = min(int(historial.loc[producto_key]), n)
+        estado = "completo" if dias_hist >= n else "parcial" if dias_hist > 0 else "sin_historial"
 
         con_stock = grupo[(grupo["stock"] > 0) & grupo["fecha_vencimiento"].map(lambda f: not _vacio(f))]
         con_stock = con_stock.sort_values(["fecha_vencimiento", "lote"])
         dhrs = [dias_hasta_retiro(f, antic, fecha_calculo) for f in con_stock["fecha_vencimiento"]]
+        stock = float(con_stock["stock"].sum())
+        venc = con_stock["fecha_vencimiento"].iloc[0] if len(con_stock) else None
+        fila = {
+            "producto_key": int(producto_key), "stock": stock, "lotes": len(con_stock),
+            "fecha_vencimiento": venc, "dias_anticipacion": antic, "dias_vpd": n,
+            "dias_hasta_vencimiento": (venc - fecha_calculo).days if venc is not None else None,
+            "dhr": dhrs[0] if dhrs else None,
+            "umbral_medio": float(p["umbral_medio"]), "umbral_alto": float(p["umbral_alto"]),
+            "estado_calculo": estado, "dias_historial": dias_hist,
+        }
+        if estado == "sin_historial":
+            # Sin días con inventario no hay VPD: no se estima el riesgo ni se reparte por lote
+            filas_producto.append({**fila, "vpd": None, "dc": None, "ur": None, "ir": None, "nivel": None})
+            continue
+
+        vpd = venta_promedio_diaria(float(vendidas.loc[producto_key]), dias_hist)
         reparto = repartir_fefo(list(zip(con_stock["stock"], dhrs)), vpd)
 
         ur = 0.0
@@ -149,28 +190,17 @@ def calcular_indicadores(inventario: pd.DataFrame, ventas: pd.DataFrame, fecha_c
                 "unidades_vendibles": round(vendible, 3), "ur": ur_lote,
             })
 
-        stock = float(con_stock["stock"].sum())
         ur = round(ur, 3)  # suma de los lotes: el total del producto cuadra con su detalle
         ir = round(indice_riesgo(ur, stock), 4)
-        venc = con_stock["fecha_vencimiento"].iloc[0] if len(con_stock) else None
         dc = dias_cobertura(stock, vpd)
         filas_producto.append({
-            "producto_key": int(producto_key),
-            "stock": stock,
-            "lotes": len(con_stock),
-            "fecha_vencimiento": venc,
-            "dias_anticipacion": antic,
-            "dias_vpd": int(p["dias_vpd"]),
+            **fila,
             "vpd": round(vpd, 3),
-            "dias_hasta_vencimiento": (venc - fecha_calculo).days if venc is not None else None,
-            "dhr": dhrs[0] if dhrs else None,
             "dc": None if dc is None else round(dc, 2),
             "ur": ur,
             "ir": ir,
             # se clasifica con el IR redondeado que se guarda: nivel e IR quedan siempre coherentes
             "nivel": clasificar(ir, float(p["umbral_medio"]), float(p["umbral_alto"])),
-            "umbral_medio": float(p["umbral_medio"]),
-            "umbral_alto": float(p["umbral_alto"]),
         })
 
     productos = pd.DataFrame(filas_producto)

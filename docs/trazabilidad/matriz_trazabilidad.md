@@ -1,12 +1,12 @@
 # Matriz de trazabilidad
 
-Generada el 07-12-2026 18:44 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 08-12-2026 05:19 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 456 · aprobadas 456 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 488 · aprobadas 488 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 184 | 0 | 0 |
+| `datos` | 216 | 0 | 0 |
 | `api` | 74 | 0 | 0 |
 | `app` | 198 | 0 | 0 |
 
@@ -38,37 +38,39 @@ Generada el 07-12-2026 18:44 (hora de Chile) con `python herramientas/trazabilid
 | RF-07 | Extraer los datos de ventas para calcular la rotación. | Las ventas del período quedan cargadas y asociadas a su producto y fecha. | 3 | 8 | 8/8 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-08 | Extraer los registros históricos de merma y retiros. | Las mermas quedan cargadas con producto, cantidad, fecha y motivo cuando exista. | 3 | 9 | 9/9 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-09 | Incorporar los calendarios de retiro por categoría. | Cada categoría tiene sus días de anticipación de retiro y se pueden consultar. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
-| RF-10 | Validar la calidad de los datos durante la carga. | Los registros inválidos se separan, se informan y no ingresan al almacén. | 3 | 16 | 16/16 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 55 | 55/55 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-10 | Validar la calidad de los datos durante la carga. | Los registros inválidos se separan, se informan y no ingresan al almacén. | 3 | 21 | 21/21 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 60 | 60/60 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-12 | Registrar una bitácora de cada ejecución del ETL. | Cada ejecución registra fecha, estado, registros procesados, rechazados y errores. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 2 | 2/2 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00) | Jefa de Departamento |
-| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 28 | 28/28 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-15 | Dimensión de productos con su categoría y características. | Es posible consultar cualquier producto con su categoría y su criterio de retiro. | 2 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-16 | Dimensión de tiempo por día, semana, mes y año. | Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-17 | Stock diario en una tabla de hechos de inventario. | Para un producto y una fecha existe su stock registrado. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-18 | Ventas y rotación en una tabla de hechos. | Se obtienen las unidades vendidas de un producto en cualquier período con datos. | 3 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-19 | Historial de merma consultable por producto, categoría y período. | Una consulta por período devuelve las mermas registradas en ese rango. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-20 | Días hasta el vencimiento y hasta el retiro. | Los días calculados coinciden con el vencimiento y el criterio de retiro. | 4 | 4 | 4/4 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-21 | Venta promedio diaria en un período de n días. | La VPD coincide con un cálculo manual de muestra. | 4 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-20 | Días hasta el vencimiento y hasta el retiro. | Los días calculados coinciden con el vencimiento y el criterio de retiro. Ampliación (sprint 8): si el producto tiene días de anticipación propios (tabla de retiro), se usan esos; si no, los de su área, y un cambio del calendario del área no los modifica. | 4 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-21 | Venta promedio diaria en un período de n días. | La VPD coincide con un cálculo manual de muestra. Ampliación (sprint 8): la VPD solo usa los días en que el producto tiene inventario dentro de la ventana; con menos de n días el cálculo es parcial y sin ninguno queda sin historial (sin VPD, DC, UR, IR ni nivel). | 4 | 12 | 12/12 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-22 | Días de cobertura. | Los días de cobertura coinciden con stock / VPD. | 4 | 4 | 4/4 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-23 | Tasa histórica de merma por producto y categoría. | La tasa corresponde a la merma sobre el volumen manejado en el período. | 4 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-24 | Unidades en riesgo e índice de riesgo. | UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1. | 4 | 19 | 19/19 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-24 | Unidades en riesgo e índice de riesgo. | UR e IR coinciden con el cálculo manual y el índice está entre 0 y 1. | 4 | 21 | 21/21 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-25 | Período n de la VPD configurable por categoría. | Al modificar n, la VPD y el índice se recalculan. | 4 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-26 | Clasificación bajo, medio o alto con umbrales configurables. | Cada producto queda en un nivel y un cambio de umbral modifica la clasificación. | 4 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-27 | Mostrar las variables que explican el índice. | Al consultar un producto se ven stock, VPD, DHR y DC. | 4 | 10 | 10/10 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-28 | Dashboard general en Power BI (R1). | Muestra los indicadores con la última carga e indica fecha y hora de actualización. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
-| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 14 | 14/14 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RF-29 | Listado de productos en riesgo ordenado de mayor a menor índice. | El listado se ordena por índice y muestra nivel y días hasta el retiro. | 5 | 15 | 15/15 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RF-30 | Filtros por categoría, producto, período y nivel. | Al aplicar un filtro, todos los elementos del reporte se actualizan. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-31 | Destacar los productos de riesgo alto. | Un producto de riesgo alto aparece resaltado con un indicador visual. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-32 | Reporte histórico de merma con tendencias (R3). | El gráfico muestra la evolución de la merma por período y categoría. | 6 | 0 | — | ⏳ Pendiente: Reportes Power BI | Jefa de Departamento |
 | RF-33 | Reporte de rotación y stock (R4). | Los valores del reporte coinciden con los del almacén. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-34 | Ver el detalle de un producto desde cualquier reporte. | Desde un producto se accede a su vencimiento, stock, rotación, merma e índice. | 5 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
-| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. | 6 | 26 | 26/26 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
+| RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. Ampliación (sprint 8): un producto sin historial no genera alerta. | 6 | 28 | 28/28 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 36 | 36/36 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Usuarios operativos |
+| RF-41 | Cumplimiento de alertas: una vista con el resultado de cada alerta (atendida, no atendida o abierta), la acción registrada y el tiempo de respuesta, para Power BI. | Cada alerta aparece una vez con su área, origen, instrucción y estado; una automática sin atender antes del cálculo siguiente cuenta como no atendida; los minutos de respuesta van desde que se creó o se envió la instrucción hasta que se atendió. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Jefa de Departamento |
+| RF-42 | Base mixta para la validación: productos y calendario de retiro reales con movimientos simulados, reproducible, y modo diario que aplica las acciones atendidas. | La misma semilla genera los mismos archivos; la reposición es en cajas completas de UT; las ventas se reparten según las unidades de cada SKU en su área; un retiro atendido baja el stock del lote y queda como merma del día en que se atendió. | 8 | 11 | 11/11 ✅ | ✅ Verificado (pruebas automáticas) | Profesor guía |
 | RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
 | RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
@@ -80,7 +82,7 @@ Generada el 07-12-2026 18:44 (hora de Chile) con `python herramientas/trazabilid
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 
-Resumen: 🟡 6 · ✅ 33 · ⏳ 11
+Resumen: 🟡 7 · ✅ 34 · ⏳ 11
 
 Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas · 📱 verificación manual registrada (ver el detalle).
 
@@ -219,7 +221,12 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_validacion.py` · `test_merma_motivo_opcional_sinonimos_y_desconocido`
 - ✅ `datos/tests/test_validacion.py` · `test_negativos_y_no_numericos`
 - ✅ `datos/tests/test_validacion.py` · `test_nulos_obligatorios_se_rechazan`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios0-dias_anticipacion fuera de rango]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios1-EAN con formato inv\xe1lido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios2-origen desconocido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios3-origen_dias informado sin dias_anticipacion]`
 - ✅ `datos/tests/test_validacion.py` · `test_productos_categoria_y_unidad`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_con_calendario_propio`
 - ✅ `datos/tests/test_validacion.py` · `test_rechazo_guarda_los_datos_originales`
 - ✅ `datos/tests/test_validacion.py` · `test_sku_inexistente`
 - ✅ `datos/tests/test_validacion.py` · `test_vencimiento_obligatorio_solo_con_stock`
@@ -277,7 +284,12 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_validacion.py` · `test_merma_motivo_opcional_sinonimos_y_desconocido`
 - ✅ `datos/tests/test_validacion.py` · `test_negativos_y_no_numericos`
 - ✅ `datos/tests/test_validacion.py` · `test_nulos_obligatorios_se_rechazan`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios0-dias_anticipacion fuera de rango]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios1-EAN con formato inv\xe1lido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios2-origen desconocido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios3-origen_dias informado sin dias_anticipacion]`
 - ✅ `datos/tests/test_validacion.py` · `test_productos_categoria_y_unidad`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_con_calendario_propio`
 - ✅ `datos/tests/test_validacion.py` · `test_rechazo_guarda_los_datos_originales`
 - ✅ `datos/tests/test_validacion.py` · `test_sku_inexistente`
 - ✅ `datos/tests/test_validacion.py` · `test_vencimiento_obligatorio_solo_con_stock`
@@ -298,6 +310,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK (((dia >= 1) AND (dia <= 31)))-CHECK ((dia BETWEEN 1 AND 31))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((stock >= (0)::numeric))-CHECK ((stock >= 0))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))-CHECK ((unidad_medida IN ('UN', 'KG')))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[entrada3-CHECK (((origen) IN ('real', 'simulado')))]`
 - ✅ `datos/tests/test_integracion.py` · `test_esquema_es_idempotente`
 - ✅ `datos/tests/test_integracion_lotes.py` · `test_integracion_entre_hechos_conserva_los_totales` — La vista producto × día suma cada hecho por separado: ningún total cambia al cruzarlos.
 - ✅ `datos/tests/test_modelo_dw.py` · `test_dim_tiempo_cumple_dos_roles`
@@ -348,16 +361,33 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-20 · Días hasta el vencimiento y hasta el retiro.
 
+- ✅ `datos/tests/test_base_mixta.py` · `test_calendario_por_producto_con_respaldo_del_area`
+- ✅ `datos/tests/test_base_mixta.py` · `test_cambio_de_calendario_no_pisa_los_dias_propios`
+- ✅ `datos/tests/test_base_mixta.py` · `test_controles_dan_los_resultados_del_informe`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_calendario_por_producto_con_respaldo_del_area`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_controles_llevan_sus_dias_explicitos` — Los controles conservan los días de lácteos del modo de prueba (3), aunque el área use otros.
 - ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
 - ✅ `datos/tests/test_indice.py` · `test_dhr_aplica_anticipacion_de_la_categoria`
 - ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
 - ✅ `datos/tests/test_integracion.py` · `test_recalcular_con_fecha_pasada`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios0-dias_anticipacion fuera de rango]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios1-EAN con formato inv\xe1lido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios2-origen desconocido]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_calendario_invalido[cambios3-origen_dias informado sin dias_anticipacion]`
+- ✅ `datos/tests/test_validacion.py` · `test_productos_con_calendario_propio`
 
 ### RF-21 · Venta promedio diaria en un período de n días.
 
+- ✅ `datos/tests/test_base_mixta.py` · `test_estados_parcial_y_sin_historial` — Se recalcula con fechas posteriores al último cierre: la ventana queda con menos días
+- ✅ `datos/tests/test_base_mixta.py` · `test_historial_completo_en_la_carga_mixta`
 - ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
 - ✅ `datos/tests/test_indice.py` · `test_dias_sin_ventas_cuentan_como_cero`
+- ✅ `datos/tests/test_indice.py` · `test_historial_completo_da_el_mismo_resultado`
+- ✅ `datos/tests/test_indice.py` · `test_historial_parcial_usa_los_dias_disponibles` — Producto con 3 días en sala: la VPD divide por 3, no por n = 7.
+- ✅ `datos/tests/test_indice.py` · `test_sin_historial_no_tiene_indice_ni_nivel`
+- ✅ `datos/tests/test_indice.py` · `test_sin_historial_va_al_final_del_listado`
 - ✅ `datos/tests/test_indice.py` · `test_ventana_vpd_usa_solo_los_ultimos_n_dias`
+- ✅ `datos/tests/test_indice.py` · `test_ventas_de_dias_sin_inventario_no_cuentan`
 - ✅ `datos/tests/test_indice.py` · `test_vpd`
 - ✅ `datos/tests/test_integracion.py` · `test_producto_de_control_coincide_con_el_calculo_manual`
 
@@ -374,7 +404,9 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RF-24 · Unidades en riesgo e índice de riesgo.
 
+- ✅ `datos/tests/test_base_mixta.py` · `test_controles_dan_los_resultados_del_informe`
 - ✅ `api/tests/test_consultas.py` · `test_detalle_muestra_cada_lote_con_sus_unidades_a_retirar`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_controles_llevan_sus_dias_explicitos` — Los controles conservan los días de lácteos del modo de prueba (3), aunque el área use otros.
 - ✅ `datos/tests/test_indice.py` · `test_calculo_completo_del_ejemplo`
 - ✅ `datos/tests/test_indice.py` · `test_dhr_vencido_deja_todo_el_stock_en_riesgo`
 - ✅ `datos/tests/test_indice.py` · `test_ejemplo_del_informe` — stock 120, VPD 15, DHR 5 → UR = 45, IR = 0,375 (y DC = 8).
@@ -445,6 +477,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_consultas.py` · `test_filtros_del_listado`
 - ✅ `api/tests/test_consultas.py` · `test_listado_ordenado_de_mayor_a_menor_indice`
 - ✅ `datos/tests/test_indice.py` · `test_ordena_de_mayor_a_menor_indice`
+- ✅ `datos/tests/test_indice.py` · `test_sin_historial_va_al_final_del_listado`
 
 ### RF-34 · Ver el detalle de un producto desde cualquier reporte.
 
@@ -478,8 +511,10 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_borra_alertas_con_instruccion` — Al bajar el riesgo, el ETL borra las automáticas sin instrucción pero conserva las instruidas.
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_alerta_de_jefatura_de_hoy` — Una alerta de la jefatura de hoy sin atender evita la automática del mismo producto.
 - ✅ `datos/tests/test_areas_alertas.py` · `test_etl_no_crea_automatica_si_hay_instruccion_de_un_dia_anterior` — Una instrucción de un día anterior sin atender evita la automática; al atenderla, vuelve a crearse.
+- ✅ `datos/tests/test_base_mixta.py` · `test_estados_parcial_y_sin_historial` — Se recalcula con fechas posteriores al último cierre: la ventana queda con menos días
 - ✅ `api/tests/test_consultas.py` · `test_alertas_coinciden_con_riesgo_alto`
 - ✅ `api/tests/test_consultas.py` · `test_marcar_alerta_como_atendida`
+- ✅ `datos/tests/test_indice.py` · `test_sin_historial_no_tiene_indice_ni_nivel`
 - ✅ `datos/tests/test_integracion.py` · `test_alertas_solo_para_riesgo_alto`
 - ✅ `datos/tests/test_integracion.py` · `test_cambio_de_umbral_cambia_la_clasificacion_y_las_alertas`
 - ✅ `datos/tests/test_notificaciones.py` · `test_carga_notifica_una_vez_por_area` — La carga envía una notificación por área con alertas automáticas nuevas, con su cantidad;
@@ -667,6 +702,24 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 | 3. Alerta vista (18:30) | El operario lacteos1 abre la alerta y queda como vista: «Vista por Operario Lácteos, 07-12 18:30» | [Prueba_1.jpg](../../docs/evidencias/e2e/Prueba_1.jpg) |
 | 4. Atención (18:32) | Con Listo registra un retiro de 6 u. con el comentario «Prueba E2E 07-12»; la alerta pasa a Hechas: «Hecha por Operario Lácteos: retiro de 6 u.» | [Prueba_2.jpg](../../docs/evidencias/e2e/Prueba_2.jpg), [Prueba_3.jpg](../../docs/evidencias/e2e/Prueba_3.jpg) |
 | 5. Registro en la base de datos | En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile) | [Prueba_4.png](../../docs/evidencias/e2e/Prueba_4.png), [Prueba_5.png](../../docs/evidencias/e2e/Prueba_5.png), [Prueba_6.png](../../docs/evidencias/e2e/Prueba_6.png) |
+
+### RF-41 · Cumplimiento de alertas: una vista con el resultado de cada alerta (atendida, no atendida o abierta), la acción registrada y el tiempo de respuesta, para Power BI.
+
+- ✅ `datos/tests/test_base_mixta.py` · `test_vista_de_cumplimiento`
+
+### RF-42 · Base mixta para la validación: productos y calendario de retiro reales con movimientos simulados, reproducible, y modo diario que aplica las acciones atendidas.
+
+- ✅ `datos/tests/test_base_mixta.py` · `test_carga_mixta_sin_rechazos`
+- ✅ `datos/tests/test_base_mixta.py` · `test_retiro_atendido_baja_el_stock_y_crea_la_merma_al_dia_siguiente`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_completa_pescados_y_congelados_y_conserva_los_controles`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_dia_siguiente_es_determinista`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_lee_solo_los_seleccionados_y_conserva_ceros`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_misma_semilla_mismos_archivos`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_rebaja_vende_mas_y_reubicacion_no_cambia_nada`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_reposicion_en_cajas_completas_de_ut`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_retiro_atendido_baja_el_lote_y_registra_merma`
+- ✅ `datos/tests/test_generador_mixto.py` · `test_ventas_ponderadas_por_unidades_del_area` — 30000001 tiene 300 unidades y 30000002 tiene 100, en la misma área: vende cerca del triple.
+- ✅ `datos/tests/test_generador_mixto.py` · `test_vida_util_mayor_que_la_anticipacion`
 
 ### RNF-01 · Mecanismo de autenticación.
 

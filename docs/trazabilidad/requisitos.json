@@ -245,7 +245,7 @@
     {
       "id": "RF-20",
       "requerimiento": "Días hasta el vencimiento y hasta el retiro.",
-      "criterio": "Los días calculados coinciden con el vencimiento y el criterio de retiro.",
+      "criterio": "Los días calculados coinciden con el vencimiento y el criterio de retiro. Ampliación (sprint 8): si el producto tiene días de anticipación propios (tabla de retiro), se usan esos; si no, los de su área, y un cambio del calendario del área no los modifica.",
       "sprint": 4,
       "componentes": [
         "indice"
@@ -255,7 +255,7 @@
     {
       "id": "RF-21",
       "requerimiento": "Venta promedio diaria en un período de n días.",
-      "criterio": "La VPD coincide con un cálculo manual de muestra.",
+      "criterio": "La VPD coincide con un cálculo manual de muestra. Ampliación (sprint 8): la VPD solo usa los días en que el producto tiene inventario dentro de la ventana; con menos de n días el cálculo es parcial y sin ninguno queda sin historial (sin VPD, DC, UR, IR ni nivel).",
       "sprint": 4,
       "componentes": [
         "indice"
@@ -409,7 +409,7 @@
     {
       "id": "RF-36",
       "requerimiento": "Alertas en la aplicación para productos de riesgo alto.",
-      "criterio": "Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización.",
+      "criterio": "Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. Ampliación (sprint 8): un producto sin historial no genera alerta.",
       "sprint": 6,
       "componentes": [
         "dw",
@@ -465,6 +465,28 @@
         "app"
       ],
       "valida": "Usuarios operativos"
+    },
+    {
+      "id": "RF-41",
+      "requerimiento": "Cumplimiento de alertas: una vista con el resultado de cada alerta (atendida, no atendida o abierta), la acción registrada y el tiempo de respuesta, para Power BI.",
+      "criterio": "Cada alerta aparece una vez con su área, origen, instrucción y estado; una automática sin atender antes del cálculo siguiente cuenta como no atendida; los minutos de respuesta van desde que se creó o se envió la instrucción hasta que se atendió.",
+      "sprint": 8,
+      "componentes": [
+        "dw",
+        "powerbi"
+      ],
+      "valida": "Jefa de Departamento"
+    },
+    {
+      "id": "RF-42",
+      "requerimiento": "Base mixta para la validación: productos y calendario de retiro reales con movimientos simulados, reproducible, y modo diario que aplica las acciones atendidas.",
+      "criterio": "La misma semilla genera los mismos archivos; la reposición es en cajas completas de UT; las ventas se reparten según las unidades de cada SKU en su área; un retiro atendido baja el stock del lote y queda como merma del día en que se atendió.",
+      "sprint": 8,
+      "componentes": [
+        "etl",
+        "dw"
+      ],
+      "valida": "Profesor guía"
     },
     {
       "id": "RNF-01",

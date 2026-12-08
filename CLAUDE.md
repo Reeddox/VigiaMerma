@@ -8,11 +8,13 @@ Responde y escribe en **español de Chile**. Los nombres de variables, funciones
 
 | Carpeta | Qué es | Estado |
 |---|---|---|
-| `datos/` | ETL en Python + pandas, esquema PostgreSQL (`staging`, `dw`, `app`), índice de riesgo FEFO por lote, generador de datos de prueba | Terminado. 152 pruebas |
-| `api/` | Backend FastAPI con JWT y bcrypt, desplegado en Render: `https://vigiamerma-api.onrender.com` | Terminado. 47 pruebas |
+| `datos/` | ETL en Python + pandas, esquema PostgreSQL (`staging`, `dw`, `app`), índice de riesgo FEFO por lote, generador de datos de prueba y de la base mixta | Terminado |
+| `api/` | Backend FastAPI con JWT y bcrypt, desplegado en Render: `https://vigiamerma-api.onrender.com` | Terminado |
 | `app/` | **App Flutter para Android (personal de sala).** Especificación en `app/ESPECIFICACION.md` | **En desarrollo** |
 | `docs/` | Modelo de datos para erwin, matriz de trazabilidad, estado de implementación | Generado en parte |
 | `herramientas/` | `trazabilidad.py`: corre todas las pruebas y regenera la matriz | — |
+
+El número de pruebas de cada carpeta y su resultado están en `docs/trazabilidad/matriz_trazabilidad.md` (se regenera con `herramientas\trazabilidad.py`).
 
 ## Reglas de trabajo
 
@@ -39,6 +41,9 @@ uvicorn app.main:app --reload
 # ETL (desde datos\, con .venv activo)
 python -m merma_etl cargar
 python -m merma_etl resumen
+
+# Matriz de trazabilidad (desde la raíz; con el Python de api\.venv, que tiene las dependencias de datos y api, y con TEST_DATABASE_URL definida)
+api\.venv\Scripts\python.exe herramientas\trazabilidad.py
 ```
 
 ## Contexto del negocio, en breve
