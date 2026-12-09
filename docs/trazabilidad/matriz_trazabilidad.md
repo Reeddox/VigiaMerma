@@ -1,12 +1,12 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 19:25 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 19:36 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 544 · aprobadas 544 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 559 · aprobadas 559 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 255 | 0 | 0 |
+| `datos` | 270 | 0 | 0 |
 | `api` | 81 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
@@ -45,7 +45,7 @@ Generada el 09-12-2026 19:25 (hora de Chile) con `python herramientas/trazabilid
 | RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 60 | 60/60 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-12 | Registrar una bitácora de cada ejecución del ETL. | Cada ejecución registra fecha, estado, registros procesados, rechazados y errores. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 12 | 12/12 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Jefa de Departamento |
-| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 33 | 33/33 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 48 | 48/48 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-15 | Dimensión de productos con su categoría y características. | Es posible consultar cualquier producto con su categoría y su criterio de retiro. | 2 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-16 | Dimensión de tiempo por día, semana, mes y año. | Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-17 | Stock diario en una tabla de hechos de inventario. | Para un producto y una fecha existe su stock registrado. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
@@ -320,6 +320,14 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RF-14 · Almacenar los datos en un modelo dimensional.
 
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_app_tiene_descripcion_en_cada_tabla_y_columna` — 13_comentarios_app.sql completa las descripciones que erwin y el diccionario muestran.
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK ((((unidades_vendibles + ur) = stock)))-((((unidades_vendibles + ur) = stock)))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK (((accion)::text IS DISTINCT FROM 'x'::text) OR (COALESCE(u, (0)::numeric) = (0)::numeric))-None]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK (((dia >= 1) AND (dia <= 31)))-((dia BETWEEN 1 AND 31))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK (((fecha_vencimiento_key IS NULL) = (dhr IS NULL)))-None]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK (((sku)::text ~ '^[0-9]+$'::text))-None]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[CHECK ((es_fin_de_semana = (dia_semana = ANY (ARRAY[6, 7]))))-None]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_check_simple[definicion1-((origen IN ('real', 'simulado')))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_ddl_generico_para_erwin_73`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_dw_tiene_14_relaciones_internas_y_ejecucion_id_no_es_foranea`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_exporta_app_con_relaciones_entre_esquemas`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_exporta_auxiliares_aparte`
@@ -328,6 +336,13 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((stock >= (0)::numeric))-CHECK ((stock >= 0))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))-CHECK ((unidad_medida IN ('UN', 'KG')))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[entrada3-CHECK (((origen) IN ('real', 'simulado')))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipo_sin_equivalencia_falla`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[boolean-boolean]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[char(64)-char(64)]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[jsonb-varchar(4000)]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[numeric(12,3)-numeric(12,3)]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[text-varchar(4000)]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[timestamp with time zone-timestamp]`
 - ✅ `datos/tests/test_integracion.py` · `test_esquema_es_idempotente`
 - ✅ `datos/tests/test_integracion_lotes.py` · `test_integracion_entre_hechos_conserva_los_totales` — La vista producto × día suma cada hecho por separado: ningún total cambia al cruzarlos.
 - ✅ `datos/tests/test_modelo_dw.py` · `test_dim_tiempo_cumple_dos_roles`

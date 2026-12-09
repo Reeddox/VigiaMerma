@@ -1,11 +1,12 @@
 """El DDL para erwin y el diccionario se generan desde la base y la describen completa."""
 import re
+from pathlib import Path
 
 import psycopg
 import pytest
 
 from merma_etl.db import aplicar_esquema, eliminar_esquema
-from merma_etl.modelo import exportar, limpiar_expresion
+from merma_etl.modelo import check_simple, exportar, limpiar_expresion, tipo_generico
 
 pytestmark = [pytest.mark.integracion, pytest.mark.requisito("RF-14")]
 
@@ -97,6 +98,74 @@ def test_exporta_auxiliares_aparte(url_bd, tmp_path):
     assert "operativo                boolean                    GENERATED ALWAYS AS" in texto
     assert "FOREIGN KEY" not in texto
     assert "CREATE TABLE dw." not in texto and "CREATE TABLE app." not in texto
+
+
+PROHIBIDO_GENERICO = re.compile(
+    r"CREATE SCHEMA|COMMENT ON|CREATE (UNIQUE )?INDEX|DEFAULT|GENERATED|IDENTITY|\bCASE\b|DISTINCT|COALESCE"
+    r"|~|::|\bWHERE\b|\btext\b|jsonb|serial|with time zone", re.IGNORECASE)
+
+
+def _sin_comentarios(texto):
+    return "\n".join(l for l in texto.splitlines() if not l.startswith("--"))
+
+
+def test_ddl_generico_para_erwin_73(url_bd, tmp_path):
+    eliminar_esquema(url_bd)
+    aplicar_esquema(url_bd)
+    rutas = {r.relative_to(tmp_path).as_posix(): r for r in exportar(url_bd, tmp_path)}
+    readme = (Path(__file__).resolve().parents[2] / "docs" / "modelo-datos" / "README.md").read_text(encoding="utf-8")
+    foraneas = {"dw": 14, "app": 13, "auxiliares": 0}
+    for base, n in foraneas.items():
+        con = rutas[f"erwin73/{base}_generico.sql"].read_text(encoding="utf-8")
+        sin = rutas[f"erwin73/{base}_generico_sin_esquema.sql"].read_text(encoding="utf-8")
+        for texto in (con, sin):
+            assert texto.isascii()
+            assert not PROHIBIDO_GENERICO.search(_sin_comentarios(texto)), base
+            assert _sin_comentarios(texto).count("FOREIGN KEY") == n
+        assert not re.search(r"(TABLE|REFERENCES) \w+\.", sin)
+        assert re.search(r"CREATE TABLE (dw|app|staging)\.", con)
+    dw = rutas["erwin73/dw_generico.sql"].read_text(encoding="utf-8")
+    assert re.search(r"stock\s+numeric\(12,3\)\s+NOT NULL", dw)
+    assert "ADD CONSTRAINT pk_hechos_inventario PRIMARY KEY (fecha_key, producto_key, lote);" in dw
+    assert "ADD CONSTRAINT uq_dim_producto_sku UNIQUE (sku);" in dw
+    assert "CHECK ((ir BETWEEN 0 AND 1))" in dw
+    assert "fecha_carga              timestamp        NOT NULL" in dw
+    app = rutas["erwin73/app_generico.sql"].read_text(encoding="utf-8")
+    assert "REFERENCES dw.dim_producto (producto_key)" in app
+    assert "ON DELETE SET NULL" in app
+    # Las reglas que quedan fuera están documentadas en el README del modelo
+    from merma_etl.modelo import AUXILIARES, generar_ddl_generico, leer_modelo
+    for esquemas in (["dw"], ["app"], list(AUXILIARES)):
+        _, fuera = generar_ddl_generico(leer_modelo(url_bd, esquemas), "x")
+        for _, r in fuera:
+            assert f"`{r.nombre}`" in readme, r.nombre
+
+
+@pytest.mark.parametrize("tipo,generico", [
+    ("timestamp with time zone", "timestamp"), ("text", "varchar(4000)"), ("jsonb", "varchar(4000)"),
+    ("numeric(12,3)", "numeric(12,3)"), ("char(64)", "char(64)"), ("boolean", "boolean"),
+])
+def test_tipos_genericos(tipo, generico):
+    assert tipo_generico(tipo) == generico
+
+
+def test_tipo_sin_equivalencia_falla():
+    with pytest.raises(ValueError):
+        tipo_generico("uuid")
+
+
+@pytest.mark.parametrize("definicion,esperado", [
+    ("CHECK (((dia >= 1) AND (dia <= 31)))", "((dia BETWEEN 1 AND 31))"),
+    ("CHECK (((origen)::text = ANY ((ARRAY['real'::character varying, 'simulado'::character varying])::text[])))",
+     "((origen IN ('real', 'simulado')))"),
+    ("CHECK ((((unidades_vendibles + ur) = stock)))", "((((unidades_vendibles + ur) = stock)))"),
+    ("CHECK (((sku)::text ~ '^[0-9]+$'::text))", None),
+    ("CHECK (((fecha_vencimiento_key IS NULL) = (dhr IS NULL)))", None),
+    ("CHECK ((es_fin_de_semana = (dia_semana = ANY (ARRAY[6, 7]))))", None),
+    ("CHECK (((accion)::text IS DISTINCT FROM 'x'::text) OR (COALESCE(u, (0)::numeric) = (0)::numeric))", None),
+])
+def test_check_simple(definicion, esperado):
+    assert check_simple(definicion) == esperado
 
 
 @pytest.mark.parametrize("entrada,salida", [

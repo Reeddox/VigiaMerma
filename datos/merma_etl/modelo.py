@@ -478,6 +478,137 @@ def generar_diccionario(tablas: list[Tabla], principal: str = ESQUEMA, titulo: s
     return "\n".join(out) + "\n"
 
 
+# ---------------------------------------------------------------- DDL genérico (erwin 7.3, ODBC/Generic)
+# erwin 7.3 (2008) no tiene PostgreSQL como destino. Esta variante usa solo SQL estándar: tipos
+# estándar con sus largos y precisiones exactos, PK, UNIQUE, FK y CHECK simples con ALTER TABLE,
+# sin CREATE SCHEMA, COMMENT ON, valores por defecto, índices ni columnas generadas.
+
+TEXTO_GENERICO = "varchar(4000)"
+EQUIVALENCIAS_GENERICAS = {
+    "timestamp with time zone": "timestamp",
+    "text": TEXTO_GENERICO,
+    "jsonb": TEXTO_GENERICO,
+}
+_TIPO_ESTANDAR = re.compile(r"^(varchar\(\d+\)|char\(\d+\)|integer|smallint|bigint|numeric\(\d+,\d+\)"
+                            r"|date|timestamp|boolean)$")
+
+
+def tipo_generico(tipo: str) -> str:
+    """Tipo estándar equivalente al de PostgreSQL. Falla con un tipo sin equivalencia definida,
+    para que un tipo nuevo en la base no pase sin revisar."""
+    generico = EQUIVALENCIAS_GENERICAS.get(tipo, tipo)
+    if not _TIPO_ESTANDAR.match(generico):
+        raise ValueError(f"Tipo sin equivalencia estándar para erwin 7.3: {tipo}")
+    return generico
+
+
+def check_simple(definicion: str) -> str | None:
+    """Expresión del CHECK en SQL estándar simple (comparaciones, BETWEEN, IN, IS [NOT] NULL,
+    AND, OR y aritmética), o None si usa algo que erwin 7.3 no interpreta: expresiones regulares,
+    CASE, IS DISTINCT FROM, funciones o una igualdad entre condiciones, como (a IS NULL) = (b IS NULL)."""
+    expr = limpiar_expresion(definicion)
+    if expr.startswith("CHECK"):
+        expr = expr[len("CHECK"):].strip()
+    if re.search(r"~|::|\bCASE\b|\bDISTINCT\b|\bANY\b|\bARRAY\b", expr, re.IGNORECASE):
+        return None
+    funciones = {m.lower() for m in re.findall(r"\b([A-Za-z_]\w*)\s*\(", expr)} - {"in", "and", "or", "not"}
+    if funciones:
+        return None
+    if re.search(r"\)\s*(=|<>)\s*\(|=\s*\(\w+ IN \(", expr):   # igualdad entre condiciones
+        return None
+    return re.sub(r"(?<!IN )(?<!\w)\(([A-Za-z_]\w*)\)", r"\1", expr)   # (origen) IN (...) -> origen IN (...)
+
+
+ENCABEZADO_GENERICO = [
+    "-- Variante en SQL estándar para CA ERwin 7.3, destino ODBC/Generic (no tiene PostgreSQL).",
+    "-- Generado desde la base con: python -m merma_etl exportar-modelo",
+    "-- La base real es PostgreSQL: el DDL completo está en {original}.",
+    "-- Diferencias con él: tipos estándar (ver la tabla de equivalencias en docs/modelo-datos/README.md),",
+    "-- sin valores por defecto, índices, comentarios ni columnas calculadas, y solo los CHECK simples.",
+    "-- Las reglas que quedaron fuera están listadas en docs/modelo-datos/README.md.",
+]
+
+
+def generar_ddl_generico(tablas: list[Tabla], original: str, con_esquema: bool = True
+                         ) -> tuple[str, list[tuple[str, Restriccion]]]:
+    """DDL en SQL estándar para erwin 7.3. Devuelve el texto y los CHECK que quedaron fuera,
+    como (tabla, restricción). Sin esquema, los nombres deben ser únicos entre esquemas."""
+    def nombre(esquema: str, tabla: str) -> str:
+        return f"{esquema}.{tabla}" if con_esquema else tabla
+
+    if not con_esquema:
+        nombres = [t.nombre for t in tablas]
+        repetidos = {n for n in nombres if nombres.count(n) > 1}
+        if repetidos:
+            raise ValueError(f"Tablas con el mismo nombre en distintos esquemas: {sorted(repetidos)}")
+
+    out = [linea.format(original=original) for linea in ENCABEZADO_GENERICO]
+    out.append("-- Nombres " + ("con el esquema como prefijo (dw.dim_producto)." if con_esquema else
+                                "sin el esquema como prefijo, por si erwin 7.3 no acepta el punto."))
+    out.append("")
+    fuera: list[tuple[str, Restriccion]] = []
+    for t in tablas:
+        if t.externa:
+            out.append(f"-- Entidad del esquema {t.esquema}, solo con su llave (ver {t.esquema}_generico.sql)")
+        elif t.comentario:
+            out.append(f"-- {t.comentario}")
+        lineas = []
+        for c in t.columnas:
+            lineas.append(f"    {c.nombre:<24} {tipo_generico(c.tipo):<16} {'NULL' if c.nulo else 'NOT NULL'}")
+        out.append(f"CREATE TABLE {nombre(t.esquema, t.nombre)} (\n" + ",\n".join(lineas) + "\n);\n")
+
+    out.append("-- Llaves primarias")
+    for t in tablas:
+        for r in t.restricciones:
+            if r.tipo == "p":
+                out.append(f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} "
+                           f"PRIMARY KEY ({', '.join(r.columnas)});")
+    out.append("")
+
+    unicas = [f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} UNIQUE ({', '.join(r.columnas)});"
+              for t in tablas for r in t.restricciones if r.tipo == "u"]
+    out += ["-- Llaves únicas (llaves de negocio)"] + (unicas or ["-- Ninguna."]) + [""]
+
+    out.append("-- Reglas de validación (CHECK simples)")
+    for t in tablas:
+        for r in t.restricciones:
+            if r.tipo != "c":
+                continue
+            expr = check_simple(r.definicion)
+            if expr is None:
+                fuera.append((t.completo, r))
+            else:
+                out.append(f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} CHECK {expr};")
+    out.append("")
+
+    foraneas = []
+    for t in tablas:
+        for r in t.fks:
+            accion = re.search(r"ON DELETE (CASCADE|SET NULL)", r.definicion)
+            foraneas.append(
+                f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} FOREIGN KEY "
+                f"({', '.join(r.columnas)}) REFERENCES {nombre(r.esquema_ref, r.tabla_ref)} "
+                f"({', '.join(r.columnas_ref)}){' ' + accion.group(0) if accion else ''};")
+    out += ["-- Relaciones (llaves foráneas)"] + (
+        foraneas or ["-- Ninguna: estas tablas no se relacionan con otras por llave foránea."])
+    return "\n".join(out) + "\n", fuera
+
+
+def a_ascii(texto: str) -> str:
+    """Quita tildes y símbolos: erwin 7.3 lee los scripts como texto ANSI, no UTF-8."""
+    import unicodedata
+    for simbolo, reemplazo in (("→", "->"), ("≤", "<="), ("≥", ">="), ("·", "-"), ("…", "...")):
+        texto = texto.replace(simbolo, reemplazo)
+    texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
+    return texto
+
+
+def checks_fuera_markdown(fuera: list[tuple[str, Restriccion]]) -> list[str]:
+    """Lista en Markdown de los CHECK que no van en el DDL genérico (para el README)."""
+    return [f"- `{tabla}` · `{r.nombre}`: `{limpiar_expresion(r.definicion).replace('|', '&#124;')}`"
+            for tabla, r in fuera]
+
+
 INTRODUCCION_APP = [
     "Modelo relacional de la aplicación, en tercera forma normal: usuarios, roles y áreas, categorías y "
     "umbrales del índice, alertas, registro de accesos y bitácora del ETL.",
@@ -515,6 +646,13 @@ def exportar(url: str, carpeta: Path) -> list[Path]:
         "auxiliares_erwin.sql": generar_ddl(auxiliares, ENCABEZADO_AUXILIARES,
                                             _comentarios_esquema(url, list(AUXILIARES))),
     }
+    # Variante para erwin 7.3 (ODBC/Generic), con y sin el esquema como prefijo
+    for base, tablas in (("dw", dw), ("app", app), ("auxiliares", auxiliares)):
+        for con_esquema, sufijo in ((True, ""), (False, "_sin_esquema")):
+            texto, _ = generar_ddl_generico(tablas, f"docs/modelo-datos/{base}_erwin.sql", con_esquema)
+            archivos[f"erwin73/{base}_generico{sufijo}.sql"] = a_ascii(texto)
+    (carpeta / "erwin73").mkdir(exist_ok=True)
+
     rutas = []
     for nombre, texto in archivos.items():
         ruta = carpeta / nombre

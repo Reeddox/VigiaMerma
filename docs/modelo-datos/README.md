@@ -9,7 +9,8 @@ Esta carpeta tiene los modelos de la base, listos para erwin Data Modeler:
 | `app_erwin.sql` | DDL de la aplicación (esquema `app`, 3FN): 10 tablas, 5 llaves únicas, 19 reglas `CHECK`, 13 relaciones y 6 índices. Incluye `dw.dim_producto` y `dw.dim_tiempo` **solo con su llave**, para que erwin dibuje las dos relaciones de `app.alerta` hacia el DW. |
 | `diccionario_app.md` | Diccionario de datos de la aplicación, con el mismo formato que el del DW. |
 | `auxiliares_erwin.sql` | DDL de los componentes auxiliares, para mostrarlos aparte: `staging` (5 tablas de carga), `simulacion` (2 tablas de la base mixta) y `monitoreo` (1 tabla, RNF-07). No tienen llaves foráneas. |
-| `VigiaMerma_DW.erwin`, `VigiaMerma_App.erwin`, `VigiaMerma_Auxiliares.erwin` | Los modelos de erwin, una vez creados (guárdenlos aquí; ver el paso 7). |
+| `erwin73/` | Variante en SQL estándar de los tres DDL para **CA ERwin 7.3**, que no tiene PostgreSQL como destino (ver [erwin 7.3 con ODBC/Generic](#erwin-73-con-odbcgeneric)). Cada DDL viene en dos versiones: con el esquema como prefijo (`dw_generico.sql`, `app_generico.sql` y `auxiliares_generico.sql`) y sin él (`…_sin_esquema.sql`). |
+| `VigiaMerma_DW.er1`, `VigiaMerma_App.er1`, `VigiaMerma_Auxiliares.er1` | Los modelos de erwin 7.3, una vez creados (guárdenlos aquí; ver el paso 7). En erwin r8 o posterior la extensión es `.erwin`. |
 
 Los archivos `.sql` y `.md` **se generan desde la base real**, en una transacción de solo lectura, así que siempre coinciden con ella y la exportación nunca escribe en la base. Si cambia el esquema, se regeneran desde la carpeta `datos`:
 
@@ -79,9 +80,132 @@ Además, `app.alerta` creció con la instrucción de la jefatura y la atención 
 
 ---
 
-## Paso a paso en erwin Data Modeler
+## erwin 7.3 con ODBC/Generic
 
-Se arman **tres modelos**, uno por cada DDL: el DW, la aplicación y los auxiliares. Los nombres exactos de los menús pueden variar un poco según la versión de erwin; si alguno no aparece donde se indica, búsquenlo con el mismo nombre en la cinta de opciones o en el menú contextual del diagrama.
+La versión del equipo es **CA ERwin Data Modeler 7.3** (2008), que no tiene PostgreSQL como base de destino. Para ella están los DDL de `erwin73/`, en SQL estándar para el destino **ODBC/Generic**. También los genera `exportar-modelo`, desde la misma lectura del catálogo, así que tienen las mismas tablas, columnas, largos, nulos, llaves y relaciones que los DDL de PostgreSQL.
+
+| Archivo | Tablas | Únicas | CHECK incluidos | Relaciones |
+|---|---|---|---|---|
+| `dw_generico.sql` | 8 | 4 | 34 de 47 | 14 |
+| `app_generico.sql` | 12: las 10 de `app` y las 2 dimensiones de referencia del DW | 5 | 16 de 19 | 13 |
+| `auxiliares_generico.sql` | 8 | 0 | 8 de 8 | 0 |
+
+**Qué contienen:**
+- `CREATE TABLE` con tipos estándar;
+- `PRIMARY KEY`, `UNIQUE`, `FOREIGN KEY` (con `ON DELETE CASCADE` o `SET NULL` donde la base lo tiene) y los `CHECK` simples, todos con `ALTER TABLE`.
+
+**Qué no contienen**, porque erwin 7.3 con ODBC/Generic no los interpreta:
+- `CREATE SCHEMA` ni `COMMENT ON`: la descripción de cada tabla va como comentario `--` sobre su `CREATE TABLE`, y las de las columnas están en los diccionarios;
+- valores por defecto (`DEFAULT now()`, `DEFAULT 'pendiente'`, …), que están en los diccionarios;
+- índices: los 8 del DW, los 6 de `app`, incluidos el índice único parcial `uq_alerta_automatica` y el parcial `ix_alerta_sin_atender`, y el de `monitoreo`;
+- columnas calculadas: `monitoreo.verificacion_salud.operativo` queda como `boolean NULL`;
+- tildes y símbolos: los archivos son ASCII, porque erwin 7.3 lee los scripts como texto ANSI.
+
+**Con o sin el esquema como prefijo.** Usen primero los archivos con prefijo (`dw.dim_producto`). Si erwin 7.3 no acepta el punto en el nombre, usen los `…_sin_esquema.sql`: las tablas se llaman igual, pero sin el esquema. Sus nombres no se repiten entre esquemas, y `exportar-modelo` lo verifica. En el modelo sin prefijo, el esquema de cada tabla se puede anotar en su *Owner* o *Schema* (Table Properties) para que no se pierda.
+
+### Equivalencias de tipos
+
+Los largos y las precisiones se conservan exactos: `numeric(12,3)`, `numeric(5,4)`, `numeric(4,3)`, `varchar(150)`, `char(64)`, etc.
+
+| Tipo en PostgreSQL (base real) | Tipo en erwin 7.3 | Dónde se usa | Qué se pierde |
+|---|---|---|---|
+| `timestamp with time zone` (`timestamptz`) | `timestamp` | Fechas de auditoría y de eventos (`fecha_carga`, `creada_en`, `verificado_en`, …) | La zona horaria. La base guarda el instante en UTC y lo muestra en hora de Chile. |
+| `text` | `varchar(4000)` | Textos sin largo fijo: `descripcion`, `comentario`, `mensaje`, `motivo`, `agente`, `error` y las columnas de `staging` | El largo ilimitado: en la base, `text` no tiene largo máximo. `4000` es solo el largo que se muestra en el modelo. |
+| `jsonb` | `varchar(4000)` | `app.etl_rechazo.datos` y `simulacion.parametro.parametros` | El tipo JSON, su validación y el largo ilimitado: en la base es un documento JSON, y `parametros` guarda el archivo de parámetros completo. |
+| `serial`, `smallserial`, `bigserial` | `integer`, `smallint`, `bigint` | Llaves sustitutas de `app` (`usuario_id`, `rol_id`, `acceso_id`, …) | El autoincremento. Anótenlo en la *Definition* o en el informe. |
+| `integer` o `bigint` `GENERATED … AS IDENTITY` | `integer`, `bigint` | Llaves sustitutas del DW (`producto_key`, `merma_key`, …) y `verificacion_id` | El autoincremento, como en la fila anterior. |
+| `boolean GENERATED ALWAYS AS (…) STORED` | `boolean` (acepta nulos) | `monitoreo.verificacion_salud.operativo` | El cálculo: `coalesce(codigo_http = 200, false)`. |
+| `varchar(n)`, `char(n)`, `numeric(p,s)`, `integer`, `smallint`, `bigint`, `date`, `boolean` | Sin cambio | Todo el resto | Nada. |
+
+Si erwin 7.3 no reconoce `boolean` en ODBC/Generic, reemplácenlo por `char(1)` en el script y anótenlo en el informe. Si rechaza `varchar(4000)`, usen el mayor largo que acepte y anótenlo igual.
+
+### Reglas CHECK que quedaron fuera
+
+En los DDL genéricos solo van los `CHECK` simples: comparaciones, `BETWEEN`, `IN`, `IS [NOT] NULL`, `AND`, `OR` y aritmética.
+
+Quedan fuera los que usan:
+- expresiones regulares (`~`);
+- `CASE`;
+- `IS DISTINCT FROM` o funciones (`COALESCE`);
+- una igualdad entre dos condiciones, como `(a IS NULL) = (b IS NULL)`.
+
+Siguen vigentes en la base y hay que documentarlas en el informe como reglas implementadas en PostgreSQL:
+
+**DW (13 de 47):**
+
+| Tabla | Regla | Qué exige |
+|---|---|---|
+| `dim_tiempo` | `ck_dim_tiempo_anio_mes` | `anio_mes` con formato `AAAA-MM` (expresión regular). |
+| `dim_tiempo` | `ck_dim_tiempo_fin_semana` | `es_fin_de_semana` es verdadero si y solo si `dia_semana` es 6 o 7. |
+| `dim_producto` | `ck_dim_producto_categoria` | `categoria_codigo` solo con minúsculas, dígitos y guion bajo. |
+| `dim_producto` | `ck_dim_producto_ean` | `ean` de 8 a 14 dígitos. |
+| `dim_producto` | `ck_dim_producto_sku` | `sku` de 3 a 20 caracteres: mayúsculas, dígitos y guion. |
+| `dim_motivo` | `ck_dim_motivo_codigo` | `codigo` solo con minúsculas y guion bajo. |
+| `hechos_inventario` | `ck_inventario_lote` | `lote` de 1 a 30 caracteres: mayúsculas, dígitos y `. _ / -`. |
+| `hechos_riesgo` | `ck_riesgo_dhr` | `dhr` está vacío si y solo si no hay fecha de vencimiento. |
+| `hechos_riesgo` | `ck_riesgo_historial` | `dias_historial` entre 0 y `dias_vpd`, y `estado_calculo` coherente: 0 días → `sin_historial`, menos que `dias_vpd` → `parcial`, el resto → `completo`. |
+| `hechos_riesgo` | `ck_riesgo_lotes` | `lotes` ≥ 0, y el stock es 0 si y solo si no hay lotes. |
+| `hechos_riesgo` | `ck_riesgo_nivel` | `nivel` calculado desde el IR y los umbrales: alto si IR ≥ umbral alto, medio si IR ≥ umbral medio, bajo en otro caso. |
+| `hechos_riesgo` | `ck_riesgo_sin_historial` | Sin historial, VPD, DC, UR, IR y nivel van vacíos; con historial, VPD, UR, IR y nivel son obligatorios. |
+| `hechos_riesgo_lote` | `ck_riesgo_lote_codigo` | `lote` con el mismo formato que en el inventario. |
+
+**Aplicación (3 de 19):**
+
+| Tabla | Regla | Qué exige |
+|---|---|---|
+| `alerta` | `ck_alerta_atendida_en` | `atendida_en` tiene valor si y solo si la alerta está atendida. |
+| `alerta` | `ck_alerta_envio` | La instrucción, `enviada_en` y `enviada_por` van juntas: o están las tres o ninguna. |
+| `alerta` | `ck_alerta_sin_accion` | Con la acción `sin_accion`, las unidades de la acción son 0 o vacías. |
+
+**Auxiliares:** ninguna; los 8 `CHECK` van en el DDL genérico.
+
+La definición exacta de cada una está en la sección *Reglas de validación* de cada tabla en `diccionario_dw.md` y `diccionario_app.md`. En erwin 7.3 se pueden agregar a mano en Table Properties → *Check Constraint* (o *Validation Rule*), como texto, si quieren que aparezcan en el modelo.
+
+### Importar en erwin 7.3 (ODBC/Generic)
+
+Repitan estos pasos tres veces, con `erwin73\dw_generico.sql`, `erwin73\app_generico.sql` y `erwin73\auxiliares_generico.sql`:
+
+1. Abran erwin 7.3, cierren cualquier modelo abierto y vayan a **Tools → Reverse Engineer**.
+2. En *Reverse Engineer – Select Template*:
+   - *New Model Type*: **Logical/Physical**;
+   - *Target Database*: **ODBC/Generic**, con la versión más alta que ofrezca.
+
+   Luego **Next**.
+3. En *Reverse Engineer – Set Options*:
+   - en *Reverse Engineer From*, elijan **Script File** y, con **Browse**, seleccionen el archivo `.sql`;
+   - en *Items to Reverse Engineer*, dejen marcados **Tables**, **Primary Keys**, **Foreign Keys** (o *Relationships*), **Alternate Keys** (las llaves únicas) y **Check Constraints** (o *Validation Rules*);
+   - en *Infer*, **desmarquen** *Primary Keys* y *Relations*: todo viene declarado en el script, y la inferencia agregaría relaciones que no existen (por ejemplo, desde `ejecucion_id`);
+   - en *Case Conversion of Physical Names*, elijan **None**, para que los nombres queden en minúsculas.
+4. **Next** o **Finish**. Al terminar, comprueben los totales de la tabla de arriba: tablas, relaciones y llaves únicas, que erwin muestra como *Alternate Keys*.
+5. **Si erwin marca un error de sintaxis**, anoten la línea y, en este orden:
+   - **con el punto del nombre** (`dw.dim_producto`): usen el archivo `…_sin_esquema.sql`;
+   - **en `ON DELETE CASCADE` o `ON DELETE SET NULL`**: quiten esa cláusula del script y fijen la regla en la relación (Relationship Properties → *RI Actions*, *Parent Delete*: *Cascade* o *Set Null*);
+   - **en `boolean` o `varchar(4000)`**: vean la nota después de la tabla de equivalencias;
+   - **en un `CHECK`**: comenten la línea con `--` y anoten la regla junto a las que quedaron fuera.
+6. **Revisen las relaciones**, igual que en los pasos 2 a 4 de la sección siguiente. En `app`, las dos dimensiones del DW (`dim_producto` y `dim_tiempo`) aparecen solo con su llave: denles un color gris claro y una nota que diga que son del DW.
+
+Después sigan con los pasos 5 a 8 de la sección siguiente, con estas diferencias en erwin 7.3:
+- **Notación IE:** **Model → Model Properties → Notation**.
+- **Qué se ve en las tablas:**
+  - menú **Format → Entity Display** (en la vista física, *Table Display*), y marquen:
+    - **Show Physical Datatype**: tipos con largo y precisión, por ejemplo `numeric(12,3)`;
+    - **Show Null Option**;
+    - **Show Primary Key Designator**, **Show Foreign Key Designator (FK)** y **Show Alternate Key Designator (AK)**: la unicidad;
+  - si no está ahí, usen clic derecho en el diagrama → *Display Options*.
+- **Qué se ve en las relaciones:** **Format → Relationship Display**, y marquen **Cardinality** y **Verb Phrase**.
+- **Nivel de detalle:** **Format → Display Level → Physical Order** o **Attribute**, para que se vean todas las columnas.
+- **Guardar:** **File → Save As**. erwin 7.3 guarda en formato `.er1`: `VigiaMerma_DW.er1`, `VigiaMerma_App.er1` y `VigiaMerma_Auxiliares.er1` en `docs\modelo-datos\`.
+- **Exportar con fondo blanco:**
+  - En **Format → Default Fonts & Colors** (o *Diagram Properties*), dejen el fondo en blanco y el relleno de las tablas en blanco.
+  - Quiten la cuadrícula y los saltos de página en **View**.
+  - Seleccionen todo y usen **Edit → Copy Bitmap**, o **Copy Picture** si lo ofrece, y péguenlo en Word como imagen (metarchivo mejorado). El metarchivo es vectorial y no pierde nitidez; el *bitmap* sí.
+  - Para un archivo aparte, impriman con **File → Print** en **Microsoft Print to PDF**: queda vectorial.
+
+---
+
+## Paso a paso en erwin Data Modeler (r8 o posterior, con PostgreSQL)
+
+Esta sección es para versiones de erwin que tienen PostgreSQL como destino; con erwin 7.3, importen con la sección anterior y sigan desde el paso 2. Se arman **tres modelos**, uno por cada DDL: el DW, la aplicación y los auxiliares. Los nombres exactos de los menús pueden variar un poco según la versión de erwin; si alguno no aparece donde se indica, búsquenlo con el mismo nombre en la cinta de opciones o en el menú contextual del diagrama.
 
 ### 1. Importar cada DDL (Reverse Engineer desde archivo de script)
 
@@ -112,7 +236,7 @@ Repitan estos pasos tres veces, con `dw_erwin.sql`, `app_erwin.sql` y `auxiliare
 - **Si es el índice único parcial** `uq_alerta_automatica` o el índice `ix_alerta_sin_atender`, que llevan `WHERE`: importen sin la cláusula `WHERE` y anótenla en la *Definition* del índice.
 - **Alternativa: conectarse directo a Supabase.** *Reverse Engineer From* → **Database**. Usen el driver ODBC de PostgreSQL con:
   - host `aws-1-sa-east-1.pooler.supabase.com`, puerto `5432`, base `postgres`;
-  - usuario `postgres.rsvcbvugxnrnhhpsumie` o, mejor, el rol de solo lectura `powerbi_lectura`;
+  - usuario `<usuario del pooler>` o, mejor, el del rol de solo lectura `powerbi_lectura`;
   - SSL en *require*.
 
   Filtren por el esquema que corresponda (**dw**, **app**, o **staging**, **simulacion** y **monitoreo**). Así erwin lee las reglas directamente del catálogo.
