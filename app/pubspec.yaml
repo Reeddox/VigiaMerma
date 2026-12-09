@@ -49,6 +49,21 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Ícono de la app (paso 6d): ojo con una hoja como pupila, diseño propio del proyecto.
+# Las imágenes salen de herramientas/generar_icono.py; para regenerar los íconos de Android:
+#   dart run flutter_launcher_icons
+# El ícono de las notificaciones es el vector res/drawable/ic_notificacion.xml (mismo script).
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icono/icono.png"
+  adaptive_icon_background: "#00796B"
+  adaptive_icon_foreground: "assets/icono/icono_primer_plano.png"
+  adaptive_icon_monochrome: "assets/icono/icono_monocromo.png"
+  adaptive_icon_foreground_inset: 0   # las imágenes ya dejan el ojo dentro de la zona segura
+  min_sdk_android: 24
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

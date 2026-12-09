@@ -37,8 +37,8 @@ datos\.venv\Scripts\python.exe herramientas\recarga_supabase.py --destino "<URL 
 
 | Paso | Qué hace |
 |---|---|
-| 1. Respaldo previo | `pg_dump` de `staging`, `dw`, `app` y `simulacion` en `VigiaMerma_datos_reales\respaldos\antes_recarga_<fecha>.dump`. Si algo sale mal, se restaura con `herramientas\restaurar_respaldo.py` (ver [respaldo_restauracion.md](respaldo_restauracion.md)). |
-| 2. Esquema | `python -m merma_etl esquema`: aplica los scripts 01 a 11, incluidos `10_base_mixta.sql` y `11_simulacion.sql`. Son idempotentes. |
+| 1. Respaldo previo | `pg_dump` de `staging`, `dw`, `app`, `simulacion` y `monitoreo` en `VigiaMerma_datos_reales\respaldos\antes_recarga_<fecha>.dump`. Si algo sale mal, se restaura con `herramientas\restaurar_respaldo.py` (ver [respaldo_restauracion.md](respaldo_restauracion.md)). |
+| 2. Esquema | `python -m merma_etl esquema`: aplica los scripts 01 a 12, incluidos `10_base_mixta.sql`, `11_simulacion.sql` y `12_monitoreo.sql`. Son idempotentes. |
 | 3. Reiniciar el DW | `reiniciar-dw --confirmar`: borra el DW, las alertas y la bitácora. Conserva usuarios, áreas y umbrales. |
 | 4. Generar la base mixta | `generar-mixto` con `seleccion_productos.xlsx`. Los archivos quedan en `VigiaMerma_datos_reales\entrada_recarga_<fecha>`. |
 | 5. Cargar | `cargar --sin-notificaciones`: carga histórica del 01-09 al 30-11. |
@@ -58,7 +58,7 @@ En el repositorio: **Settings → Secrets and variables → Actions → New repo
 
 | Secreto | Valor | Lo usa |
 |---|---|---|
-| `DATABASE_URL` | URL del **pooler de Supabase en modo sesión (puerto 5432)**, con `?sslmode=require`. **No** la conexión directa: no funciona desde los runners de GitHub | ETL diario y respaldo (`pg_dump` también va por el pooler en modo sesión) |
+| `DATABASE_URL` | URL del **pooler de Supabase en modo sesión (puerto 5432)**, con `?sslmode=require`. **No** la conexión directa: no funciona desde los runners de GitHub | ETL diario, respaldo (`pg_dump` también va por el pooler en modo sesión) y disponibilidad |
 | `FIREBASE_CREDENCIALES_JSON` | El **contenido** completo del archivo JSON de la cuenta de servicio de Firebase (no su ruta) | ETL diario (notificaciones push) |
 | `RESPALDO_CLAVE` | Una frase larga para cifrar los respaldos. **Guárdenla también fuera de GitHub**: sin ella, un respaldo no se puede restaurar | Respaldo |
 

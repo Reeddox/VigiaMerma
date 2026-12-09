@@ -4,7 +4,7 @@
 # para que nunca coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del
 # día. Minuto 47: GitHub atrasa u omite más las ejecuciones programadas a la hora en punto.
 # En abril (Chile en UTC-4) cambiar a "47 11 * * *", y volver a "47 10 * * *" en septiembre.
-# Respalda los esquemas del sistema: staging, dw, app y simulacion (no los internos de Supabase).
+# Respalda los esquemas del sistema: staging, dw, app, simulacion y monitoreo (no los internos de Supabase).
 #
 # Secretos (Settings → Secrets and variables → Actions):
 #   DATABASE_URL    pooler de Supabase en modo sesión (puerto 5432), con ?sslmode=require
@@ -63,7 +63,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/respaldo"
           nombre="vigiamerma_$(date -u +%Y%m%d_%H%M).dump.gpg"
           "$PG_BIN/pg_dump" --format=custom --no-owner --no-privileges \
-              --schema=staging --schema=dw --schema=app --schema=simulacion "$DATABASE_URL" \
+              --schema=staging --schema=dw --schema=app --schema=simulacion --schema=monitoreo "$DATABASE_URL" \
             | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
                   --passphrase-fd 3 --output "$RUNNER_TEMP/respaldo/$nombre" 3< <(printf '%s' "$RESPALDO_CLAVE")
           ls -l "$RUNNER_TEMP/respaldo"
@@ -75,7 +75,7 @@ jobs:
                    (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM %I.%I', n.nspname, c.relname),
                                                        false, true, '')))[1]::text
             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE c.relkind = 'r' AND n.nspname IN ('staging', 'dw', 'app', 'simulacion')
+            WHERE c.relkind = 'r' AND n.nspname IN ('staging', 'dw', 'app', 'simulacion', 'monitoreo')
             ORDER BY 1" > "$RUNNER_TEMP/respaldo/conteos.txt"
           wc -l "$RUNNER_TEMP/respaldo/conteos.txt"
 

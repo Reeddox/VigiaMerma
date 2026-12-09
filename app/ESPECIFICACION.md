@@ -134,6 +134,20 @@ App para el **personal de sala** de la sucursal. Consume la API ya desplegada (`
   - cliente de la API (inicio de sesión, encabezado `Bearer`, 401 y timeout);
   - formatos;
   - widgets de inicio de sesión, listado (orden, filtros y copia local) y detalle con lotes.
+- **Ícono** (paso 6d): un ojo con una hoja como pupila, diseño propio del proyecto (no usa marcas de Tottus), sobre el color base de la app (#00796B).
+  - Las imágenes de `assets/icono/` y el vector de la notificación (`android/app/src/main/res/drawable/ic_notificacion.xml`) salen de `herramientas/generar_icono.py`.
+  - Los íconos de Android (incluidos el adaptativo y el monocromo de Android 13) se regeneran con `dart run flutter_launcher_icons`.
+  - Las notificaciones push usan la silueta monocroma, declarada en el manifest (`default_notification_icon`).
+- **APK de release** (versión 1.0.0, código 1):
+
+  ```powershell
+  flutter build apk --release
+  ```
+
+  - Queda en `build\app\outputs\flutter-apk\app-release.apk`.
+  - Se firma con el keystore del proyecto. `android\key.properties` (ignorado por git) solo dice dónde está el archivo con el keystore y sus claves, en `VigiaMerma_secretos\`, fuera del repositorio.
+  - Sin ese archivo, el APK se firma con la clave de debug: compila en cualquier PC, pero no es el oficial.
+  - Para cambiar de una versión de debug a la firmada hay que **desinstalar** la app antes, porque Android no permite actualizar una app firmada con otra clave. Se pierden la sesión y el listado guardado.
 
 ## Contrato de la API
 
@@ -326,10 +340,12 @@ Sin autenticación: `{"estado": "ok", "base_datos": "ok", "ultima_carga": "..."}
 | Notificaciones push con Firebase Cloud Messaging: suscripción del operativo a los temas de sus áreas (y desuscripción al cerrar sesión, al vencer la sesión o al cambiar las áreas), permiso de Android 13, apertura de *Alertas* al tocar la notificación y aviso con *Ver* cuando llega con la app abierta | RF-40 | `test/servicios/notificaciones_test.dart`, `test/estado/sesion_notificaciones_test.dart`, `test/pantallas/notificaciones_push_test.dart` |
 | Rediseño para el personal de sala. Reemplaza lo anterior donde no coincide. Incluye: lenguaje sin siglas; listado por secciones según cuándo actuar y tarjetas con la acción; información del cálculo tras un ícono; detalle con *Qué hacer* (lotes como tarjetas), *¿Por qué está en riesgo?* y *¿Cómo se calcula?*; alertas como tareas (*Por hacer*/*Hechas*, botón *Listo* con el formulario prellenado, vista automática del operativo y número en la barra inferior); textos de 14 sp o más y botones de 48 dp | RF-03, RF-27, RF-29, RF-34, RF-36, RF-39 | `test/utilidades/lenguaje_test.dart`, `test/pantallas/pantalla_listado_test.dart`, `test/pantallas/pantalla_detalle_test.dart`, `test/pantallas/pantalla_alertas_test.dart` |
 | Base mixta: criterio de retiro con su origen en *¿Cómo se calcula?*; nota *Historial de X días* con cálculo parcial; etiqueta gris *Sin historial* en el detalle; aviso en el listado con la cantidad de productos sin historial; compatible con la API anterior | RF-20, RF-21, RF-36 | `test/pantallas/base_mixta_test.dart` |
+| Ícono propio (ojo con una hoja como pupila), ícono monocromo para las notificaciones, versión 1.0.0 y APK de release firmado con el keystore del proyecto | RNF-09 | `docs/evidencias/no_funcionales/compatibilidad.md` (lista por completar con el APK) |
 
 ### Pendiente
 
 - **Verificación en el emulador** contra la API de Render, incluido el modo avión.
 - **Notificación del ETL en un teléfono real.** El 07-12-2026 se probaron en un Redmi 15, contra la API de Render, la instrucción de la jefatura y el aviso general: con la app abierta, en segundo plano, cerrada y con la sesión cerrada (ver `docs/estado_implementacion.md`). Falta ver la de riesgo alto del ETL en operación.
-- **Medición de tiempos** (RNF-06) y **prueba con un usuario nuevo** (RNF-04).
+- **Prueba con un usuario nuevo** (RNF-04). Los tiempos de la API (RNF-06) se midieron el 09-12-2026 (`docs/evidencias/no_funcionales/`).
+- **Lista de compatibilidad** (RNF-09) con el APK de release en el Redmi 15 y el emulador.
 - **Capturas** de cada pantalla en `docs/evidencias/`.

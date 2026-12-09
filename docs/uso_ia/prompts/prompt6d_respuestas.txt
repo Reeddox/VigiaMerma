@@ -1,0 +1,37 @@
+Respuestas al plan del paso 6d (primera ronda):
+
+1. Logo: no tenemos. Usa tu propuesta: ojo simple con una hoja como pupila. No uses el logo de Tottus (el logo.png de la web) ni nada de su marca. Muéstrame la vista previa antes de generar los íconos.
+
+2. Origen de la web: todavía no está publicada; la va a subir mi compañero. No cambies nada de CORS por ahora. Deja listo el comando para verificar CORS con un Origin de prueba y anótalo como verificación pendiente; lo corro cuando tengamos la URL.
+
+3. Usuario de medición: sí, crea "medicion" (operativo, todas las áreas). Genera tú una clave aleatoria y guárdala en <carpeta de secretos>\medicion.txt, sin mostrarla ni imprimirla en ningún momento.
+   Usuarios: no sé cuáles hay. Lístalos con api\.venv\Scripts\python.exe -m app.cli listar-usuarios (sin hashes ni claves) y muéstrame la lista. No desactives a nadie hasta que yo te confirme después de hablar con mi compañero, que usa algunos para probar la web. Deben quedar activos la jefa, lacteos1 y al menos un administrador.
+
+4. Monitor: cada 10 minutos. El repositorio es público, así que los minutos de Actions no son problema. Ojo: hoy no corrió ninguna ejecución programada (ni ETL diario ni Respaldo) y lo estamos probando con prueba_programacion.yml. Si el monitor va en GitHub Actions, calcula la disponibilidad solo sobre los chequeos que sí se ejecutaron y reporta aparte los huecos (cuando el monitor no corrió), para no confundirlos con caídas de la API.
+
+5. Keystore: genéralo tú con una clave aleatoria guardada solo en <carpeta de secretos>\. Nunca en el repo ni en el chat. Avísame si hay que desinstalar la versión de debug del celular antes de instalar la firmada.
+
+No hagas commit hasta que te lo diga.
+
+
+Respuestas (segunda ronda, después de la vista previa del ícono y las mediciones):
+
+1. Ícono: aprobado tal cual. Genera los íconos, configura la notificación y compila el APK release.
+
+2. Usuarios: no desactives a nadie; los 5 se usan.
+
+3. Carga: deja el escenario de 20 usuarios sin pausa como prueba de estrés (capacidad máxima, 0 errores). Agrega un escenario de carga realista: 20 usuarios con pausas aleatorias de 5 a 15 s entre acciones, durante 2 minutos, y compáralo contra los 3 s. En el documento de evidencias explica la causa del límite: plan gratuito de Render, API en Virginia y base en São Paulo (Render no tiene región en Sudamérica) y pool de 5 conexiones. Las mejoras (plan pagado, más conexiones) van como trabajo futuro. No cambies la API.
+
+4. Arranque en frío: dime el comando exacto para medirlo yo esta noche después de las 22:30, con Render dormido.
+
+5. Monitor: aplica ya 12_monitoreo.sql en Supabase; el push va con el commit del 6d. Agrega también en sql/opcional/rol_lectura_powerbi.sql el permiso de lectura sobre el esquema monitoreo, y aplícalo si ese rol ya existe en Supabase.
+
+Antes de generar los íconos, haz esto aparte:
+
+a) Cambia los cron a minutos menos concurridos: ETL diario a "23 9 * * *" (06:23 en Chile) y respaldo a "47 10 * * *". Actualiza los comentarios y la documentación del cambio de horario de abril. Agrega además en etl_diario.yml un segundo cron temporal "23 3 * * *" (00:23 en Chile), solo para obtener esta noche la evidencia de una carga programada del 09-12. Déjalo con un comentario que diga que es temporal y que se elimina el 10-12. No lo menciones en la documentación.
+
+b) Actualiza actions/checkout, actions/setup-python y actions/upload-artifact a sus versiones vigentes que ya usan Node 24.
+
+c) Crea un flujo temporal .github/workflows/prueba_programacion.yml con schedule cron "*/15 * * * *" y workflow_dispatch, permissions contents: read, y un solo paso que imprima la fecha y hora en UTC y en America/Santiago. Sin secretos y sin tocar la base de datos.
+
+Haz commit y push a main SOLO de etl_diario.yml, respaldo.yml, prueba_programacion.yml y la documentación del horario. Nada del 6d (ni disponibilidad.yml, ni los íconos, ni el CLI). Muéstrame git status antes del commit. Después sigue con el 6d sin hacer commit.

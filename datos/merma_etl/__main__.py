@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import config
@@ -58,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     pd_.add_argument("--origen", choices=["manual", "programada"], default="programada")
     pd_.add_argument("--sin-notificaciones", action="store_true",
                      help="no envía notificaciones push, ni siquiera por el día actual")
+
+    dp = sub.add_parser("disponibilidad", help="informe de disponibilidad de la API (RNF-07) desde monitoreo")
+    dp.add_argument("--desde", type=date.fromisoformat, required=True)
+    dp.add_argument("--hasta", type=date.fromisoformat, help="por defecto, hoy")
+    dp.add_argument("--informe", type=Path, help="archivo Markdown donde dejar el informe")
 
     c = sub.add_parser("cargar", help="ejecuta el ETL sobre una carpeta de archivos")
     c.add_argument("--entrada", type=Path, default=config.carpeta_entrada())
@@ -135,6 +140,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Días cargados {len(r.dias)} ({r.dias[0].fecha} a {r.dias[-1].fecha}), registros {r.registros}, "
               f"rechazados {r.rechazados}, alertas de riesgo alto del último cálculo {r.dias[-1].alertas}")
         return 0 if all(d.estado != "fallido" for d in r.dias) else 1
+
+    if args.comando == "disponibilidad":
+        from . import operacion as op
+        hasta = args.hasta or datetime.now(op.ZONA_CHILE).date()
+        dias = op.resumir_disponibilidad(op.leer_verificaciones(url, args.desde, hasta), args.desde, hasta)
+        texto = op.informe_disponibilidad(dias)
+        print(texto)
+        if args.informe:
+            args.informe.parent.mkdir(parents=True, exist_ok=True)
+            args.informe.write_text(texto, encoding="utf-8")
+            print(f"Informe en {args.informe}")
+        return 0
 
     if args.comando == "esquema":
         from .db import aplicar_esquema

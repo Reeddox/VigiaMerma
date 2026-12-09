@@ -1,0 +1,12 @@
+Paso 6d: cierre técnico. Trabajamos en main.
+
+1. App: ícono propio de VigiaMerma con flutter_launcher_icons, ícono monocromo para la notificación y nombre visible "VigiaMerma". Versión 1.0.0. Genera el APK de release y dime dónde queda.
+2. Seguridad: un comando del CLI para cambiar la clave de un usuario y desactivar usuarios. Los usuarios de demostración (la jefa y lacteos1) se conservan con claves que yo defino al ejecutar el comando, no escritas en el código. Revisa que CORS_ORIGENES solo tenga los orígenes de la web y documenta cómo agregar el dominio definitivo.
+3. Pruebas no funcionales (con resultados guardados como evidencia en docs/evidencias/no_funcionales/):
+   a. herramientas/medir_tiempos.py: mide los endpoints principales contra Render (por ejemplo, 50 llamadas cada uno) y reporta p50 y p95. Informa aparte la primera llamada en frío, porque el plan gratuito se duerme (RNF-06).
+   b. Prueba de carga simple: 20 usuarios simultáneos durante 2 minutos sobre GET /riesgo y GET /alertas, con tiempos y errores.
+   c. Disponibilidad (RNF-07): flujo de GitHub Actions cada 15 minutos, entre las 09:00 y las 22:00 de Chile, que consulta /salud y guarda cada resultado (hora, código y tiempo) en una tabla, para calcular el porcentaje. Documenta que estas consultas también evitan que Render se duerma en ese horario.
+   d. Compatibilidad (RNF-09): una lista de verificación con las versiones probadas (Redmi 15 con su versión de Android, el emulador y los navegadores de la web).
+4. Actualiza la trazabilidad (RNF-06, RNF-07, RNF-09) y docs/estado_implementacion.md.
+
+Antes de escribir código, muéstrame el plan y espera mi confirmación. No hagas commit hasta que te lo diga.

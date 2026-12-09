@@ -1,0 +1,105 @@
+# Monitor de disponibilidad de la API (RNF-07): consulta GET /salud cada 10 minutos en horario de
+# atención (09:00 a 22:00 de Chile) y guarda cada resultado en monitoreo.verificacion_salud.
+#
+# Horario: el cron cubre una ventana UTC amplia (12:00 a 02:59) y el primer paso descarta las
+# horas fuera de 09:00–22:00 de Chile. Así funciona igual con UTC-3 (verano) y UTC-4 (invierno),
+# sin cambiar el cron en abril ni en septiembre.
+#
+# Efecto en Render: el plan gratuito duerme el servicio tras 15 minutos sin tráfico. Estas
+# consultas cada 10 minutos lo mantienen despierto en horario de atención, así que el personal
+# de sala no espera el arranque en frío (salvo la primera consulta del día, a las 09:00, o si
+# GitHub atrasa una ejecución más de 15 minutos).
+#
+# Los cron de GitHub pueden atrasarse u omitirse cuando su cola está cargada. Esos huecos no son
+# caídas de la API: el informe (python -m merma_etl disponibilidad) calcula el porcentaje solo
+# sobre las verificaciones hechas e informa los huecos aparte.
+#
+# Secreto: DATABASE_URL (pooler de Supabase en modo sesión, puerto 5432, con ?sslmode=require).
+# El log muestra solo la hora, el código HTTP y el tiempo.
+name: Disponibilidad
+
+on:
+  schedule:
+    - cron: "*/10 12-23 * * *"
+    - cron: "*/10 0-2 * * *"
+  workflow_dispatch:
+    inputs:
+      fuera_de_horario:
+        description: "Consultar aunque sea fuera de 09:00 a 22:00 (prueba; el informe no la cuenta)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disponibilidad
+  cancel-in-progress: false
+
+env:
+  API_URL: https://vigiamerma-api.onrender.com
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar el horario de atención (hora de Chile)
+        id: horario
+        env:
+          FORZAR: ${{ inputs.fuera_de_horario }}
+        run: |
+          ahora=$(TZ=America/Santiago date +%H%M)
+          if [ "$((10#$ahora))" -ge 900 ] && [ "$((10#$ahora))" -le 2200 ] || [ "$FORZAR" = "true" ]; then
+            echo "dentro=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dentro=false" >> "$GITHUB_OUTPUT"
+            echo "Fuera del horario de atención (${ahora:0:2}:${ahora:2:2} en Chile): no se consulta."
+          fi
+
+      - name: Consultar GET /salud
+        id: salud
+        if: steps.horario.outputs.dentro == 'true'
+        run: |
+          momento=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          set +e
+          resultado=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 60 "$API_URL/salud")
+          salida=$?
+          set -e
+          codigo=${resultado%% *}
+          segundos=${resultado##* }
+          ms=$(awk -v s="$segundos" 'BEGIN { printf "%d", s * 1000 }')
+          error=""
+          if [ "$codigo" = "000" ] || [ -z "$codigo" ]; then
+            codigo=""
+            error="sin respuesta (codigo de salida de curl: $salida)"  # solo ASCII: va como argumento de psql
+          fi
+          echo "momento=$momento" >> "$GITHUB_OUTPUT"
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          echo "ms=$ms" >> "$GITHUB_OUTPUT"
+          echo "error=$error" >> "$GITHUB_OUTPUT"
+          echo "$(TZ=America/Santiago date -d "$momento" +'%d-%m-%Y %H:%M') en Chile: HTTP ${codigo:-sin respuesta}, ${ms} ms ${error}"
+
+      - name: Guardar el resultado en monitoreo.verificacion_salud
+        if: steps.horario.outputs.dentro == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MOMENTO: ${{ steps.salud.outputs.momento }}
+          CODIGO: ${{ steps.salud.outputs.codigo }}
+          MS: ${{ steps.salud.outputs.ms }}
+          ERROR: ${{ steps.salud.outputs.error }}
+          PGCLIENTENCODING: UTF8
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Falta el secreto DATABASE_URL" >&2
+            exit 1
+          fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
+            -v momento="$MOMENTO" -v codigo="$CODIGO" -v ms="$MS" -v error="$ERROR" \
+            -v ejecucion="$GITHUB_RUN_ID" <<'SQL'
+          INSERT INTO monitoreo.verificacion_salud (verificado_en, codigo_http, milisegundos, error, origen, ejecucion)
+          VALUES (:'momento', NULLIF(:'codigo', '')::smallint, NULLIF(:'ms', '')::integer,
+                  NULLIF(:'error', ''), 'github_actions', :'ejecucion');
+          SQL
+          echo "Resultado guardado."

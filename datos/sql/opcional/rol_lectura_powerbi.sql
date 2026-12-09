@@ -18,3 +18,8 @@ GRANT SELECT ON app.categoria, app.umbral_riesgo, app.v_bitacora_etl TO powerbi_
 -- Cumplimiento de alertas (RF-41): la vista se ejecuta con los permisos de su dueño,
 -- así que basta con el permiso sobre la vista (no hace falta leer app.alerta).
 GRANT SELECT ON app.v_cumplimiento_alertas TO powerbi_lectura;
+-- Disponibilidad de la API (RNF-07): verificaciones del monitor y porcentaje diario.
+-- Requiere 12_monitoreo.sql. Si el rol ya existe, basta con ejecutar estas tres líneas.
+GRANT USAGE ON SCHEMA monitoreo TO powerbi_lectura;
+GRANT SELECT ON ALL TABLES IN SCHEMA monitoreo TO powerbi_lectura;
+ALTER DEFAULT PRIVILEGES IN SCHEMA monitoreo GRANT SELECT ON TABLES TO powerbi_lectura;

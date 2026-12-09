@@ -7,7 +7,7 @@
 El flujo `.github/workflows/respaldo.yml` corre todos los días a las 10:47 UTC (07:47 en Chile en verano), después del ETL diario (06:23). También se puede ejecutar a mano (**Actions → Respaldo → Run workflow**).
 
 1. Lee la versión del servidor e instala el cliente de PostgreSQL de **esa misma versión**. Si `pg_dump` fuera más antiguo que el servidor, el respaldo fallaría.
-2. Hace un `pg_dump` en formato custom de los esquemas del sistema: `staging`, `dw`, `app` y `simulacion`. No incluye los esquemas internos de Supabase, que no se pueden restaurar en una base local, ni dueños ni permisos (`--no-owner --no-privileges`).
+2. Hace un `pg_dump` en formato custom de los esquemas del sistema: `staging`, `dw`, `app`, `simulacion` y `monitoreo`. No incluye los esquemas internos de Supabase, que no se pueden restaurar en una base local, ni dueños ni permisos (`--no-owner --no-privileges`).
 3. Cifra el respaldo con gpg (AES-256), usando el secreto `RESPALDO_CLAVE`.
 4. Escribe `conteos.txt`, con las filas de cada tabla, para verificar la restauración. Solo tiene nombres de tablas y números.
 5. Sube como artefacto `respaldo-<id de la ejecución>` el archivo cifrado `vigiamerma_<AAAAMMDD_HHMM>.dump.gpg` y `conteos.txt`. El artefacto se guarda **7 días**.

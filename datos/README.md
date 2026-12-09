@@ -20,14 +20,14 @@ La API (FastAPI), la app (Flutter) y los reportes de Power BI leen de este núcl
 ```
 datos/
 ├── sql/
-│   ├── 01_esquemas.sql … 11_simulacion.sql  # se aplican en orden; son idempotentes
+│   ├── 01_esquemas.sql … 12_monitoreo.sql  # se aplican en orden; son idempotentes
 │   └── opcional/rol_lectura_powerbi.sql  # usuario de solo lectura para Power BI
 ├── merma_etl/
 │   ├── __main__.py      # línea de comandos
 │   ├── generador.py     # datos de prueba
 │   ├── generador_mixto.py # base mixta y modo diario
 │   ├── programado.py    # carga diaria: días pendientes y cuándo notificar (RF-13)
-│   ├── operacion.py     # respaldo, restauración (RNF-10) y recarga de la base
+│   ├── operacion.py     # respaldo, restauración (RNF-10), recarga de la base y disponibilidad (RNF-07)
 │   ├── extraccion.py    # lectura de CSV / Excel
 │   ├── normalizacion.py # estandarización de SKU, fechas, números, categorías, motivos
 │   ├── validacion.py    # reglas de calidad (función pura, sin base de datos)
@@ -87,6 +87,7 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 | `python -m merma_etl generar-mixto --seleccion archivo.xlsx --salida carpeta [--desde 2026-09-01] [--hasta 2026-11-30] [--semilla 2026] [--sin-cajas]` | Genera la base mixta (ver sección 5.1). |
 | `python -m merma_etl generar-dia [--carpeta carpeta] [--salida carpeta] [--fecha AAAA-MM-DD]` | Genera los archivos de un día desde el último cierre cargado, aplicando las alertas atendidas ese día (ver sección 5.2). Sin `--carpeta`, lee los parámetros del esquema `simulacion` y exige `--salida`. |
 | `python -m merma_etl registrar-simulacion --carpeta carpeta` | Guarda en el esquema `simulacion` la semilla y los parámetros por producto de una base mixta generada (ver sección 5.3). |
+| `python -m merma_etl disponibilidad --desde AAAA-MM-DD [--hasta AAAA-MM-DD] [--informe archivo.md]` | Informe de disponibilidad de la API en horario de atención (RNF-07) a partir del esquema `monitoreo`: porcentaje sobre las verificaciones hechas, caídas y huecos del monitor (ver sección 5.3). |
 | `python -m merma_etl ponerse-al-dia [--origen manual\|programada] [--sin-notificaciones]` | Genera y carga cada día pendiente hasta ayer (hora de Chile). Solo el día de ayer notifica (ver sección 5.3). |
 | `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD] [--sin-notificaciones]` | Ejecuta el ETL completo y calcula el índice. |
 | `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
@@ -157,6 +158,7 @@ python -m pytest -m "not integracion"   # solo unitarias
 | `test_generador_mixto.py` | Base mixta (RF-42): lectura de la selección con ceros iniciales, relleno de áreas, controles con sus días, calendario por producto, cajas completas de UT, venta ponderada, determinismo, retiro, rebaja y reubicación en el modo diario |
 | `test_base_mixta.py` | Carga de la base mixta, controles, calendario por producto (RF-20), estado del cálculo y días de historial (RF-21), sin alerta sin historial (RF-36), acciones según el día de atención y cumplimiento de alertas (RF-41) |
 | `test_programado.py` | Carga diaria (RF-13): días pendientes hasta ayer, solo el último día notifica, parámetros en el esquema `simulacion`, el día generado desde la base es igual al generado desde la carpeta, independiente del orden de los lotes, controles con los resultados del informe cada día |
+| `test_no_funcionales.py` | Cálculos de la medición de tiempos (percentiles, criterio de 3 s, RNF-06), disponibilidad sobre las verificaciones hechas con los huecos del monitor aparte (RNF-07), flujo `disponibilidad.yml` (cada 10 minutos, ventana que cubre el horario de Chile en verano y en invierno) y esquema `monitoreo` |
 | `test_operacion.py` | Flujos de GitHub Actions (horarios, sin artefactos en el ETL, respaldo cifrado por 7 días con los cuatro esquemas), restauración de un respaldo cifrado con los mismos conteos (RNF-10), pasos de la recarga sin notificaciones, solo localhost |
 | `test_notificaciones.py` | Notificaciones push (RF-40): tema por área, una notificación por área con alertas nuevas, sin reenvío al repetir la carga, sin credenciales no se envía nada, un error de envío no hace fallar la carga. Nunca llama a Firebase |
 | `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
@@ -346,9 +348,10 @@ python -m merma_etl ponerse-al-dia                                          # ge
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
 | `etl_diario.yml` | 09:23 UTC (06:23 en Chile en verano) y a mano | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
-| `respaldo.yml` | 10:47 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app` y `simulacion`, cifrado con gpg, guardado 7 días como artefacto. |
+| `respaldo.yml` | 10:47 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app`, `simulacion` y `monitoreo`, cifrado con gpg, guardado 7 días como artefacto. |
+| `disponibilidad.yml` | Cada 10 minutos de 09:00 a 22:00 de Chile, y a mano | Consulta `GET /salud` y guarda el resultado en `monitoreo.verificacion_salud` (RNF-07). Mantiene despierto a Render en ese horario. |
 
-Los secretos (`DATABASE_URL` con el **pooler de Supabase en modo sesión, puerto 5432**; `FIREBASE_CREDENCIALES_JSON`; `RESPALDO_CLAVE`), la recarga de Supabase y la restauración de un respaldo están en `../docs/operacion/recarga_supabase.md` y `../docs/operacion/respaldo_restauracion.md`.
+Los secretos (`DATABASE_URL` con el **pooler de Supabase en modo sesión, puerto 5432**; `FIREBASE_CREDENCIALES_JSON`; `RESPALDO_CLAVE`), la recarga de Supabase y la restauración de un respaldo están en `../docs/operacion/recarga_supabase.md` y `../docs/operacion/respaldo_restauracion.md`. Las pruebas no funcionales (tiempos, carga, disponibilidad y CORS), en `../docs/operacion/pruebas_no_funcionales.md`.
 
 ---
 
@@ -424,6 +427,8 @@ El usuario de Power BI tiene permiso de lectura sobre ella (`sql/opcional/rol_le
 **`staging`:** una tabla por tipo de archivo, todo como texto, con ejecución, archivo y número de fila. Guarda solo la última ejecución.
 
 **`simulacion`:** parámetros de la base mixta (`parametro`, una sola fila con la semilla y el período; `producto`, uno por producto simulado). Lo usa solo la carga diaria mientras no haya exportaciones reales; `reiniciar-dw` lo conserva y se puede borrar sin afectar los demás esquemas.
+
+**`monitoreo`:** verificaciones de disponibilidad de la API (`verificacion_salud`: hora, código HTTP, milisegundos y si estuvo operativa) y la vista `v_disponibilidad_diaria`. Las escribe el flujo `disponibilidad.yml`; `reiniciar-dw` las conserva y el respaldo las incluye.
 
 ---
 

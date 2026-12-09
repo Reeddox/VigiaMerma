@@ -1,3 +1,15 @@
+import java.util.Properties
+
+// Firma de release (paso 6d): android/key.properties (ignorado por git) solo dice dónde está
+// el archivo con el keystore y sus claves, fuera del repositorio:
+//     archivo=C:/Users/<usuario>/Documents/VigiaMerma_secretos/firma_android.properties
+// Ese archivo tiene storeFile, storePassword, keyAlias y keyPassword. Si no existe, el release
+// se firma con la clave de debug (así compila en cualquier PC, pero ese APK no es el oficial).
+val firma: Properties? = rootProject.file("key.properties").takeIf { it.exists() }?.let { puntero ->
+    val ruta = Properties().apply { puntero.inputStream().use { load(it) } }.getProperty("archivo")
+    ruta?.let { file(it) }?.takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+}
+
 plugins {
     id("com.android.application")
     // Notificaciones push (RF-40): configura Firebase con google-services.json
@@ -27,11 +39,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (firma != null) {
+            create("release") {
+                storeFile = file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (firma != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }

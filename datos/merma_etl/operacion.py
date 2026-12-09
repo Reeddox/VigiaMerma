@@ -13,12 +13,14 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
+from datetime import date, datetime, time as hora, timedelta
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
+from zoneinfo import ZoneInfo
 
 import psycopg
 
-ESQUEMAS = ("staging", "dw", "app", "simulacion")
+ESQUEMAS = ("staging", "dw", "app", "simulacion", "monitoreo")
 HOSTS_LOCALES = {"localhost", "127.0.0.1", "::1"}
 
 # Mismos conteos que escribe el flujo de respaldo (conteos.txt): tabla;filas
@@ -206,7 +208,7 @@ def pasos_recarga(seleccion: Path, carpeta: Path) -> list[Paso]:
     el script; el resto son comandos de merma_etl. Ninguna carga envía notificaciones."""
     return [
         Paso("Respaldo previo", "pg_dump de staging, dw, app y simulacion a un archivo local."),
-        Paso("Esquema", "Aplica los scripts 01 a 11 (incluye 10_base_mixta.sql y 11_simulacion.sql). "
+        Paso("Esquema", "Aplica los scripts 01 a 12 (incluye 10_base_mixta.sql, 11_simulacion.sql y 12_monitoreo.sql). "
              "Son idempotentes.", ["esquema"]),
         Paso("Reiniciar el DW", "Borra el DW, las alertas y la bitácora. Conserva usuarios, áreas y umbrales.",
              ["reiniciar-dw", "--confirmar"]),
@@ -225,3 +227,120 @@ def pasos_recarga(seleccion: Path, carpeta: Path) -> list[Paso]:
 def entorno_recarga(destino: str) -> dict[str, str]:
     """Variables para los comandos de la recarga: la base de destino y Firebase desactivado."""
     return {**os.environ, "DATABASE_URL": destino, "FIREBASE_CREDENCIALES": "", "PYTHONIOENCODING": "utf-8"}
+
+
+# ------------------------------------------------------------------ disponibilidad (RNF-07)
+
+ZONA_CHILE = ZoneInfo("America/Santiago")
+HORARIO_ATENCION = (hora(9, 0), hora(22, 0))
+PERIODO_MONITOR_MIN = 10          # el flujo disponibilidad.yml consulta /salud cada 10 minutos
+HUECO_MIN = 2 * PERIODO_MONITOR_MIN   # más de 20 minutos sin verificar = el monitor no corrió
+META_DISPONIBILIDAD = 95.0        # RNF-07: operativo en al menos el 95 % de las verificaciones
+
+
+@dataclass
+class Hueco:
+    desde: datetime
+    hasta: datetime
+
+    @property
+    def minutos(self) -> int:
+        return round((self.hasta - self.desde).total_seconds() / 60)
+
+
+@dataclass
+class DiaDisponibilidad:
+    fecha: date
+    verificaciones: int = 0
+    operativas: int = 0
+    caidas: list[datetime] = field(default_factory=list)
+    huecos: list[Hueco] = field(default_factory=list)
+
+    @property
+    def porcentaje(self) -> float | None:
+        return round(100 * self.operativas / self.verificaciones, 2) if self.verificaciones else None
+
+    @property
+    def esperadas(self) -> int:
+        inicio, fin = HORARIO_ATENCION
+        return (fin.hour * 60 + fin.minute - inicio.hour * 60 - inicio.minute) // PERIODO_MONITOR_MIN + 1
+
+
+def en_horario(momento: datetime) -> bool:
+    t = momento.astimezone(ZONA_CHILE).time()
+    return HORARIO_ATENCION[0] <= t <= HORARIO_ATENCION[1]
+
+
+def resumir_disponibilidad(verificaciones: list[tuple[datetime, int | None]], desde: date, hasta: date,
+                           ahora: datetime | None = None) -> list[DiaDisponibilidad]:
+    """Disponibilidad por día en horario de atención.
+
+    verificaciones: (momento con zona horaria, código HTTP o None si no hubo respuesta).
+    El porcentaje usa solo las verificaciones que sí se hicieron. Los huecos son los tramos de
+    más de HUECO_MIN minutos sin verificar dentro del horario (incluidos el inicio y el cierre):
+    son momentos en que el monitor no corrió, no caídas de la API."""
+    ahora = (ahora or datetime.now(ZONA_CHILE)).astimezone(ZONA_CHILE)
+    por_dia: dict[date, list] = {}
+    for momento, codigo in verificaciones:
+        m = momento.astimezone(ZONA_CHILE)
+        if en_horario(m) and desde <= m.date() <= hasta:
+            por_dia.setdefault(m.date(), []).append((m, codigo))
+    dias = []
+    d = desde
+    while d <= hasta:
+        inicio = datetime.combine(d, HORARIO_ATENCION[0], ZONA_CHILE)
+        fin = min(datetime.combine(d, HORARIO_ATENCION[1], ZONA_CHILE), ahora)
+        if fin <= inicio:
+            break
+        filas = sorted(f for f in por_dia.get(d, []) if f[0] <= fin)
+        dia = DiaDisponibilidad(d, len(filas), sum(c == 200 for _, c in filas),
+                                caidas=[m for m, c in filas if c != 200])
+        anterior = inicio
+        for m in [m for m, _ in filas] + [fin]:
+            if (m - anterior) > timedelta(minutes=HUECO_MIN):
+                dia.huecos.append(Hueco(anterior, m))
+            anterior = m
+        dias.append(dia)
+        d += timedelta(days=1)
+    return dias
+
+
+def leer_verificaciones(url: str, desde: date, hasta: date) -> list[tuple[datetime, int | None]]:
+    with psycopg.connect(url) as c:
+        return [(m, cod) for m, cod in c.execute(
+            """SELECT verificado_en, codigo_http FROM monitoreo.verificacion_salud
+               WHERE (verificado_en AT TIME ZONE 'America/Santiago')::date BETWEEN %s AND %s
+               ORDER BY verificado_en""", (desde, hasta))]
+
+
+def informe_disponibilidad(dias: list[DiaDisponibilidad]) -> str:
+    total = sum(d.verificaciones for d in dias)
+    ok = sum(d.operativas for d in dias)
+    porcentaje = round(100 * ok / total, 2) if total else None
+    huecos = [h for d in dias for h in d.huecos]
+    caidas = [m for d in dias for m in d.caidas]
+    f = lambda v: "—" if v is None else f"{v:.2f}".replace(".", ",")  # noqa: E731
+    lineas = [
+        "# Disponibilidad de la API en horario de atención (RNF-07)", "",
+        f"- Período: {dias[0].fecha:%d-%m-%Y} a {dias[-1].fecha:%d-%m-%Y}" if dias else "- Período: sin días",
+        "- Horario de atención: 09:00 a 22:00 (hora de Chile)",
+        f"- Monitor: flujo `disponibilidad.yml` de GitHub Actions, `GET /salud` cada {PERIODO_MONITOR_MIN} minutos "
+        "(responde HTTP 200 solo si la API y la base de datos funcionan)",
+        f"- Criterio: operativo en al menos el {META_DISPONIBILIDAD:.0f} % de las verificaciones hechas", "",
+        f"**Resultado: {ok} de {total} verificaciones operativas ({f(porcentaje)} %)"
+        + (f" → {'cumple' if porcentaje >= META_DISPONIBILIDAD else 'no cumple'} el RNF-07.**" if total else ".**"),
+        "",
+        "| Fecha | Verificaciones (de " + str(dias[0].esperadas if dias else 0) + " esperadas) | Operativas | % | "
+        "Huecos del monitor | Minutos sin monitor |",
+        "|---|---|---|---|---|---|",
+    ]
+    lineas += [f"| {d.fecha:%d-%m-%Y} | {d.verificaciones} | {d.operativas} | {f(d.porcentaje)} | {len(d.huecos)} | "
+               f"{sum(h.minutos for h in d.huecos)} |" for d in dias]
+    lineas += ["", "## Verificaciones no operativas", ""]
+    lineas += [f"- {m:%d-%m-%Y %H:%M}" for m in caidas] or ["Ninguna."]
+    lineas += ["", "## Huecos del monitor", "",
+               f"Tramos de más de {HUECO_MIN} minutos sin verificación dentro del horario. No cuentan como caídas: "
+               "son momentos en que GitHub no ejecutó el flujo programado (atrasos u omisiones de su cola) o no pudo "
+               "guardar el resultado. No entran en el porcentaje.", ""]
+    lineas += [f"- {h.desde:%d-%m-%Y %H:%M} a {h.hasta:%H:%M} ({h.minutos} min)" for h in huecos] or ["Ninguno."]
+    return "\n".join(lineas) + "\n"

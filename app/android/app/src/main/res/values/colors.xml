@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#00796B</color>
+    <!-- Color de acento de las notificaciones push (el mismo de la app) -->
+    <color name="color_notificacion">#00796B</color>
+</resources>

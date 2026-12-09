@@ -109,6 +109,36 @@ python -m app.cli asignar-areas --username omnicanal --areas todas
 
 Un usuario operativo sin áreas no ve productos ni alertas en la app.
 
+Para quitar el acceso a alguien sin borrar su historial (alertas atendidas, accesos):
+
+```powershell
+python -m app.cli desactivar-usuario --username repositor1   # no puede iniciar sesión; su token deja de valer al instante
+python -m app.cli activar-usuario --username repositor1      # lo vuelve a habilitar
+```
+
+- No se puede desactivar al último administrador activo.
+- El teléfono del usuario desactivado sigue suscrito a las notificaciones de sus áreas hasta que abra la app: la API rechaza su token, la app cierra la sesión y se desuscribe.
+- Los usuarios de demostración (por ejemplo `jefa` y `lacteos1`) se conservan con claves que define el equipo al ejecutar `cambiar-clave`; nunca se escriben en el código ni en los documentos.
+
+## CORS (página web)
+
+La app Android no necesita CORS; la página web de la jefatura sí, porque el navegador solo deja que una página llame a la API si su **origen** está permitido. La lista va en la variable `CORS_ORIGENES` de Render (si está vacía, la API no habilita CORS y ningún navegador puede llamarla).
+
+**Estado al 09-12-2026:** Render rechaza (HTTP 400) el preflight de orígenes cualquiera (`https://ejemplo.invalid`, `http://localhost:3000`, `http://localhost:5173`, `null`), o sea, hay una lista restringida. Falta verificar el origen de la web cuando esté publicada.
+
+**Agregar el dominio definitivo de la web:**
+
+1. En Render: servicio **vigiamerma-api → Environment → `CORS_ORIGENES` → Edit**.
+2. Escriban los orígenes separados por coma, cada uno con esquema y host exactos (y puerto si no es el habitual), **sin `/` final** y sin rutas. Por ejemplo: `https://vigiamerma-web.vercel.app,https://www.dominio-definitivo.cl`. No usen `*`.
+3. **Save Changes**: Render vuelve a desplegar el servicio con la variable nueva.
+4. Verifiquen desde la raíz del repo, sin credenciales (debe decir «correcto» en las dos líneas):
+
+   ```powershell
+   api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web>
+   ```
+
+   El script envía el preflight que haría el navegador antes de `GET /riesgo` con token, con el origen de la web (debe aceptarse) y con un origen ajeno (debe rechazarse).
+
 ## Notificaciones push (RF-40)
 
 La API envía notificaciones con [Firebase Cloud Messaging](https://firebase.google.com/docs/cloud-messaging) (proyecto **VigiaMerma**, plan Spark gratuito) usando `firebase-admin`. No se guardan tokens de teléfonos: la app suscribe a cada usuario **operativo** a un *tema* por cada una de sus áreas, con el nombre `area_<código>` (por ejemplo `area_lacteos`). La jefatura y el administrador no se suscriben.
@@ -169,7 +199,7 @@ El archivo `render.yaml`, en la raíz del repositorio, define el servicio.
 
 Cada *push* a `main` vuelve a desplegar la API automáticamente.
 
-**Plan gratuito:** el servicio se duerme tras unos minutos sin uso y la primera solicitud puede tardar cerca de un minuto en despertarlo. Sirve para desarrollar. Para las pruebas con usuarios (RNF-06 y RNF-07) conviene el plan pagado más básico, que está considerado en los costos del informe.
+**Plan gratuito:** el servicio se duerme tras 15 minutos sin tráfico y la primera solicitud puede tardar cerca de un minuto en despertarlo. El monitor de disponibilidad (`.github/workflows/disponibilidad.yml`) consulta `/salud` cada 10 minutos de 09:00 a 22:00, así que en horario de atención el servicio se mantiene despierto (ver `../docs/operacion/pruebas_no_funcionales.md`). Para la operación real conviene el plan pagado más básico, que está considerado en los costos del informe.
 
 ## Pruebas
 

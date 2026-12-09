@@ -2,7 +2,7 @@
 
 Este documento separa la **arquitectura propuesta** de lo que está **implementado y desplegado**, con la evidencia de cada parte. Actualícenlo al cierre de cada Sprint.
 
-Última actualización: 07-12-2026.
+Última actualización: 09-12-2026.
 
 ## Componentes
 
@@ -21,6 +21,10 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Notificaciones push (RF-40) | ✅ Firebase Cloud Messaging con temas por área, en la API, el ETL y la app | ✅ API en Render con la clave como Secret File · probada en un teléfono real el 07-12-2026 | `api/app/notificaciones.py`, `datos/merma_etl/notificaciones.py`, `app/lib/servicios/notificaciones.dart`; pruebas marcadas con RF-40; capturas en `docs/evidencias/notificaciones/` (ver [Verificación en un teléfono real](#verificación-en-un-teléfono-real-rf-40)) | Notificación del ETL en operación (cuando el ETL corra en Render) |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
 | Respaldo y recuperación (RNF-10) | ✅ Respaldo diario cifrado (`pg_dump` + gpg) y script de restauración con medición de tiempos | ✅ Flujo *Respaldo* de GitHub Actions activo desde el 09-12-2026 · artefacto real restaurado en local en 1,1 s con conteos iguales | `.github/workflows/respaldo.yml`, `herramientas/restaurar_respaldo.py`, `docs/operacion/respaldo_restauracion.md`; informe en `docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md` | — |
+| Tiempos de respuesta (RNF-06) | ✅ `herramientas/medir_tiempos.py` (p50 y p95 por endpoint, primera llamada aparte) y `herramientas/prueba_carga.py` | ✅ Medido contra Render el 09-12-2026: p95 máximo 1,4 s (`/riesgo`) con el servicio despierto; 20 usuarios con pausas de 5 a 15 s: p95 1,3 s, 0 errores; estrés sin pausa: capacidad ≈ 5,8 solicitudes por segundo, 0 errores, mediana 3,4 s (límite del plan gratuito, Virginia–São Paulo y pool de 5 conexiones) | `docs/evidencias/no_funcionales/tiempos_respuesta_20261209.md`, `carga_20261209.md`; procedimiento en `docs/operacion/pruebas_no_funcionales.md` | Medir el arranque en frío (15 min sin tráfico, fuera de 09:00–22:00); tiempos de Power BI; trabajo futuro: plan pagado y más conexiones |
+| Disponibilidad (RNF-07) | ✅ Flujo `disponibilidad.yml` (cada 10 min de 09:00 a 22:00), esquema `monitoreo` e informe `python -m merma_etl disponibilidad` con los huecos del monitor aparte | ⏳ Esquema 12 aplicado en Supabase el 09-12-2026 (con lectura para Power BI); falta publicar el flujo | `datos/sql/12_monitoreo.sql`; pruebas en `datos/tests/test_no_funcionales.py` | Acumular al menos dos semanas de verificaciones y guardar el informe |
+| Compatibilidad (RNF-09) | ✅ Lista de verificación con las versiones soportadas (Android 7.0 a 16, Flutter 3.44.1) | — | `docs/evidencias/no_funcionales/compatibilidad.md` | Completarla con el APK de release 1.0.0 en el Redmi 15 y el emulador, y con los navegadores cuando la web esté publicada |
+| Seguridad de acceso | ✅ `app.cli desactivar-usuario` / `activar-usuario` (no deja el sistema sin administrador) y `cambiar-clave` | ✅ Usuario `medicion` creado para las pruebas (clave aleatoria fuera del repositorio) | `api/tests/test_cli.py` | Definir las claves de `jefa` y `lacteos1` y decidir qué usuarios de prueba se desactivan (con el compañero de la web). **Verificación pendiente de CORS** con el dominio de la web: `herramientas/verificar_cors.py` (ver `api/README.md`) |
 
 ## Evidencia por Sprint
 

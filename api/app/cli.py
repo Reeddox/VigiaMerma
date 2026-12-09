@@ -5,6 +5,8 @@
     python -m app.cli cambiar-clave --username oscar
     python -m app.cli asignar-areas --username repositor1 --areas lacteos,quesos
     python -m app.cli asignar-areas --username omnicanal --areas todas
+    python -m app.cli desactivar-usuario --username repositor1
+    python -m app.cli activar-usuario --username repositor1
 
 Las contraseñas se piden por teclado (no quedan en el historial de la terminal).
 Se guardan como hash bcrypt: no se pueden ver ni recuperar, solo reemplazar.
@@ -36,6 +38,35 @@ def _pedir_clave(dada: str | None) -> str | None:
     return clave
 
 
+def _cambiar_estado(conn: psycopg.Connection, username: str, activo: bool) -> int:
+    """Activa o desactiva un usuario. Nunca deja el sistema sin un administrador activo."""
+    fila = conn.execute("""SELECT u.usuario_id, u.username, u.activo, r.nombre AS rol
+                           FROM app.usuario u JOIN app.rol r USING (rol_id)
+                           WHERE lower(u.username) = lower(%s)""", (username,)).fetchone()
+    if fila is None:
+        print(f"No existe el usuario {username}. Vea los usuarios con: python -m app.cli listar-usuarios",
+              file=sys.stderr)
+        return 1
+    if fila["activo"] == activo:
+        print(f"{fila['username']} ya estaba {'activo' if activo else 'inactivo'}")
+        return 0
+    if not activo and fila["rol"] == "administrador":
+        otros = conn.execute("""SELECT count(*) AS n FROM app.usuario u JOIN app.rol r USING (rol_id)
+                                WHERE r.nombre = 'administrador' AND u.activo AND u.usuario_id <> %s""",
+                             (fila["usuario_id"],)).fetchone()["n"]
+        if otros == 0:
+            print("No se puede desactivar al último administrador activo", file=sys.stderr)
+            return 1
+    conn.execute("UPDATE app.usuario SET activo = %s WHERE usuario_id = %s", (activo, fila["usuario_id"]))
+    if activo:
+        print(f"{fila['username']} activado: puede volver a iniciar sesión")
+    else:
+        print(f"{fila['username']} desactivado: ya no puede iniciar sesión y sus sesiones abiertas dejan de valer. "
+              "Su teléfono sigue suscrito a las notificaciones de sus áreas hasta que abra la app "
+              "(la app cierra la sesión y se desuscribe al recibir el rechazo).")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -53,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--username", required=True)
     a.add_argument("--areas", required=True,
                    help='códigos separados por coma (p. ej. lacteos,quesos), "todas" o "" para quitarlas')
+    for nombre, ayuda in (("desactivar-usuario", "impide que el usuario inicie sesión; sus tokens dejan de valer "
+                                                   "de inmediato (no se borra su historial)"),
+                          ("activar-usuario", "vuelve a permitir que el usuario inicie sesión")):
+        d = sub.add_parser(nombre, help=ayuda)
+        d.add_argument("--username", required=True)
     args = parser.parse_args(argv)
 
     if not config.database_url:
@@ -96,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
             nombres = ", ".join(a["nombre"] for a in u["areas"]) or "ninguna"
             print(f"Áreas de {u['username']}: {nombres}")
             return 0
+
+        if args.comando in ("desactivar-usuario", "activar-usuario"):
+            return _cambiar_estado(conn, args.username.strip(), activo=args.comando == "activar-usuario")
 
         clave = _pedir_clave(args.clave)
         if clave is None:

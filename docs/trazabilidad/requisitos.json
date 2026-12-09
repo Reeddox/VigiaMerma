@@ -26,7 +26,15 @@
       "estado": "pendiente"
     },
     "medicion_tiempos": {
-      "nombre": "Medición de tiempos de respuesta en la app",
+      "nombre": "Medición de tiempos de respuesta de la API en Render (09-12-2026)",
+      "estado": "implementado"
+    },
+    "disponibilidad": {
+      "nombre": "Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones",
+      "estado": "pendiente"
+    },
+    "compatibilidad": {
+      "nombre": "Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web)",
       "estado": "pendiente"
     },
     "powerbi": {
@@ -554,7 +562,6 @@
       "componentes": [
         "api",
         "medicion_tiempos",
-        "nube",
         "powerbi"
       ],
       "valida": "Gerente de Tienda y profesor guía"
@@ -565,7 +572,7 @@
       "criterio": "Operativo en al menos el 95 % de las verificaciones en horario de atención.",
       "sprint": 8,
       "componentes": [
-        "nube"
+        "disponibilidad"
       ],
       "valida": "Gerente de Tienda y profesor guía"
     },
@@ -587,6 +594,7 @@
       "sprint": 8,
       "componentes": [
         "app",
+        "compatibilidad",
         "powerbi"
       ],
       "valida": "Gerente de Tienda y profesor guía"
@@ -661,6 +669,42 @@
           "caso": "5. Registro en la base de datos",
           "resultado": "En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile)",
           "evidencia": ["docs/evidencias/e2e/Prueba_4.png", "docs/evidencias/e2e/Prueba_5.png", "docs/evidencias/e2e/Prueba_6.png"]
+        }
+      ]
+    },
+    {
+      "nombre": "Tiempos de respuesta de la API en Render",
+      "fecha": "09-12-2026",
+      "requisitos": ["RNF-06"],
+      "entorno": "herramientas/medir_tiempos.py desde un PC en Chile contra la API de Render (plan gratuito) y Supabase, con el usuario de medición (operativo con las 9 áreas): 50 llamadas seguidas por endpoint y 5 inicios de sesión",
+      "casos": [
+        {
+          "caso": "Consultas habituales con el servicio despierto",
+          "resultado": "Las 8 consultas y el inicio de sesión cumplen, sin errores. El p95 más alto es el del listado de riesgo (/riesgo): 1,4 s, frente al máximo de 3 s",
+          "evidencia": ["docs/evidencias/no_funcionales/tiempos_respuesta_20261209.md", "docs/evidencias/no_funcionales/tiempos_respuesta_20261209.csv"]
+        },
+        {
+          "caso": "Arranque en frío",
+          "resultado": "Pendiente: el servicio estaba despierto (primera llamada de 0,6 s). Hay que medirlo con 15 minutos sin tráfico, fuera del horario del monitor",
+          "evidencia": []
+        }
+      ]
+    },
+    {
+      "nombre": "Pruebas de carga de la API",
+      "fecha": "09-12-2026",
+      "requisitos": ["RNF-06"],
+      "entorno": "herramientas/prueba_carga.py: 20 usuarios simultáneos durante 2 minutos, alternando GET /riesgo y GET /alertas, contra Render (plan gratuito, Virginia) y Supabase (São Paulo)",
+      "casos": [
+        {
+          "caso": "Escenario realista (pausa aleatoria de 5 a 15 s entre acciones)",
+          "resultado": "216 solicitudes sin errores; p95 de 1,3 s y máximo de 2,0 s: cumple los 3 s",
+          "evidencia": ["docs/evidencias/no_funcionales/carga_20261209.md", "docs/evidencias/no_funcionales/carga_realista_20261209.md"]
+        },
+        {
+          "caso": "Escenario de estrés (sin pausa)",
+          "resultado": "713 solicitudes sin errores; capacidad máxima de unas 5,8 solicitudes por segundo, con mediana de 3,4 s. El límite viene del plan gratuito de Render, la distancia entre Virginia y São Paulo y el pool de 5 conexiones (trabajo futuro)",
+          "evidencia": ["docs/evidencias/no_funcionales/carga_20261209.md", "docs/evidencias/no_funcionales/carga_estres_20261209.md"]
         }
       ]
     },

@@ -29,7 +29,10 @@ def _cron(texto: str) -> list[str]:
 @pytest.mark.requisito("RF-13")
 def test_etl_diario_programado_y_manual():  # RF-13
     f = _flujo("etl_diario.yml")
-    assert _cron(f) == ["0 9 * * *"]                     # 06:00 en Chile, horario de verano
+    crons = _cron(f)
+    assert crons[0] == "23 9 * * *"                      # 06:23 en Chile, horario de verano
+    assert all(c.split()[0] != "0" for c in crons)       # nunca a la hora en punto (más atrasos en GitHub)
+    assert "actions/checkout@v7" in f and "actions/setup-python@v7" in f   # acciones con Node 24
     assert "workflow_dispatch:" in f
     assert "python -m merma_etl ponerse-al-dia $opciones" in f
     assert 'opciones="--origen programada"' in f
@@ -52,7 +55,8 @@ def test_respaldo_despues_del_etl_cifrado_y_por_7_dias():  # RNF-10
     f = _flujo("respaldo.yml")
     etl = int(_cron(_flujo("etl_diario.yml"))[0].split()[1])
     respaldo = int(_cron(f)[0].split()[1])
-    assert respaldo > etl                                  # una hora después: nunca coinciden
+    assert respaldo > etl                                  # después del ETL: nunca coinciden
+    assert _cron(f) == ["47 10 * * *"] and "actions/upload-artifact@v7" in f
     assert "workflow_dispatch:" in f
     assert "secrets.RESPALDO_CLAVE" in f and "--symmetric --cipher-algo AES256" in f
     assert "retention-days: 7" in f
@@ -71,7 +75,7 @@ def test_los_conteos_del_flujo_son_los_del_script():
                   "c.relkind = 'r'", "-XAt -F ';'"]:
         assert parte in flujo, parte
     assert "query_to_xml(format('SELECT count(*) AS n FROM %%I.%%I', n.nspname, c.relname)" in         operacion.SQL_CONTEOS
-    assert "n.nspname IN ('staging', 'dw', 'app', 'simulacion')" in flujo
+    assert "n.nspname IN ('staging', 'dw', 'app', 'simulacion', 'monitoreo')" in flujo
 
 
 # ------------------------------------------------------------------ funciones puras

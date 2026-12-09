@@ -45,3 +45,36 @@ def test_asignar_areas_con_errores(cliente, capsys):  # RF-37
     assert main(["listar-usuarios"]) == 0
     linea = next(l for l in capsys.readouterr().out.splitlines() if l.startswith("operario "))
     assert "frutas_verduras" in linea                       # el error no cambió sus 9 áreas
+
+
+@pytest.mark.requisito("RNF-01", "RNF-02")
+def test_desactivar_y_activar_usuario(cliente, capsys):  # RNF-01, RNF-02
+    """Un usuario desactivado no inicia sesión y su token deja de valer al instante."""
+    assert main(["crear-usuario", "--username", "desactivable", "--nombre", "Desactivable", "--clave", "Inicial1234"]) == 0
+    r = cliente.post("/auth/login", data={"username": "desactivable", "password": "Inicial1234"})
+    token = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert cliente.get("/auth/yo", headers=token).status_code == 200
+
+    assert main(["desactivar-usuario", "--username", "DESACTIVABLE"]) == 0
+    assert cliente.get("/auth/yo", headers=token).status_code == 401
+    assert cliente.post("/auth/login", data={"username": "desactivable", "password": "Inicial1234"}).status_code == 401
+    capsys.readouterr()
+    assert main(["listar-usuarios"]) == 0
+    assert "inactivo" in next(l for l in capsys.readouterr().out.splitlines() if l.startswith("desactivable "))
+    assert main(["desactivar-usuario", "--username", "desactivable"]) == 0      # repetir no falla
+    assert "ya estaba inactivo" in capsys.readouterr().out
+
+    assert main(["activar-usuario", "--username", "desactivable"]) == 0
+    assert cliente.post("/auth/login", data={"username": "desactivable", "password": "Inicial1234"}).status_code == 200
+    assert main(["desactivar-usuario", "--username", "nadie"]) == 1
+
+
+@pytest.mark.requisito("RNF-01")
+def test_no_se_desactiva_el_ultimo_administrador(cliente, capsys):  # RNF-01
+    assert main(["crear-usuario", "--username", "admin2", "--nombre", "Admin Dos", "--rol", "administrador",
+                 "--clave", "Inicial1234"]) == 0
+    assert main(["desactivar-usuario", "--username", "admin2"]) == 0        # queda "admin"
+    assert main(["desactivar-usuario", "--username", "admin"]) == 1
+    assert "último administrador" in capsys.readouterr().err
+    assert cliente.post("/auth/login", data={"username": "admin", "password": "ClaveSegura123"}).status_code == 200
+    assert main(["activar-usuario", "--username", "admin2"]) == 0

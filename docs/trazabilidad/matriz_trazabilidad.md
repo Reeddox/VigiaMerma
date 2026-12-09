@@ -1,13 +1,13 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 03:04 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 16:47 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 528 · aprobadas 528 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 539 · aprobadas 539 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 242 | 0 | 0 |
-| `api` | 78 | 0 | 0 |
+| `datos` | 251 | 0 | 0 |
+| `api` | 80 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
 ## Estado de los componentes
@@ -20,7 +20,9 @@ Generada el 09-12-2026 03:04 (hora de Chile) con `python herramientas/trazabilid
 | API FastAPI (Render) | Implementado |
 | Aplicación móvil Flutter | Implementado |
 | Prueba de la app con usuarios operativos | Pendiente |
-| Medición de tiempos de respuesta en la app | Pendiente |
+| Medición de tiempos de respuesta de la API en Render (09-12-2026) | Implementado |
+| Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Pendiente |
+| Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web) | Pendiente |
 | Reportes Power BI | Pendiente |
 | Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Pendiente |
 | Respaldo diario en GitHub Actions (activo desde el 09-12-2026) y restauración de un artefacto real | Implementado |
@@ -72,15 +74,15 @@ Generada el 09-12-2026 03:04 (hora de Chile) con `python herramientas/trazabilid
 | RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 39 | 39/39 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Usuarios operativos |
 | RF-41 | Cumplimiento de alertas: una vista con el resultado de cada alerta (atendida, no atendida o abierta), la acción registrada y el tiempo de respuesta, para Power BI. | Cada alerta aparece una vez con su área, origen, instrucción y estado; una automática sin atender antes del cálculo siguiente cuenta como no atendida; los minutos de respuesta van desde que se creó o se envió la instrucción hasta que se atendió. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Jefa de Departamento |
 | RF-42 | Base mixta para la validación: productos y calendario de retiro reales con movimientos simulados, reproducible, y modo diario que aplica las acciones atendidas. | La misma semilla genera los mismos archivos; la reposición es en cajas completas de UT; las ventas se reparten según las unidades de cada SKU en su área; un retiro atendido baja el stock del lote y queda como merma del día en que se atendió. | 8 | 15 | 15/15 ✅ | ✅ Verificado (pruebas automáticas) | Profesor guía |
-| RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 31 | 31/31 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
-| RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 5 | 5/5 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
+| RNF-01 | Mecanismo de autenticación. | Un usuario sin sesión no accede a la aplicación, los reportes ni los datos. | 5 | 33 | 33/33 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Usuarios operativos |
+| RNF-02 | Protección de credenciales. | Las contraseñas no se almacenan en texto plano. | 5 | 7 | 7/7 ✅ | ✅ Verificado (pruebas automáticas) | Usuarios operativos |
 | RNF-03 | Integridad de los datos cargados. | Tras cada carga, los totales del almacén coinciden con las fuentes, descontando los rechazos. | 8 | 27 | 27/27 ✅ | ✅ Verificado (pruebas automáticas) | Gerente de Tienda y profesor guía |
 | RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Prueba de la app con usuarios operativos | Gerente de Tienda y profesor guía |
 | RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
-| RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición de tiempos de respuesta en la app, Medición en la nube (Supabase + Render), Reportes Power BI | Gerente de Tienda y profesor guía |
-| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
+| RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
+| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
-| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web), Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 3 | 3/3 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 
 Resumen: 🟡 7 · ✅ 35 · ⏳ 10
@@ -781,6 +783,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_auth.py` · `test_sin_sesion_no_hay_acceso[/usuarios]`
 - ✅ `api/tests/test_auth.py` · `test_token_alterado_o_expirado`
 - ✅ `api/tests/test_auth.py` · `test_usuario_desactivado_pierde_acceso_aunque_tenga_token`
+- ✅ `api/tests/test_cli.py` · `test_desactivar_y_activar_usuario` — Un usuario desactivado no inicia sesión y su token deja de valer al instante.
+- ✅ `api/tests/test_cli.py` · `test_no_se_desactiva_el_ultimo_administrador`
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_crea_y_lista`
 - ✅ `api/tests/test_usuarios.py` · `test_administrador_no_puede_desactivarse`
 - ✅ `api/tests/test_usuarios.py` · `test_cambiar_clave_y_rol`
@@ -799,6 +803,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `api/tests/test_cli.py` · `test_asignar_areas_desde_la_terminal` — asignar-areas acepta códigos separados por coma o "todas", y listar-usuarios las muestra.
 - ✅ `api/tests/test_cli.py` · `test_cambiar_clave_de_usuario_inexistente_o_clave_corta`
 - ✅ `api/tests/test_cli.py` · `test_crear_listar_y_cambiar_clave`
+- ✅ `api/tests/test_cli.py` · `test_desactivar_y_activar_usuario` — Un usuario desactivado no inicia sesión y su token deja de valer al instante.
+- ✅ `api/tests/test_cli.py` · `test_no_se_desactiva_el_ultimo_administrador`
 
 ### RNF-03 · Integridad de los datos cargados.
 
@@ -833,10 +839,31 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RNF-06 · Tiempo de respuesta.
 
 - ✅ `api/tests/test_consultas.py` · `test_tiempo_de_respuesta`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_evolucion_por_ventana`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_percentiles_y_resumen`
+
+**Verificación manual del 09-12-2026: Tiempos de respuesta de la API en Render.** herramientas/medir_tiempos.py desde un PC en Chile contra la API de Render (plan gratuito) y Supabase, con el usuario de medición (operativo con las 9 áreas): 50 llamadas seguidas por endpoint y 5 inicios de sesión.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Consultas habituales con el servicio despierto | Las 8 consultas y el inicio de sesión cumplen, sin errores. El p95 más alto es el del listado de riesgo (/riesgo): 1,4 s, frente al máximo de 3 s | [tiempos_respuesta_20261209.md](../../docs/evidencias/no_funcionales/tiempos_respuesta_20261209.md), [tiempos_respuesta_20261209.csv](../../docs/evidencias/no_funcionales/tiempos_respuesta_20261209.csv) |
+| Arranque en frío | Pendiente: el servicio estaba despierto (primera llamada de 0,6 s). Hay que medirlo con 15 minutos sin tráfico, fuera del horario del monitor | — |
+
+**Verificación manual del 09-12-2026: Pruebas de carga de la API.** herramientas/prueba_carga.py: 20 usuarios simultáneos durante 2 minutos, alternando GET /riesgo y GET /alertas, contra Render (plan gratuito, Virginia) y Supabase (São Paulo).
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Escenario realista (pausa aleatoria de 5 a 15 s entre acciones) | 216 solicitudes sin errores; p95 de 1,3 s y máximo de 2,0 s: cumple los 3 s | [carga_20261209.md](../../docs/evidencias/no_funcionales/carga_20261209.md), [carga_realista_20261209.md](../../docs/evidencias/no_funcionales/carga_realista_20261209.md) |
+| Escenario de estrés (sin pausa) | 713 solicitudes sin errores; capacidad máxima de unas 5,8 solicitudes por segundo, con mediana de 3,4 s. El límite viene del plan gratuito de Render, la distancia entre Virginia y São Paulo y el pool de 5 conexiones (trabajo futuro) | [carga_20261209.md](../../docs/evidencias/no_funcionales/carga_20261209.md), [carga_estres_20261209.md](../../docs/evidencias/no_funcionales/carga_estres_20261209.md) |
 
 ### RNF-07 · Disponibilidad en horario de atención.
 
 - ✅ `api/tests/test_consultas.py` · `test_salud_sin_autenticacion`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_disponibilidad_cuenta_solo_las_verificaciones_hechas` — Cada 10 minutos de 09:00 a 22:00 son 79 verificaciones; una caída baja el porcentaje,
+- ✅ `datos/tests/test_no_funcionales.py` · `test_esquema_monitoreo_y_vista`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_flujo_de_disponibilidad`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_huecos_al_inicio_y_al_cierre_y_dia_en_curso`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_informe_de_disponibilidad`
 
 ### RNF-10 · Respaldo y recuperación.
 
