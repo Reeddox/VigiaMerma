@@ -50,10 +50,10 @@ La página web la publica el otro integrante del equipo. Completen una columna p
 | Enviar una alerta a un área | ☐ | ☐ | ☐ |
 | Ver el cumplimiento de alertas | ☐ | ☐ | ☐ |
 
-Antes de probar los navegadores, verifiquen CORS con el dominio definitivo de la web:
+La web está publicada en `https://vigiamerma.vercel.app`. CORS se verificó el 09-12-2026: la API acepta ese origen y rechaza uno ajeno (`cors_20261209.md`). Si cambia el dominio, repitan:
 
 ```powershell
-api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web>
+api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web> --informe docs\evidencias\no_funcionales\cors_AAAAMMDD.md
 ```
 
 ### Reportes Power BI

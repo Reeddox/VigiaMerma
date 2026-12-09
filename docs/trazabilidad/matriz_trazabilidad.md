@@ -1,6 +1,6 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 17:26 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 17:51 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
 **Pruebas ejecutadas:** 540 · aprobadas 540 · fallidas 0 · no ejecutadas 0
 
@@ -82,7 +82,7 @@ Generada el 09-12-2026 17:26 (hora de Chile) con `python herramientas/trazabilid
 | RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 | RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
-| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web), Reportes Power BI | Gerente de Tienda y profesor guía |
+| RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web), Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 3 | 3/3 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 
 Resumen: 🟡 7 · ✅ 35 · ⏳ 10
@@ -865,6 +865,16 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_no_funcionales.py` · `test_flujo_de_disponibilidad`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_huecos_al_inicio_y_al_cierre_y_dia_en_curso`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_informe_de_disponibilidad`
+
+### RNF-09 · Compatibilidad con navegadores y dispositivos Android.
+
+
+**Verificación manual del 09-12-2026: CORS de la página web publicada.** herramientas/verificar_cors.py contra la API de Render, sin credenciales, con el origen de la web publicada (https://vigiamerma.vercel.app) y un origen ajeno.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Origen de la web | El preflight de GET /riesgo con token responde HTTP 200 con Access-Control-Allow-Origin igual al origen de la web: el navegador puede llamar a la API | [cors_20261209.md](../../docs/evidencias/no_funcionales/cors_20261209.md) |
+| Origen ajeno | El preflight responde HTTP 400 sin Access-Control-Allow-Origin: CORS no está abierto a cualquier origen | [cors_20261209.md](../../docs/evidencias/no_funcionales/cors_20261209.md) |
 
 ### RNF-10 · Respaldo y recuperación.
 

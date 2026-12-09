@@ -1,6 +1,6 @@
 # Alcance del sistema: registro de merma, acciones y permisos
 
-Este documento describe lo que el sistema hace **hoy** (10-12-2026), verificado contra el código. Cada punto indica dónde comprobarlo.
+Este documento describe lo que el sistema hace **hoy** (09-12-2026), verificado contra el código. Cada punto indica dónde comprobarlo.
 
 ## 1. Registro de merma
 

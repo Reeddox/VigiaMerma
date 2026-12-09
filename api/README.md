@@ -138,7 +138,7 @@ python -m app.cli activar-usuario --username repositor1      # lo vuelve a habil
 
 La app Android no necesita CORS; la página web de la jefatura sí, porque el navegador solo deja que una página llame a la API si su **origen** está permitido. La lista va en la variable `CORS_ORIGENES` de Render (si está vacía, la API no habilita CORS y ningún navegador puede llamarla).
 
-**Estado al 09-12-2026:** Render rechaza (HTTP 400) el preflight de orígenes cualquiera (`https://ejemplo.invalid`, `http://localhost:3000`, `http://localhost:5173`, `null`), o sea, hay una lista restringida. Falta verificar el origen de la web cuando esté publicada.
+**Estado al 09-12-2026: verificado.** La web publicada en `https://vigiamerma.vercel.app` está permitida (el preflight responde 200 con `Access-Control-Allow-Origin` igual a ese origen), y un origen ajeno se rechaza (HTTP 400). Evidencia: `docs/evidencias/no_funcionales/cors_20261209.md`.
 
 **Agregar el dominio definitivo de la web:**
 
@@ -148,7 +148,7 @@ La app Android no necesita CORS; la página web de la jefatura sí, porque el na
 4. Verifiquen desde la raíz del repo, sin credenciales (debe decir «correcto» en las dos líneas):
 
    ```powershell
-   api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web>
+   api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web> --informe docs\evidencias\no_funcionales\cors_AAAAMMDD.md
    ```
 
    El script envía el preflight que haría el navegador antes de `GET /riesgo` con token, con el origen de la web (debe aceptarse) y con un origen ajeno (debe rechazarse).

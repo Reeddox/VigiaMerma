@@ -709,6 +709,24 @@
       ]
     },
     {
+      "nombre": "CORS de la página web publicada",
+      "fecha": "09-12-2026",
+      "requisitos": ["RNF-09"],
+      "entorno": "herramientas/verificar_cors.py contra la API de Render, sin credenciales, con el origen de la web publicada (https://vigiamerma.vercel.app) y un origen ajeno",
+      "casos": [
+        {
+          "caso": "Origen de la web",
+          "resultado": "El preflight de GET /riesgo con token responde HTTP 200 con Access-Control-Allow-Origin igual al origen de la web: el navegador puede llamar a la API",
+          "evidencia": ["docs/evidencias/no_funcionales/cors_20261209.md"]
+        },
+        {
+          "caso": "Origen ajeno",
+          "resultado": "El preflight responde HTTP 400 sin Access-Control-Allow-Origin: CORS no está abierto a cualquier origen",
+          "evidencia": ["docs/evidencias/no_funcionales/cors_20261209.md"]
+        }
+      ]
+    },
+    {
       "nombre": "Restauración de un respaldo real de Supabase",
       "fecha": "09-12-2026",
       "requisitos": ["RNF-10"],

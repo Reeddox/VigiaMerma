@@ -66,10 +66,10 @@ python -m merma_etl disponibilidad --desde 2026-12-10 --hasta 2026-12-23 --infor
 ## CORS de la página web
 
 ```powershell
-api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web>
+api\.venv\Scripts\python.exe herramientas\verificar_cors.py --origen https://<dominio-de-la-web> --informe docs\evidencias\no_funcionales\cors_AAAAMMDD.md
 ```
 
-- Es una **verificación pendiente**: se corre cuando la web esté publicada. Cómo agregar el dominio en Render está en `api/README.md`, sección CORS.
+- **Hecha el 09-12-2026** con la web publicada en `https://vigiamerma.vercel.app`: el origen de la web se acepta y uno ajeno se rechaza (`docs/evidencias/no_funcionales/cors_20261209.md`). Hay que repetirla si cambia el dominio; cómo agregarlo en Render está en `api/README.md`, sección CORS.
 - **Cumple** si el origen de la web se acepta y uno ajeno se rechaza.
 
 ## Compatibilidad (RNF-09)
