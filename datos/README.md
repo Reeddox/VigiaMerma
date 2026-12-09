@@ -92,7 +92,7 @@ Los 17 rechazos son exactamente los errores inyectados por el generador. Los 9 "
 | `python -m merma_etl cargar [--entrada carpeta] [--origen manual\|programada] [--fecha-calculo AAAA-MM-DD] [--sin-notificaciones]` | Ejecuta el ETL completo y calcula el índice. |
 | `python -m merma_etl indice [--fecha-calculo AAAA-MM-DD]` | Solo recalcula el índice (p. ej. tras cambiar umbrales o el período n). |
 | `python -m merma_etl resumen` | Muestra la última ejecución y los 15 productos de mayor riesgo. |
-| `python -m merma_etl exportar-modelo [--salida carpeta]` | Genera desde la base el DDL para erwin y el diccionario de datos del DW (por defecto en `docs/modelo-datos`). |
+| `python -m merma_etl exportar-modelo [--salida carpeta]` | Genera desde la base, en una transacción de solo lectura, los DDL para erwin (`dw_erwin.sql`, `app_erwin.sql` y `auxiliares_erwin.sql`) y los diccionarios de datos del DW y de la aplicación (por defecto en `docs/modelo-datos`). |
 | `python -m merma_etl reiniciar-dw --confirmar` | Borra y recrea el DW, las alertas y la bitácora; conserva usuarios, categorías y umbrales. Después hay que volver a ejecutar `cargar`. |
 
 Agregue `-v` antes del comando para ver el detalle por archivo.

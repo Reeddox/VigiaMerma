@@ -1,12 +1,17 @@
-"""Exporta el modelo del esquema dw para erwin y para la documentación.
+"""Exporta el modelo de la base para erwin y para la documentación.
 
-Lee el catálogo de PostgreSQL (no el código), por lo que el resultado siempre
-coincide con la base real:
+Lee el catálogo de PostgreSQL (no el código) en una transacción de solo lectura, por lo que
+el resultado siempre coincide con la base y la exportación nunca escribe en ella:
 
-  dw_erwin.sql        DDL limpio (solo CREATE TABLE, restricciones, índices y comentarios)
-                      para "Reverse Engineer → From script file" en erwin.
-  diccionario_dw.md   Diccionario de datos: entidades, atributos, tipos, reglas y relaciones,
-                      con un diagrama Mermaid que GitHub muestra como imagen.
+  dw_erwin.sql          DDL limpio del data warehouse (solo CREATE TABLE, restricciones,
+                        índices y comentarios) para "Reverse Engineer → From script file" en erwin.
+  diccionario_dw.md     Diccionario de datos del DW: entidades, atributos, tipos, reglas y
+                        relaciones, con un diagrama Mermaid que GitHub muestra como imagen.
+  app_erwin.sql         Lo mismo para el esquema app (modelo relacional de la aplicación). Incluye
+  diccionario_app.md    las dimensiones del DW a las que apunta app.alerta, solo con su llave,
+                        para que erwin dibuje las relaciones entre esquemas.
+  auxiliares_erwin.sql  Esquemas auxiliares (staging, simulacion y monitoreo), para mostrarlos
+                        aparte del modelo operacional.
 
 Uso:  python -m merma_etl exportar-modelo --salida ../docs/modelo-datos
 """
@@ -19,6 +24,7 @@ from pathlib import Path
 import psycopg
 
 ESQUEMA = "dw"
+AUXILIARES = ("staging", "simulacion", "monitoreo")
 
 # Nombres de negocio para el modelo lógico de erwin
 NOMBRES_LOGICOS = {
@@ -30,6 +36,17 @@ NOMBRES_LOGICOS = {
     "hechos_merma": "Registro de Merma",
     "hechos_riesgo": "Indicador de Riesgo",
     "hechos_riesgo_lote": "Riesgo por Lote",
+    # app
+    "rol": "Rol",
+    "usuario": "Usuario",
+    "usuario_area": "Área del Usuario",
+    "categoria": "Categoría",
+    "umbral_riesgo": "Umbral de Riesgo",
+    "alerta": "Alerta",
+    "registro_acceso": "Registro de Acceso",
+    "etl_ejecucion": "Ejecución ETL",
+    "etl_archivo": "Archivo Cargado",
+    "etl_rechazo": "Registro Rechazado",
 }
 ATRIBUTOS_LOGICOS = {
     "fecha_key": "Fecha", "producto_key": "Producto", "motivo_key": "Motivo", "merma_key": "Registro de Merma",
@@ -46,8 +63,30 @@ ATRIBUTOS_LOGICOS = {
     "costo_unitario": "Costo Unitario", "costo_total": "Costo Total", "trimestre": "Trimestre",
     "lote": "Lote", "lotes": "Cantidad de Lotes", "unidades_vendibles": "Unidades Vendibles",
 }
-ORDEN = ["dim_tiempo", "dim_producto", "dim_motivo",
-         "hechos_inventario", "hechos_ventas", "hechos_merma", "hechos_riesgo", "hechos_riesgo_lote"]
+# Solo para el esquema app (no cambian los nombres del DW)
+ATRIBUTOS_LOGICOS_APP = {
+    "rol_id": "Rol", "usuario_id": "Usuario", "categoria_id": "Categoría", "alerta_id": "Alerta",
+    "archivo_id": "Archivo", "rechazo_id": "Rechazo", "acceso_id": "Acceso",
+    "username": "Nombre de Usuario", "email": "Correo Electrónico", "password_hash": "Hash de Contraseña",
+    "creado_en": "Fecha de Creación", "ultimo_acceso": "Último Acceso", "actualizado_en": "Fecha de Actualización",
+    "actualizado_por": "Actualizado Por", "hash_sha256": "Hash SHA-256", "procesado_en": "Fecha de Proceso",
+    "indice_riesgo": "Índice de Riesgo", "unidades_riesgo": "Unidades en Riesgo",
+    "creada_en": "Fecha de Creación", "actualizada_en": "Fecha de Actualización",
+    "instruccion": "Instrucción", "accion": "Acción", "unidades_accion": "Unidades de la Acción",
+    "comentario_atencion": "Comentario de la Atención", "enviada_por": "Enviada Por",
+    "enviada_en": "Fecha de Envío", "atendida_en": "Fecha de Atención",
+    "asignada_por": "Asignada Por", "asignada_en": "Fecha de Asignación",
+    "exito": "Éxito", "ip": "Dirección IP", "agente": "Agente de Usuario",
+}
+ORDEN = {
+    "dw": ["dim_tiempo", "dim_producto", "dim_motivo",
+           "hechos_inventario", "hechos_ventas", "hechos_merma", "hechos_riesgo", "hechos_riesgo_lote"],
+    "app": ["rol", "usuario", "usuario_area", "categoria", "umbral_riesgo", "alerta", "registro_acceso",
+            "etl_ejecucion", "etl_archivo", "etl_rechazo"],
+    "staging": ["calendario_retiro", "productos", "stock", "ventas", "merma"],
+    "simulacion": ["parametro", "producto"],
+    "monitoreo": ["verificacion_salud"],
+}
 
 
 @dataclass
@@ -58,6 +97,7 @@ class Columna:
     defecto: str | None
     identidad: bool
     comentario: str | None
+    generada: bool = False        # columna calculada (GENERATED ALWAYS AS ... STORED): defecto es su expresión
 
 
 @dataclass
@@ -68,6 +108,7 @@ class Restriccion:
     definicion: str
     tabla_ref: str | None = None
     columnas_ref: list[str] = field(default_factory=list)
+    esquema_ref: str | None = None
 
 
 @dataclass
@@ -77,6 +118,8 @@ class Tabla:
     columnas: list[Columna]
     restricciones: list[Restriccion]
     indices: list[tuple[str, str]]   # (nombre, definición)
+    esquema: str = ESQUEMA
+    externa: bool = False            # entidad de otro esquema, incluida solo con su llave
 
     @property
     def pk(self) -> list[str]:
@@ -86,50 +129,92 @@ class Tabla:
     def fks(self) -> list[Restriccion]:
         return [r for r in self.restricciones if r.tipo == "f"]
 
+    @property
+    def completo(self) -> str:
+        return f"{self.esquema}.{self.nombre}"
 
-def leer_modelo(url: str) -> list[Tabla]:
+
+def _leer(conn: psycopg.Connection, esquemas: list[str]) -> dict[tuple[str, str], Tabla]:
+    tablas: dict[tuple[str, str], Tabla] = {}
+    for esquema, nombre, comentario in conn.execute("""
+            SELECT n.nspname, c.relname, obj_description(c.oid, 'pg_class')
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = ANY(%s) AND c.relkind = 'r'""", (esquemas,)):
+        tablas[(esquema, nombre)] = Tabla(nombre, comentario, [], [], [], esquema)
+
+    for esquema, tabla, col, tipo, nulo, defecto, identidad, generada, comentario in conn.execute("""
+            SELECT n.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod), NOT a.attnotnull,
+                   pg_get_expr(d.adbin, d.adrelid), a.attidentity <> '', a.attgenerated <> '',
+                   col_description(c.oid, a.attnum)
+            FROM pg_attribute a
+            JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+            LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+            WHERE n.nspname = ANY(%s) AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+            ORDER BY n.nspname, c.relname, a.attnum""", (esquemas,)):
+        tipo = tipo.replace("character varying(", "varchar(").replace("character(", "char(")
+        if defecto:  # quita conversiones implícitas que erwin no necesita: 'UN'::bpchar -> 'UN'
+            defecto = re.sub(r"::(bpchar|character varying|text)\b", "", defecto)
+        tablas[(esquema, tabla)].columnas.append(
+            Columna(col, tipo, nulo, defecto, identidad, comentario, generada))
+
+    for esquema, tabla, nombre, tipo, cols, definicion, esquema_ref, ref, cols_ref in conn.execute("""
+            SELECT n.nspname, t.relname, c.conname, c.contype,
+                   ARRAY(SELECT a.attname FROM unnest(c.conkey) WITH ORDINALITY k(n, o)
+                         JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.n ORDER BY k.o),
+                   pg_get_constraintdef(c.oid), nr.nspname, r.relname,
+                   ARRAY(SELECT a.attname FROM unnest(c.confkey) WITH ORDINALITY k(n, o)
+                         JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.n ORDER BY k.o)
+            FROM pg_constraint c
+            JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+            LEFT JOIN pg_class r ON r.oid = c.confrelid
+            LEFT JOIN pg_namespace nr ON nr.oid = r.relnamespace
+            WHERE n.nspname = ANY(%s) AND c.contype IN ('p', 'u', 'f', 'c')
+            ORDER BY n.nspname, t.relname, c.contype DESC, c.conname""", (esquemas,)):
+        tablas[(esquema, tabla)].restricciones.append(
+            Restriccion(nombre, tipo, list(cols), definicion, ref, list(cols_ref), esquema_ref))
+
+    # Índices propios: todos los que no respaldan una PK o una UNIQUE (esas ya están como restricción)
+    for esquema, tabla, nombre, definicion in conn.execute("""
+            SELECT n.nspname, t.relname, i.relname, pg_get_indexdef(x.indexrelid)
+            FROM pg_index x
+            JOIN pg_class i ON i.oid = x.indexrelid
+            JOIN pg_class t ON t.oid = x.indrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+            WHERE n.nspname = ANY(%s)
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint c
+                              WHERE c.conindid = x.indexrelid AND c.conrelid = x.indrelid
+                                AND c.contype IN ('p', 'u', 'x'))
+            ORDER BY t.relname, i.relname""", (esquemas,)):
+        tablas[(esquema, tabla)].indices.append((nombre, definicion))
+    return tablas
+
+
+def _ordenar(tablas: list[Tabla], esquemas: list[str]) -> list[Tabla]:
+    def clave(t: Tabla):
+        orden = ORDEN.get(t.esquema, [])
+        return (not t.externa, esquemas.index(t.esquema) if t.esquema in esquemas else -1,
+                orden.index(t.nombre) if t.nombre in orden else len(orden), t.nombre)
+    return sorted(tablas, key=clave)
+
+
+def leer_modelo(url: str, esquemas: tuple[str, ...] | list[str] = (ESQUEMA,)) -> list[Tabla]:
+    """Lee las tablas de los esquemas pedidos. Si una llave foránea apunta a otro esquema, la tabla
+    referenciada se agrega como externa, solo con su llave primaria (para dibujar la relación)."""
+    esquemas = list(esquemas)
     with psycopg.connect(url) as conn:
-        tablas = {}
-        for nombre, comentario in conn.execute("""
-                SELECT c.relname, obj_description(c.oid, 'pg_class')
-                FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = %s AND c.relkind = 'r'""", (ESQUEMA,)):
-            tablas[nombre] = Tabla(nombre, comentario, [], [], [])
-
-        for tabla, col, tipo, nulo, defecto, identidad, comentario in conn.execute("""
-                SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod), NOT a.attnotnull,
-                       pg_get_expr(d.adbin, d.adrelid), a.attidentity <> '', col_description(c.oid, a.attnum)
-                FROM pg_attribute a
-                JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-                LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
-                WHERE n.nspname = %s AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
-                ORDER BY c.relname, a.attnum""", (ESQUEMA,)):
-            tipo = tipo.replace("character varying(", "varchar(").replace("character(", "char(")
-            if defecto:  # quita conversiones implícitas que erwin no necesita: 'UN'::bpchar -> 'UN'
-                defecto = re.sub(r"::(bpchar|character varying|text)\b", "", defecto)
-            tablas[tabla].columnas.append(Columna(col, tipo, nulo, defecto, identidad, comentario))
-
-        for tabla, nombre, tipo, cols, definicion, ref, cols_ref in conn.execute("""
-                SELECT t.relname, c.conname, c.contype,
-                       ARRAY(SELECT a.attname FROM unnest(c.conkey) WITH ORDINALITY k(n, o)
-                             JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.n ORDER BY k.o),
-                       pg_get_constraintdef(c.oid), r.relname,
-                       ARRAY(SELECT a.attname FROM unnest(c.confkey) WITH ORDINALITY k(n, o)
-                             JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.n ORDER BY k.o)
-                FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
-                LEFT JOIN pg_class r ON r.oid = c.confrelid
-                WHERE n.nspname = %s AND c.contype IN ('p', 'u', 'f', 'c')
-                ORDER BY t.relname, c.contype DESC, c.conname""", (ESQUEMA,)):
-            tablas[tabla].restricciones.append(Restriccion(nombre, tipo, list(cols), definicion, ref, list(cols_ref)))
-
-        for tabla, nombre, definicion in conn.execute("""
-                SELECT tablename, indexname, indexdef FROM pg_indexes
-                WHERE schemaname = %s AND indexname LIKE 'ix\\_%%' ORDER BY tablename, indexname""", (ESQUEMA,)):
-            tablas[tabla].indices.append((nombre, definicion))
-
-    orden = [t for t in ORDEN if t in tablas] + sorted(set(tablas) - set(ORDEN))
-    return [tablas[t] for t in orden]
+        conn.read_only = True          # BEGIN READ ONLY: la exportación nunca escribe en la base
+        tablas = _leer(conn, esquemas)
+        externas = {(r.esquema_ref, r.tabla_ref) for t in tablas.values() for r in t.fks
+                    if r.esquema_ref not in esquemas}
+        if externas:
+            otras = _leer(conn, sorted({e for e, _ in externas}))
+            for clave in externas:
+                t = otras[clave]
+                t.externa = True
+                t.columnas = [c for c in t.columnas if c.nombre in t.pk]
+                t.restricciones = [r for r in t.restricciones if r.tipo == "p"]
+                t.indices = []
+                tablas[clave] = t
+    return _ordenar(list(tablas.values()), esquemas)
 
 
 # ---------------------------------------------------------------- DDL para erwin
@@ -152,54 +237,96 @@ def limpiar_expresion(expr: str) -> str:
     return expr
 
 
-def generar_ddl(tablas: list[Tabla]) -> str:
+SERIALES = {"smallint": "smallserial", "integer": "serial", "bigint": "bigserial"}
+
+ENCABEZADO_DW = [
+    "-- Modelo físico del data warehouse VigiaMerma (esquema dw) · PostgreSQL",
+    "-- Generado desde la base con: python -m merma_etl exportar-modelo",
+    "-- Para erwin: Actions → Reverse Engineer → From script file.",
+    "-- Las llaves sustitutas son columnas de identidad en la base (autoincrementales).",
+]
+ENCABEZADO_APP = [
+    "-- Modelo físico de la aplicación VigiaMerma (esquema app, tercera forma normal) · PostgreSQL",
+    "-- Generado desde la base con: python -m merma_etl exportar-modelo",
+    "-- Para erwin: Actions → Reverse Engineer → From script file.",
+    "-- Las llaves sustitutas son serial (autoincrementales).",
+    "-- dw.dim_tiempo y dw.dim_producto se incluyen solo con su llave primaria: son las dimensiones",
+    "-- del DW a las que apunta app.alerta (relaciones entre esquemas). Su definición completa está",
+    "-- en dw_erwin.sql.",
+]
+ENCABEZADO_AUXILIARES = [
+    "-- Componentes auxiliares de VigiaMerma (esquemas staging, simulacion y monitoreo) · PostgreSQL",
+    "-- Generado desde la base con: python -m merma_etl exportar-modelo",
+    "-- Para erwin: Actions → Reverse Engineer → From script file.",
+    "-- No forman parte del modelo operacional (dw y app) y no tienen llaves foráneas hacia él:",
+    "--   staging     copia fiel de los archivos de la sucursal (todo texto), antes de validarlos;",
+    "--   simulacion  parámetros de la base mixta simulada (se elimina cuando haya datos reales);",
+    "--   monitoreo   verificaciones de disponibilidad de la API (RNF-07).",
+    "-- monitoreo.verificacion_salud.verificacion_id es una columna de identidad (autoincremental).",
+]
+
+
+def _linea_columna(c: Columna) -> str:
+    tipo = c.tipo
+    if c.defecto and "nextval" in c.defecto and tipo in SERIALES:
+        tipo = SERIALES[tipo]
+    if c.generada:
+        return f"    {c.nombre:<24} {tipo:<26} GENERATED ALWAYS AS ({limpiar_expresion(c.defecto or '')}) STORED"
+    nulo = "NULL" if c.nulo else "NOT NULL"
+    if c.defecto and not c.identidad and "nextval" not in c.defecto:
+        return f"    {c.nombre:<24} {tipo:<26} DEFAULT {c.defecto} {nulo}"
+    return f"    {c.nombre:<24} {tipo:<26} {nulo}"
+
+
+def generar_ddl(tablas: list[Tabla], encabezado: list[str] | None = None,
+                comentarios_esquema: dict[str, str] | None = None) -> str:
     """DDL en el estilo que erwin genera para PostgreSQL: tablas con su PK, luego
     ALTER TABLE para únicas, checks y foráneas, índices y comentarios."""
-    out = ["-- Modelo físico del data warehouse VigiaMerma (esquema dw) · PostgreSQL",
-           "-- Generado desde la base con: python -m merma_etl exportar-modelo",
-           "-- Para erwin: Actions → Reverse Engineer → From script file.",
-           "-- Las llaves sustitutas son columnas de identidad en la base (autoincrementales).",
-           "", f"CREATE SCHEMA {ESQUEMA};", ""]
+    out = list(encabezado or ENCABEZADO_DW) + [""]
+    esquemas = list(dict.fromkeys(t.esquema for t in tablas))
+    out += [f"CREATE SCHEMA {e};" for e in esquemas] + [""]
     for t in tablas:
-        lineas = []
-        for c in t.columnas:
-            linea = f"    {c.nombre:<24} {c.tipo:<26} {'NULL' if c.nulo else 'NOT NULL'}"
-            if c.defecto and not c.identidad and "nextval" not in c.defecto:
-                linea = f"    {c.nombre:<24} {c.tipo:<26} DEFAULT {c.defecto} {'NULL' if c.nulo else 'NOT NULL'}"
-            lineas.append(linea)
+        if t.externa:
+            out.append(f"-- Entidad del esquema {t.esquema}, solo con su llave (ver {t.esquema}_erwin.sql)")
+        lineas = [_linea_columna(c) for c in t.columnas]
         pk = next((r for r in t.restricciones if r.tipo == "p"), None)
         if pk:
             lineas.append(f"    CONSTRAINT {pk.nombre} PRIMARY KEY ({', '.join(pk.columnas)})")
-        out.append(f"CREATE TABLE {ESQUEMA}.{t.nombre} (\n" + ",\n".join(lineas) + "\n);\n")
+        out.append(f"CREATE TABLE {t.completo} (\n" + ",\n".join(lineas) + "\n);\n")
 
     for tipo, titulo in (("u", "Llaves únicas (llaves de negocio)"), ("c", "Reglas de validación (CHECK)"),
                          ("f", "Relaciones (llaves foráneas)")):
-        out.append(f"-- {titulo}")
-        for t in tablas:
-            for r in t.restricciones:
-                if r.tipo == tipo:
-                    out.append(f"ALTER TABLE {ESQUEMA}.{t.nombre} ADD CONSTRAINT {r.nombre} "
-                               f"{limpiar_expresion(r.definicion)};")
-        out.append("")
+        filas = [f"ALTER TABLE {t.completo} ADD CONSTRAINT {r.nombre} {limpiar_expresion(r.definicion)};"
+                 for t in tablas for r in t.restricciones if r.tipo == tipo]
+        if not filas and tipo == "f" and len(esquemas) > 1:
+            filas = ["-- Ninguna: estas tablas no se relacionan con otras por llave foránea."]
+        if filas or tipo != "u" or len(esquemas) == 1:   # el DDL del DW conserva siempre las tres secciones
+            out += [f"-- {titulo}"] + filas + [""]
 
     out.append("-- Índices")
     for t in tablas:
-        out.extend(f"{definicion.replace(' USING btree', '')};" for _, definicion in t.indices)
+        out.extend(f"{limpiar_expresion(definicion.replace(' USING btree', ''))};" for _, definicion in t.indices)
     out.append("")
 
     out.append("-- Definiciones (erwin las importa como comentarios de tablas y columnas)")
+    for e, texto in (comentarios_esquema or {}).items():
+        out.append(f"COMMENT ON SCHEMA {e} IS {_sql_texto(texto)};")
     for t in tablas:
+        if t.externa:
+            continue
         if t.comentario:
-            out.append(f"COMMENT ON TABLE {ESQUEMA}.{t.nombre} IS {_sql_texto(t.comentario)};")
+            out.append(f"COMMENT ON TABLE {t.completo} IS {_sql_texto(t.comentario)};")
         for c in t.columnas:
             if c.comentario:
-                out.append(f"COMMENT ON COLUMN {ESQUEMA}.{t.nombre}.{c.nombre} IS {_sql_texto(c.comentario)};")
+                out.append(f"COMMENT ON COLUMN {t.completo}.{c.nombre} IS {_sql_texto(c.comentario)};")
     return "\n".join(out) + "\n"
 
 
 # ---------------------------------------------------------------- diccionario de datos
 
-def _nombre_logico(columna: str) -> str:
+def _nombre_logico(columna: str, esquema: str = ESQUEMA) -> str:
+    if esquema == "app" and columna in ATRIBUTOS_LOGICOS_APP:
+        return ATRIBUTOS_LOGICOS_APP[columna]
     if columna in ATRIBUTOS_LOGICOS:
         return ATRIBUTOS_LOGICOS[columna]
     return " ".join(p.capitalize() if len(p) > 2 else p for p in columna.split("_")).replace("Anio", "Año")
@@ -220,7 +347,7 @@ def _tipo_logico(tipo: str) -> str:
         return "Número entero"
     if tipo.startswith("numeric"):
         return "Número decimal"
-    if tipo.startswith(("varchar", "char")):
+    if tipo.startswith(("varchar", "char", "text")):
         return "Texto"
     if tipo == "date":
         return "Fecha"
@@ -228,15 +355,44 @@ def _tipo_logico(tipo: str) -> str:
         return "Fecha y hora"
     if tipo == "boolean":
         return "Sí/No"
+    if tipo == "jsonb":
+        return "Documento JSON"
     return tipo
 
 
-def generar_diccionario(tablas: list[Tabla]) -> str:
-    out = ["# Diccionario de datos · Data warehouse (esquema `dw`)", "",
-           "Generado desde la base con `python -m merma_etl exportar-modelo`; no editar a mano.", "",
-           "## Diagrama", "", "```mermaid", "erDiagram"]
+def _a_lo_sumo_uno(t: Tabla, fk: Restriccion) -> bool:
+    """La llave foránea es también PK o única: cada padre tiene a lo sumo un hijo (1 a 0..1)."""
+    return any(r.tipo in ("p", "u") and set(r.columnas) == set(fk.columnas) for r in t.restricciones)
+
+
+def _etiqueta(t: Tabla, principal: str, mermaid: bool = False) -> str:
+    if t.esquema == principal:
+        return t.nombre
+    return f"{t.esquema}_{t.nombre}" if mermaid else t.completo
+
+
+def _padre(tablas: list[Tabla], fk: Restriccion) -> Tabla | None:
+    return next((p for p in tablas if p.nombre == fk.tabla_ref and p.esquema == fk.esquema_ref), None)
+
+
+def _tipo_entidad(t: Tabla) -> str:
+    if t.externa:
+        return f"Referencia ({t.esquema})"
+    if t.esquema == "dw":
+        return "Dimensión" if t.nombre.startswith("dim_") else "Hechos"
+    return "Tabla"
+
+
+def generar_diccionario(tablas: list[Tabla], principal: str = ESQUEMA, titulo: str | None = None,
+                        introduccion: list[str] | None = None) -> str:
+    titulo = titulo or "Diccionario de datos · Data warehouse (esquema `dw`)"
+    out = [f"# {titulo}", "",
+           "Generado desde la base con `python -m merma_etl exportar-modelo`; no editar a mano.", ""]
+    if introduccion:
+        out += introduccion + [""]
+    out += ["## Diagrama", "", "```mermaid", "erDiagram"]
     for t in tablas:
-        out.append(f"    {t.nombre} {{")
+        out.append(f"    {_etiqueta(t, principal, True)} {{")
         for c in t.columnas:
             marcas = []
             if c.nombre in t.pk:
@@ -248,33 +404,45 @@ def generar_diccionario(tablas: list[Tabla]) -> str:
         out.append("    }")
     for t in tablas:
         for fk in t.fks:
+            padre = _padre(tablas, fk)
             identificante = set(fk.columnas) <= set(t.pk)
             opcional = any(c.nulo for c in t.columnas if c.nombre in fk.columnas)
             card = "o|" if opcional else "||"
             linea = "--" if identificante else ".."
-            out.append(f'    {fk.tabla_ref} {card}{linea}o{{ {t.nombre} : "{", ".join(fk.columnas)}"')
+            hijo = "o|" if _a_lo_sumo_uno(t, fk) else "o{"
+            nombre_padre = _etiqueta(padre, principal, True) if padre else fk.tabla_ref
+            out.append(f'    {nombre_padre} {card}{linea}{hijo} {_etiqueta(t, principal, True)} : '
+                       f'"{", ".join(fk.columnas)}"')
     out += ["```", "",
             "Línea continua: relación identificante (la llave foránea forma parte de la PK). "
             "Línea punteada: no identificante.", "", "## Entidades", "",
             "| Tabla física | Entidad lógica (erwin) | Tipo | Llave primaria | Descripción |",
             "|---|---|---|---|---|"]
     for t in tablas:
-        tipo = "Dimensión" if t.nombre.startswith("dim_") else "Hechos"
-        out.append(f"| `{t.nombre}` | {NOMBRES_LOGICOS.get(t.nombre, t.nombre)} | {tipo} | "
-                   f"{', '.join(t.pk)} | {t.comentario or ''} |")
+        descripcion = t.comentario or ""
+        if t.externa:
+            descripcion = f"Definida en `{t.esquema}_erwin.sql`; aquí solo su llave, para las relaciones entre esquemas."
+        out.append(f"| `{_etiqueta(t, principal)}` | {NOMBRES_LOGICOS.get(t.nombre, t.nombre)} | {_tipo_entidad(t)} | "
+                   f"{', '.join(t.pk)} | {descripcion} |")
 
     out += ["", "## Relaciones", "",
             "| Restricción | Padre (1) | Hijo (N) | Columnas | Tipo | Cardinalidad |", "|---|---|---|---|---|---|"]
     for t in tablas:
         for fk in t.fks:
+            padre = _padre(tablas, fk)
             identificante = set(fk.columnas) <= set(t.pk)
             opcional = any(c.nombre in fk.columnas and c.nulo for c in t.columnas)
-            out.append(f"| `{fk.nombre}` | {fk.tabla_ref} | {t.nombre} | {', '.join(fk.columnas)} | "
+            hijos = "0..1" if _a_lo_sumo_uno(t, fk) else "0..N"
+            nombre_padre = _etiqueta(padre, principal) if padre else fk.tabla_ref
+            out.append(f"| `{fk.nombre}` | {nombre_padre} | {_etiqueta(t, principal)} | {', '.join(fk.columnas)} | "
                        f"{'Identificante' if identificante else 'No identificante'} | "
-                       f"{'0..1' if opcional else '1'} a 0..N |")
+                       f"{'0..1' if opcional else '1'} a {hijos} |")
 
     for t in tablas:
-        out += ["", f"## `{t.nombre}` · {NOMBRES_LOGICOS.get(t.nombre, t.nombre)}", "", t.comentario or "", "",
+        if t.externa:
+            continue
+        out += ["", f"## `{_etiqueta(t, principal)}` · {NOMBRES_LOGICOS.get(t.nombre, t.nombre)}", "",
+                t.comentario or "", "",
                 "| Columna | Atributo lógico | Tipo físico | Tipo lógico | Nulo | Llave | Reglas | Descripción |",
                 "|---|---|---|---|---|---|---|---|"]
         for c in t.columnas:
@@ -283,11 +451,16 @@ def generar_diccionario(tablas: list[Tabla]) -> str:
                 llaves.append("PK")
             for fk in t.fks:
                 if c.nombre in fk.columnas:
-                    llaves.append(f"FK → {fk.tabla_ref}")
+                    padre = _padre(tablas, fk)
+                    llaves.append(f"FK → {_etiqueta(padre, principal) if padre else fk.tabla_ref}")
             tipo = c.tipo + (" (identidad)" if c.identidad else "")
-            if c.defecto and not c.identidad:
+            if c.defecto and "nextval" in c.defecto and c.tipo in SERIALES:
+                tipo = f"{c.tipo} ({SERIALES[c.tipo]})"
+            elif c.generada:
+                tipo += f" · calculada: {limpiar_expresion(c.defecto or '')}"
+            elif c.defecto and not c.identidad:
                 tipo += f" · por defecto {c.defecto}"
-            out.append(f"| `{c.nombre}` | {_nombre_logico(c.nombre)} | {tipo} | {_tipo_logico(c.tipo)} | "
+            out.append(f"| `{c.nombre}` | {_nombre_logico(c.nombre, t.esquema)} | {tipo} | {_tipo_logico(c.tipo)} | "
                        f"{'Sí' if c.nulo else 'No'} | {', '.join(llaves)} | {', '.join(_reglas_columna(t, c.nombre))} | "
                        f"{c.comentario or ''} |")
         checks = [r for r in t.restricciones if r.tipo == "c"]
@@ -296,17 +469,55 @@ def generar_diccionario(tablas: list[Tabla]) -> str:
             for r in checks:  # (sin barras invertidas dentro de f-strings: compatible con Python 3.11)
                 definicion = limpiar_expresion(r.definicion).replace("|", "&#124;")
                 out.append(f"- `{r.nombre}`: `{definicion}`")
+        if t.indices:
+            out += ["", "Índices:", ""]
+            for nombre, definicion in t.indices:
+                detalle = re.sub(r"^CREATE (UNIQUE )?INDEX \S+ ON \S+ (USING btree )?", "", definicion)
+                unico = " (único)" if definicion.startswith("CREATE UNIQUE") else ""
+                out.append(f"- `{nombre}`{unico}: `{limpiar_expresion(detalle)}`")
     return "\n".join(out) + "\n"
+
+
+INTRODUCCION_APP = [
+    "Modelo relacional de la aplicación, en tercera forma normal: usuarios, roles y áreas, categorías y "
+    "umbrales del índice, alertas, registro de accesos y bitácora del ETL.",
+    "",
+    "`app.alerta` apunta a dos dimensiones del DW (`dw.dim_producto` y `dw.dim_tiempo`): son las únicas "
+    "relaciones entre esquemas, y van de `app` hacia `dw`, nunca al revés (el DW es autocontenido). "
+    "Esas dos dimensiones aparecen aquí solo con su llave; su detalle está en `diccionario_dw.md`.",
+]
+
+
+def _comentarios_esquema(url: str, esquemas: list[str]) -> dict[str, str]:
+    with psycopg.connect(url) as conn:
+        conn.read_only = True
+        filas = conn.execute("SELECT nspname, obj_description(oid, 'pg_namespace') FROM pg_namespace "
+                             "WHERE nspname = ANY(%s)", (esquemas,)).fetchall()
+    comentarios = dict(filas)
+    return {e: comentarios[e] for e in esquemas if comentarios.get(e)}
 
 
 def exportar(url: str, carpeta: Path) -> list[Path]:
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
-    tablas = leer_modelo(url)
-    if not tablas:
+    dw = leer_modelo(url, [ESQUEMA])
+    if not dw:
         raise SystemExit("El esquema dw está vacío: ejecute primero python -m merma_etl esquema")
-    ddl = carpeta / "dw_erwin.sql"
-    dic = carpeta / "diccionario_dw.md"
-    ddl.write_text(generar_ddl(tablas), encoding="utf-8")
-    dic.write_text(generar_diccionario(tablas), encoding="utf-8")
-    return [ddl, dic]
+    app = leer_modelo(url, ["app"])
+    auxiliares = leer_modelo(url, list(AUXILIARES))
+
+    archivos = {
+        "dw_erwin.sql": generar_ddl(dw),
+        "diccionario_dw.md": generar_diccionario(dw),
+        "app_erwin.sql": generar_ddl(app, ENCABEZADO_APP, _comentarios_esquema(url, ["app"])),
+        "diccionario_app.md": generar_diccionario(
+            app, "app", "Diccionario de datos · Aplicación (esquema `app`)", INTRODUCCION_APP),
+        "auxiliares_erwin.sql": generar_ddl(auxiliares, ENCABEZADO_AUXILIARES,
+                                            _comentarios_esquema(url, list(AUXILIARES))),
+    }
+    rutas = []
+    for nombre, texto in archivos.items():
+        ruta = carpeta / nombre
+        ruta.write_text(texto, encoding="utf-8")
+        rutas.append(ruta)
+    return rutas

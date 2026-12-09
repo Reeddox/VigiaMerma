@@ -228,6 +228,10 @@ Reglas de validación:
 - `ck_dim_producto_sku`: `CHECK (((sku) ~ '^[0-9A-Z-]{3,20}$'))`
 - `ck_dim_producto_unidad`: `CHECK ((unidad_medida IN ('UN', 'KG')))`
 
+Índices:
+
+- `ix_dim_producto_categoria`: `(categoria_codigo)`
+
 ## `dim_motivo` · Motivo de Merma
 
 Dimensión motivo de merma (vencimiento, retiro por calendario, deterioro, etc.).
@@ -263,6 +267,10 @@ Reglas de validación:
 - `ck_inventario_stock`: `CHECK ((stock >= 0))`
 - `ck_inventario_vencimiento`: `CHECK (((stock = 0) OR (fecha_vencimiento_key IS NOT NULL)))`
 
+Índices:
+
+- `ix_inventario_producto`: `(producto_key, fecha_key)`
+
 ## `hechos_ventas` · Venta Diaria
 
 Hechos de ventas: unidades vendidas de cada producto en cada día. Un día sin registro equivale a 0.
@@ -278,6 +286,10 @@ Hechos de ventas: unidades vendidas de cada producto en cada día. Un día sin r
 Reglas de validación:
 
 - `ck_ventas_unidades`: `CHECK ((unidades >= 0))`
+
+Índices:
+
+- `ix_ventas_producto`: `(producto_key, fecha_key)`
 
 ## `hechos_merma` · Registro de Merma
 
@@ -299,6 +311,11 @@ Reglas de validación:
 
 - `ck_merma_cantidad`: `CHECK ((cantidad > 0))`
 - `ck_merma_costo`: `CHECK ((costo_total >= 0))`
+
+Índices:
+
+- `ix_merma_fecha`: `(fecha_key)`
+- `ix_merma_producto`: `(producto_key, fecha_key)`
 
 ## `hechos_riesgo` · Indicador de Riesgo
 
@@ -344,6 +361,11 @@ Reglas de validación:
 - `ck_riesgo_ur`: `CHECK (((ur >= 0) AND (ur <= stock)))`
 - `ck_riesgo_vpd`: `CHECK ((vpd >= 0))`
 
+Índices:
+
+- `ix_riesgo_nivel`: `(fecha_key, nivel, ir DESC)`
+- `ix_riesgo_producto`: `(producto_key, fecha_key)`
+
 ## `hechos_riesgo_lote` · Riesgo por Lote
 
 Hechos de riesgo por lote: reparto FEFO de la venta esperada entre los lotes de cada producto y unidades de cada lote que habrá que retirar.
@@ -368,3 +390,7 @@ Reglas de validación:
 - `ck_riesgo_lote_stock`: `CHECK ((stock > 0))`
 - `ck_riesgo_lote_ur`: `CHECK ((ur >= 0))`
 - `ck_riesgo_lote_vendibles`: `CHECK ((unidades_vendibles >= 0))`
+
+Índices:
+
+- `ix_riesgo_lote_producto`: `(producto_key, fecha_key)`

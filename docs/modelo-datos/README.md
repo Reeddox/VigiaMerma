@@ -1,18 +1,48 @@
-# Modelo de datos del DW en erwin
+# Modelo de datos en erwin
 
-Esta carpeta tiene el modelo del data warehouse (esquema `dw`) listo para erwin Data Modeler:
+Esta carpeta tiene los modelos de la base, listos para erwin Data Modeler:
 
 | Archivo | Para qué sirve |
 |---|---|
-| `dw_erwin.sql` | DDL de PostgreSQL con las 8 tablas, sus llaves, 47 reglas `CHECK`, 14 relaciones, índices y la descripción de cada tabla y columna. Se importa en erwin con *Reverse Engineer*. |
-| `diccionario_dw.md` | Diccionario de datos: entidades, nombre lógico de cada atributo, tipos, nulos, llaves, reglas y relaciones, con un diagrama que GitHub muestra como imagen. |
-| `VigiaMerma_DW.erwin` | El modelo de erwin, una vez creado (guárdenlo aquí). |
+| `dw_erwin.sql` | DDL del data warehouse (esquema `dw`): 8 tablas, sus llaves, 4 llaves únicas, 47 reglas `CHECK`, 14 relaciones, 8 índices y la descripción de cada tabla y columna. |
+| `diccionario_dw.md` | Diccionario de datos del DW: entidades, nombre lógico de cada atributo, tipos, nulos, llaves, reglas, índices y relaciones, con un diagrama que GitHub muestra como imagen. |
+| `app_erwin.sql` | DDL de la aplicación (esquema `app`, 3FN): 10 tablas, 5 llaves únicas, 19 reglas `CHECK`, 13 relaciones y 6 índices. Incluye `dw.dim_producto` y `dw.dim_tiempo` **solo con su llave**, para que erwin dibuje las dos relaciones de `app.alerta` hacia el DW. |
+| `diccionario_app.md` | Diccionario de datos de la aplicación, con el mismo formato que el del DW. |
+| `auxiliares_erwin.sql` | DDL de los componentes auxiliares, para mostrarlos aparte: `staging` (5 tablas de carga), `simulacion` (2 tablas de la base mixta) y `monitoreo` (1 tabla, RNF-07). No tienen llaves foráneas. |
+| `VigiaMerma_DW.erwin`, `VigiaMerma_App.erwin`, `VigiaMerma_Auxiliares.erwin` | Los modelos de erwin, una vez creados (guárdenlos aquí; ver el paso 7). |
 
-Los dos primeros archivos **se generan desde la base real**, así que siempre coinciden con ella. Si cambia el esquema, se regeneran desde la carpeta `datos`:
+Los archivos `.sql` y `.md` **se generan desde la base real**, en una transacción de solo lectura, así que siempre coinciden con ella y la exportación nunca escribe en la base. Si cambia el esquema, se regeneran desde la carpeta `datos`:
 
 ```powershell
 python -m merma_etl exportar-modelo
 ```
+
+Los DDL incluyen tablas, llaves, reglas, índices y comentarios. Las vistas (`v_…`), las funciones (`app.enviar_alerta`, `app.registrar_atendida_en`, `dw.asegurar_dim_tiempo`, `dw.sin_tildes`) y el trigger `tg_alerta_atendida_en` no forman parte del modelo de erwin; están en los scripts de `datos/sql`.
+
+Las descripciones de las tablas y columnas de `app` vienen de `datos/sql/13_comentarios_app.sql`.
+
+**Verificación del 09-12-2026** (repetida después de aplicar `13_comentarios_app.sql` en Supabase). Los cinco archivos se generaron desde Supabase y se compararon con los que salen de una base local nueva creada solo con los scripts de `datos/sql` (`python -m merma_etl esquema`): son idénticos, y también coinciden las vistas, funciones y triggers de los cinco esquemas. En `dw` hay 14 llaves foráneas, todas hacia `dw.dim_tiempo`, `dw.dim_producto` o `dw.dim_motivo`; `ejecucion_id`, que está en los cinco hechos, **no** es llave foránea hacia `app` (ver la decisión 8).
+
+---
+
+## Del diseño inicial al modelo implementado
+
+El modelo implementado se apartó del diseño inicial del informe en estos puntos. Cada uno está verificado contra los scripts de `datos/sql` y el código del ETL y la API:
+
+1. **`indicador_riesgo` pasó a `hechos_riesgo`, y se agregó `hechos_riesgo_lote`.** No existe una tabla `indicador_riesgo`. El índice de cada producto y fecha de cálculo quedó como una tabla de hechos del DW (`dw.hechos_riesgo`, *snapshot* periódico con PK `(fecha_key, producto_key)`), con los indicadores VPD, DHR, DC, UR e IR, el nivel y los umbrales y n usados en el cálculo. Su entidad lógica en erwin conserva el nombre *Indicador de Riesgo*. El detalle por lote, que no estaba en el diseño inicial, es `dw.hechos_riesgo_lote` (PK `(fecha_key, producto_key, lote)`): cuántas unidades de cada lote habría que retirar según el reparto FEFO (`03_dw.sql`; lo calcula `datos/merma_etl/carga.py`).
+2. **El inventario es por lote, y `dim_tiempo` tiene el rol de vencimiento.** La PK de `dw.hechos_inventario` es `(fecha_key, producto_key, lote)`, y el lote es una dimensión degenerada. La fecha de vencimiento del lote es una segunda relación con `dw.dim_tiempo` (`fecha_vencimiento_key`, opcional). Ese rol aparece en `hechos_inventario`, `hechos_riesgo` y `hechos_riesgo_lote` (llaves `fk_inventario_vencimiento`, `fk_riesgo_vencimiento` y `fk_riesgo_lote_vencimiento`). El ETL verifica que las dos fechas existan en `dim_tiempo` antes de cargar (`carga.py`).
+3. **`bitacora_etl` se dividió en `etl_ejecucion`, `etl_archivo` y `etl_rechazo`** (`02_app.sql`, normalizado en 3FN):
+   - `app.etl_ejecucion`: una fila por ejecución, con su origen (manual o programada), estado y totales;
+   - `app.etl_archivo`: una fila por archivo procesado, con su hash SHA-256 único, que evita cargar dos veces el mismo archivo (RF-13);
+   - `app.etl_rechazo`: una fila por registro rechazado, con el archivo, la fila, el motivo y los datos originales (`jsonb`).
+
+   El resumen que habría dado `bitacora_etl` es la vista `app.v_bitacora_etl` (`07_vistas.sql`).
+4. **`registro_vencimiento` no se implementó.** No hay tabla, pantalla ni endpoint para registrar vencimientos a mano: la API solo escribe alertas, usuarios, áreas, notificaciones y el registro de accesos. El vencimiento llega en el archivo de stock de la sucursal, por lote (`fecha_vencimiento`), y queda en `dw.hechos_inventario.fecha_vencimiento_key`.
+5. **Se agregaron `usuario_area` y `registro_acceso`:**
+   - `app.usuario_area` (`09_areas_alertas.sql`, RF-37): las áreas (categorías) de cada usuario. Su PK es `(usuario_id, categoria_id)`, así que las dos relaciones son identificantes. `asignada_por` es una segunda relación, opcional, con `app.usuario`: quién asignó el área; si ese usuario se elimina, queda vacía (`ON DELETE SET NULL`).
+   - `app.registro_acceso` (`08_api.sql`): cada intento de inicio de sesión, exitoso o fallido, con usuario, IP y agente. `usuario_id` es opcional porque un intento con un nombre de usuario que no existe no tiene a quién apuntar. Lo escribe `api/app/rutas/auth.py`.
+
+Además, `app.alerta` creció con la instrucción de la jefatura y la atención (RF-39 y RF-41), y se agregaron los esquemas auxiliares `simulacion` y `monitoreo`, que se muestran aparte (`auxiliares_erwin.sql`).
 
 ---
 
@@ -45,79 +75,164 @@ python -m merma_etl exportar-modelo
    - Cuadre por lote: unidades vendibles + UR = stock del lote; un producto con stock tiene al menos un lote.
    - Estado del cálculo: los días de historial definen si el cálculo es completo, parcial o sin historial, y solo un producto sin historial puede dejar vacíos VPD, DC, UR, IR y nivel.
    - Calendario por producto: si el producto tiene días propios, son los vigentes.
-11. **Nombres estándar.** Tablas `dim_` y `hechos_`, llaves `_key`, restricciones `pk_`, `fk_`, `uq_`, `ck_` e índices `ix_`.
+11. **Nombres estándar.** Tablas `dim_` y `hechos_`, llaves `_key`, restricciones `pk_`, `fk_`, `uq_`, `ck_` e índices `ix_`. En `app`, las restricciones declaradas junto a la columna en `02_app.sql` conservan el nombre automático de PostgreSQL (`rol_pkey`, `usuario_rol_id_fkey`, `etl_ejecucion_estado_check`); las agregadas después siguen el estándar.
 
 ---
 
 ## Paso a paso en erwin Data Modeler
 
-Los nombres exactos de los menús pueden variar un poco según la versión de erwin.
+Se arman **tres modelos**, uno por cada DDL: el DW, la aplicación y los auxiliares. Los nombres exactos de los menús pueden variar un poco según la versión de erwin; si alguno no aparece donde se indica, búsquenlo con el mismo nombre en la cinta de opciones o en el menú contextual del diagrama.
 
-### 1. Importar el modelo
+### 1. Importar cada DDL (Reverse Engineer desde archivo de script)
 
-1. Abran erwin → **Actions → Reverse Engineer**. En versiones antiguas está en **Tools → Reverse Engineer**.
-2. En *New Model Type*, elijan **Logical/Physical**. En *Database*, elijan **PostgreSQL** con la versión más alta que ofrezca. Luego **Next**.
-3. En *Reverse Engineer From*, elijan **Script File** y seleccionen `dw_erwin.sql`.
-4. En las opciones de lo que se incluye, dejen marcados **Tables**, **Primary keys**, **Foreign keys** o **Relationships**, **Check constraints**, **Indexes** y **Comments**. Si aparece una opción para cargar los comentarios en *Definition*, actívenla.
-5. **Finish**. Debe crear **8 tablas** y **14 relaciones**.
+Repitan estos pasos tres veces, con `dw_erwin.sql`, `app_erwin.sql` y `auxiliares_erwin.sql`:
 
-**Si erwin marca error en alguna línea del script**, lo más probable es que sea una regla `CHECK` con expresión regular (`~`) o con `CASE`. Hay dos alternativas:
-- **Conectarse directo a Supabase:** *Reverse Engineer From* → **Database**. Usen el driver ODBC de PostgreSQL con el host `aws-1-sa-east-1.pooler.supabase.com`, el puerto `5432`, la base `postgres`, el usuario `postgres.rsvcbvugxnrnhhpsumie` y SSL en *require*. Filtren por el esquema **dw**. Así erwin lee las reglas directamente del catálogo.
-- **Seguir sin esas reglas:** comenten esas líneas con `--`, importen el script y agreguen las reglas a mano en erwin (Table Properties → *Check Constraint*), copiándolas de `diccionario_dw.md`.
+1. Abran erwin y cierren cualquier modelo abierto. Vayan a **Actions → Reverse Engineer** (en versiones antiguas, **Tools → Reverse Engineer**).
+2. En la primera página del asistente:
+   - *New Model Type*: **Logical/Physical**;
+   - *Target Database*: **PostgreSQL**, con la versión más alta que ofrezca.
 
-### 2. Revisar el modelo físico (vista *Physical*)
+   Luego **Next**.
+3. En *Reverse Engineer From*, elijan **Script File** y, con **Browse**, seleccionen el archivo `.sql` de `docs\modelo-datos\`.
+4. En las opciones:
+   - dejen marcados **Tables**, **Primary Keys**, **Foreign Keys** o **Relationships**, **Check Constraints**, **Indexes** y **Comments**; si aparece una opción para cargar los comentarios en *Definition*, actívenla;
+   - en *Case Conversion of Physical Names*, elijan **None**, para que los nombres físicos queden en minúsculas, igual que en PostgreSQL;
+   - no marquen *Infer Primary Keys* ni *Infer Relations*: las llaves y relaciones vienen declaradas en el script, y la inferencia agregaría relaciones que no existen (por ejemplo, desde `ejecucion_id`).
+5. **Finish**. Al terminar, comprueben los totales:
+
+   | Archivo | Tablas | Relaciones |
+   |---|---|---|
+   | `dw_erwin.sql` | 8 | 14 |
+   | `app_erwin.sql` | 12: las 10 de `app` y las 2 dimensiones de referencia del DW | 13 |
+   | `auxiliares_erwin.sql` | 8 | 0 |
+
+**Si erwin marca error en alguna línea del script:**
+- **Si es una regla `CHECK`** con expresión regular (`~`), con `CASE` o con `IS DISTINCT FROM`: comenten la línea con `--`, importen el script y agreguen la regla a mano (Table Properties → *Check Constraint*), copiándola del diccionario.
+- **Si es `GENERATED ALWAYS AS (…) STORED`** (`monitoreo.verificacion_salud.operativo`): dejen la columna como `boolean NULL` y anoten la expresión en su *Definition*.
+- **Si es el índice único parcial** `uq_alerta_automatica` o el índice `ix_alerta_sin_atender`, que llevan `WHERE`: importen sin la cláusula `WHERE` y anótenla en la *Definition* del índice.
+- **Alternativa: conectarse directo a Supabase.** *Reverse Engineer From* → **Database**. Usen el driver ODBC de PostgreSQL con:
+  - host `aws-1-sa-east-1.pooler.supabase.com`, puerto `5432`, base `postgres`;
+  - usuario `postgres.rsvcbvugxnrnhhpsumie` o, mejor, el rol de solo lectura `powerbi_lectura`;
+  - SSL en *require*.
+
+  Filtren por el esquema que corresponda (**dw**, **app**, o **staging**, **simulacion** y **monitoreo**). Así erwin lee las reglas directamente del catálogo.
+
+### 2. Revisar el modelo del DW (`VigiaMerma_DW`)
 
 - `hechos_inventario`, `hechos_ventas`, `hechos_riesgo` y `hechos_riesgo_lote` deben mostrar `fecha_key` y `producto_key` como **PK y FK**. En inventario y en riesgo por lote, `lote` también es parte de la PK. Sus relaciones con `dim_tiempo` y `dim_producto` son **identificantes** (línea continua).
 - `hechos_merma` tiene relaciones **no identificantes** (línea punteada) con sus tres dimensiones.
 - `dim_tiempo` tiene **dos relaciones** con `hechos_inventario`, con `hechos_riesgo` y con `hechos_riesgo_lote`. La segunda debe mostrar el **rol** `fecha_vencimiento_key` y ser **opcional** (acepta nulos).
+- `ejecucion_id` aparece en los cinco hechos como columna simple, **sin** relación.
 - En cada tabla, revisen la pestaña de *Check Constraints* y la de *Comment* o *Definition*.
 
-### 3. Armar el modelo lógico (vista *Logical*)
+### 3. Revisar el modelo de la aplicación (`VigiaMerma_App`)
 
-erwin copia los nombres físicos como nombres lógicos. Para el modelo lógico, usen los **nombres de negocio** del diccionario:
+- **`dw.dim_producto` y `dw.dim_tiempo`** aparecen solo con su llave. Son las dimensiones del DW a las que apunta `app.alerta`.
+  - En sus propiedades, comprueben que el *Schema* sea `dw`.
+  - Para distinguirlas, denles un color de relleno gris claro (Format → *Fill Color*) y agreguen una nota de texto: «Entidades del DW, ver modelo VigiaMerma_DW».
+- **`app.alerta`** tiene dos relaciones no identificantes y obligatorias hacia el DW: `producto_key` → `dw.dim_producto` y `fecha_key` → `dw.dim_tiempo`.
+  - Tiene además dos relaciones opcionales con `app.usuario`: `usuario_id`, que es quien la revisó, y `enviada_por`, que es quien envió la instrucción.
+  - erwin les dará nombres de rol; dejen los de la columna.
+- **`app.usuario_area`** tiene dos relaciones identificantes, con `usuario` y con `categoria`, que forman su PK.
+  - La tercera relación, `asignada_por` → `app.usuario`, es no identificante y opcional.
+  - Como `usuario_id` y `asignada_por` apuntan a la misma tabla, erwin puede pedir un **rol** para la segunda: usen `asignada_por`.
+- **`app.umbral_riesgo`** tiene como PK la misma `categoria_id`: es una relación identificante **1 a 0..1**, una fila de umbrales por categoría.
+- **`app.etl_archivo` y `app.etl_rechazo`** dependen de `app.etl_ejecucion`.
+- **`app.registro_acceso`** tiene una relación opcional con `app.usuario`.
 
-| Tabla física | Entidad lógica |
-|---|---|
-| `dim_tiempo` | Tiempo |
-| `dim_producto` | Producto |
-| `dim_motivo` | Motivo de Merma |
-| `hechos_inventario` | Inventario Diario |
-| `hechos_ventas` | Venta Diaria |
-| `hechos_merma` | Registro de Merma |
-| `hechos_riesgo` | Indicador de Riesgo |
-| `hechos_riesgo_lote` | Riesgo por Lote |
+### 4. Revisar el modelo auxiliar (`VigiaMerma_Auxiliares`)
 
-Los nombres lógicos de cada atributo están en la columna *Atributo lógico* de `diccionario_dw.md` (por ejemplo, `vpd` → *Venta Promedio Diaria* y `dhr` → *Días Hasta Retiro*).
+- Son 8 tablas sin relaciones entre sí ni con el modelo operacional. Agrúpenlas por esquema, con una *Subject Area* o un recuadro por esquema: `staging`, `simulacion` y `monitoreo`.
+- Las tablas de `staging` no tienen PK: son una copia fiel de los archivos. erwin las muestra sin llave; es lo esperado.
+- Para el informe, este modelo va **aparte** del DW y de la aplicación, como componentes auxiliares.
+
+### 5. Armar el modelo lógico (vista *Logical*)
+
+erwin copia los nombres físicos como nombres lógicos. Para el modelo lógico, usen los **nombres de negocio** de la columna *Entidad lógica* de cada diccionario:
+
+| Tabla física | Entidad lógica | Tabla física | Entidad lógica |
+|---|---|---|---|
+| `dim_tiempo` | Tiempo | `rol` | Rol |
+| `dim_producto` | Producto | `usuario` | Usuario |
+| `dim_motivo` | Motivo de Merma | `usuario_area` | Área del Usuario |
+| `hechos_inventario` | Inventario Diario | `categoria` | Categoría |
+| `hechos_ventas` | Venta Diaria | `umbral_riesgo` | Umbral de Riesgo |
+| `hechos_merma` | Registro de Merma | `alerta` | Alerta |
+| `hechos_riesgo` | Indicador de Riesgo | `registro_acceso` | Registro de Acceso |
+| `hechos_riesgo_lote` | Riesgo por Lote | `etl_ejecucion` | Ejecución ETL |
+| | | `etl_archivo` | Archivo Cargado |
+| | | `etl_rechazo` | Registro Rechazado |
+
+Los nombres lógicos de cada atributo están en la columna *Atributo lógico* de `diccionario_dw.md` y `diccionario_app.md`. Por ejemplo, `vpd` → *Venta Promedio Diaria* y `password_hash` → *Hash de Contraseña*.
 
 Al cambiar un nombre lógico, revisen en la vista *Physical* que el nombre de la tabla o columna **no haya cambiado**. Si cambió, fijen los nombres físicos con la opción **Harden Physical Names**, o escriban de nuevo el nombre físico en sus propiedades.
 
-### 4. Dominios (opcional, recomendado)
+### 6. Mostrar en el modelo físico los tipos, nulos, llaves, unicidad y cardinalidades
 
-En erwin, los **dominios** aseguran que los campos del mismo tipo de dato usen el mismo tipo físico y la misma regla. Si los piden, creen estos en *Domains* y asígnenlos a los atributos:
+En la vista **Physical** de cada modelo:
 
-| Dominio | Tipo | Regla | Se usa en |
-|---|---|---|---|
-| Llave Fecha | integer | formato AAAAMMDD | `fecha_key`, `fecha_vencimiento_key` |
-| Llave Sustituta | integer · smallint · bigint | autoincremental | `producto_key`, `motivo_key`, `merma_key` |
-| Cantidad | numeric(12,3) | ≥ 0 | `stock`, `unidades`, `cantidad`, `vpd`, `ur`, `unidades_vendibles` |
-| Monto CLP | integer · bigint | ≥ 0 | `costo_unitario`, `costo_total` |
-| Índice | numeric(5,4) | entre 0 y 1 | `ir` |
-| Umbral | numeric(4,3) | entre 0 y 1 | `umbral_medio`, `umbral_alto` |
-| Días | smallint · integer | según la columna | `dias_anticipacion`, `dias_vpd`, `dhr`, `dias_hasta_vencimiento` |
-| Código | varchar | minúsculas y guion bajo | `categoria_codigo`, `codigo` |
-| Lote | varchar(30) | mayúsculas, dígitos y `. _ / -` | `lote` |
-| Indicador Sí/No | boolean | — | `activo`, `es_prevenible`, `es_fin_de_semana` |
-| Auditoría | timestamp with time zone | por defecto `now()` | `fecha_carga`, `fecha_calculo`, `fecha_alta`, `fecha_actualizacion` |
+1. **Notación.** Abran **Model → Model Properties** y, en la pestaña *Notation*, elijan **IE** (Information Engineering, «pata de gallo») para el modelo lógico y el físico.
+2. **Nivel de detalle.** Hagan clic derecho en un espacio vacío del diagrama → **Display Level** → **Column** (o *Attribute* en la vista lógica), para que se vean todas las columnas y no solo las llaves.
+3. **Opciones de la tabla.** Abran **Format → Diagram Properties** (o clic derecho en el diagrama → *Properties*) y, en la pestaña *Table* o *Entity*, marquen:
+   - **Physical Datatype**: muestra el tipo con su largo y precisión, por ejemplo `numeric(12,3)`, `varchar(150)` o `numeric(5,4)`;
+   - **Null Option**: `NULL` / `NOT NULL` junto a cada columna;
+   - **Primary Key Designator** y **Foreign Key Designator (FK)**: las marcas `PK` y `FK`; la PK queda sobre la línea que divide la tabla;
+   - **Alternate Key Designator (AK)**: la **unicidad**. Cada llave única aparece como `AK1`, `AK2`, …; por ejemplo, `username` y `email` en `usuario`, `codigo` en `categoria`, `hash_sha256` en `etl_archivo`; y en el DW, `fecha` en `dim_tiempo`, `sku` en `dim_producto`, `codigo` en `dim_motivo` y `folio` en `hechos_merma`;
+   - **Inversion Entry (IE)**, si lo ofrece: marca las columnas con índice no único.
+4. **Opciones de la relación.** En la pestaña *Relationship* de las mismas propiedades, marquen:
+   - **Cardinality**: muestra la cardinalidad (`1`, `0..1`, `0..N` / `P`, `Z`, `N`) además de la pata de gallo;
+   - **Verb Phrase** o **Relationship Name**, si quieren que se lea el nombre de la llave foránea;
+   - **Role Name**: muestra los roles `fecha_vencimiento_key` y `asignada_por`.
+5. **Cardinalidades.** Revisen en las propiedades de cada relación (doble clic sobre la línea) que *Cardinality* y *Nulls* coincidan con la tabla *Relaciones* del diccionario:
+   - **identificante**: obligatoria, «uno a cero o más»;
+   - **no identificante**: obligatoria (*No Nulls*) u opcional (*Nulls Allowed*), según si la columna acepta nulos;
+   - `umbral_riesgo`: **cero o uno** (*Zero or One*).
+6. **Distribución.**
+   - **DW:** en estrella, con los hechos al centro y las dimensiones alrededor. Si queda muy cargado, usen dos *Subject Areas*: una con inventario, ventas y merma, y otra con riesgo.
+   - **Aplicación:** con `usuario` y `categoria` al centro, las tablas del ETL a un lado y las dos dimensiones del DW junto a `alerta`.
 
-### 5. Presentación del diagrama
+   Usen **Layout → Auto Layout** como punto de partida y ajusten a mano.
 
-- **Notación IE** (pata de gallo), que es la más usada para modelos dimensionales.
-- **Distribución en estrella:** las tablas de hechos al centro y las dimensiones alrededor. Si la imagen queda muy cargada, usen dos *Subject Areas*: una con inventario, ventas y merma, y otra con riesgo.
-- **Opciones de visualización:**
-  - en *Physical*: tipos de dato, nulos, PK y FK;
-  - en *Logical*: nombres de atributos y llaves.
-- **Para el informe:** exporten una imagen o PDF de cada vista y, si se pide, el reporte de diccionario de datos de erwin (*Reports*).
+### 7. Guardar los modelos
 
-### 6. Guardar
+Guarden cada modelo con **File → Save As**, formato *erwin Model* (`.erwin`), en `docs\modelo-datos\`:
 
-Guarden el modelo como `docs/modelo-datos/VigiaMerma_DW.erwin` y súbanlo a GitHub junto con las imágenes exportadas.
+| Modelo | Archivo |
+|---|---|
+| Data warehouse | `docs\modelo-datos\VigiaMerma_DW.erwin` |
+| Aplicación | `docs\modelo-datos\VigiaMerma_App.erwin` |
+| Componentes auxiliares | `docs\modelo-datos\VigiaMerma_Auxiliares.erwin` |
+
+Si después cambia el esquema, regeneren los `.sql` con `exportar-modelo` y actualicen cada modelo con **Actions → Complete Compare**, comparándolo contra el script nuevo. Así no se pierden la distribución, los colores ni los nombres lógicos.
+
+### 8. Exportar las vistas lógica y física (fondo blanco, buena resolución)
+
+Para cada modelo, exporten **dos imágenes**: la vista *Logical* y la vista *Physical*. Cambien de vista con la lista desplegable *Logical / Physical* de la barra de herramientas.
+
+1. **Fondo blanco.**
+   - En **Format → Diagram Properties** (o *Theme*), elijan el tema por defecto o uno claro, y fijen **Background** en blanco.
+   - Quiten la cuadrícula y los saltos de página: clic derecho en el diagrama → desmarquen **Display Grid** y **Display Page Breaks**.
+   - Si las tablas tienen relleno de color, cámbienlo a blanco o a un gris muy claro, salvo las dos dimensiones de referencia del DW en el modelo de la aplicación.
+2. **Encuadre.**
+   - Usen **View → Zoom → Fit Model** (o *Zoom to Fit*), para que todo el diagrama quepa.
+   - Si usaron *Subject Areas*, exporten cada una por separado.
+3. **Exportar como imagen vectorial, la mejor calidad:**
+   - Seleccionen todo con **Ctrl+A**.
+   - Usen **Edit → Copy as Picture**. En algunas versiones se llama *Copy Diagram as Picture* o *Copy Bitmap*; si da a elegir, usen *Metafile/EMF*.
+   - Péguenlo en Word con **Pegado especial → Imagen (metarchivo mejorado)**. Al ser vectorial, no pierde nitidez al ampliarla en el informe.
+4. **Exportar como archivo de imagen:**
+   - Usen **File → Export → Diagram Image**, o **File → Save As** con tipo imagen, según la versión.
+   - Elijan **PNG** y la mayor resolución que ofrezca, al menos **300 ppp**, o un tamaño de al menos 3000 px de ancho.
+   - Si la versión no exporta imágenes, usen **File → Print** con la impresora **Microsoft Print to PDF**: queda vectorial y se recorta en el informe.
+5. **Nombres sugeridos**, en `docs\modelo-datos\`:
+   - `dw_logico.png`, `dw_fisico.png`;
+   - `app_logico.png`, `app_fisico.png`;
+   - `auxiliares_fisico.png`.
+6. **Revisión antes de insertar en el informe.** Abran la imagen al 100 % y comprueben que:
+   - se lean los tipos con su largo, por ejemplo `numeric(12,3)`;
+   - se vean las marcas `PK`, `FK` y `AK` y los `NULL` / `NOT NULL`;
+   - la pata de gallo se distinga en cada relación.
+
+Si se pide, generen además el reporte de diccionario de datos de erwin (**Tools → Report Designer**), o usen `diccionario_dw.md` y `diccionario_app.md`.
+
+Suban a GitHub los `.erwin` y las imágenes exportadas.

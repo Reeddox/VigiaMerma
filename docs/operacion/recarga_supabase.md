@@ -38,7 +38,7 @@ datos\.venv\Scripts\python.exe herramientas\recarga_supabase.py --destino "<URL 
 | Paso | Qué hace |
 |---|---|
 | 1. Respaldo previo | `pg_dump` de `staging`, `dw`, `app`, `simulacion` y `monitoreo` en `VigiaMerma_datos_reales\respaldos\antes_recarga_<fecha>.dump`. Si algo sale mal, se restaura con `herramientas\restaurar_respaldo.py` (ver [respaldo_restauracion.md](respaldo_restauracion.md)). |
-| 2. Esquema | `python -m merma_etl esquema`: aplica los scripts 01 a 12, incluidos `10_base_mixta.sql`, `11_simulacion.sql` y `12_monitoreo.sql`. Son idempotentes. |
+| 2. Esquema | `python -m merma_etl esquema`: aplica los scripts 01 a 13, incluidos `10_base_mixta.sql`, `11_simulacion.sql`, `12_monitoreo.sql` y `13_comentarios_app.sql`. Son idempotentes. |
 | 3. Reiniciar el DW | `reiniciar-dw --confirmar`: borra el DW, las alertas y la bitácora. Conserva usuarios, áreas y umbrales. |
 | 4. Generar la base mixta | `generar-mixto` con `seleccion_productos.xlsx`. Los archivos quedan en `VigiaMerma_datos_reales\entrada_recarga_<fecha>`. |
 | 5. Cargar | `cargar --sin-notificaciones`: carga histórica del 01-09 al 30-11. |

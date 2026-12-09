@@ -13,7 +13,7 @@ def conectar(url: str) -> psycopg.Connection:
 
 
 def archivos_esquema(carpeta: Path = CARPETA_SQL) -> list[Path]:
-    """Scripts 01_…12_ en orden (la carpeta sql/opcional no se aplica sola)."""
+    """Scripts 01_…13_ en orden (la carpeta sql/opcional no se aplica sola)."""
     return sorted(p for p in Path(carpeta).glob("[0-9][0-9]_*.sql"))
 
 

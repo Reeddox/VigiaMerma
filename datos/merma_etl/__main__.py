@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("resumen", help="muestra la última ejecución y los productos de mayor riesgo")
 
-    m = sub.add_parser("exportar-modelo", help="genera el DDL para erwin y el diccionario de datos del DW")
+    m = sub.add_parser("exportar-modelo", help="genera el DDL para erwin y los diccionarios de datos (dw, app y auxiliares)")
     m.add_argument("--salida", type=Path, default=config.RAIZ.parent / "docs" / "modelo-datos")
 
     args = parser.parse_args(argv)
