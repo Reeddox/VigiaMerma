@@ -38,8 +38,8 @@
       "estado": "pendiente"
     },
     "respaldo": {
-      "nombre": "Respaldo diario en GitHub Actions: flujo listo y restauración ensayada en local; falta activarlo y restaurar un artefacto real",
-      "estado": "pendiente"
+      "nombre": "Respaldo diario en GitHub Actions (activo desde el 09-12-2026) y restauración de un artefacto real",
+      "estado": "implementado"
     },
     "nube": {
       "nombre": "Medición en la nube (Supabase + Render)",
@@ -661,6 +661,29 @@
           "caso": "5. Registro en la base de datos",
           "resultado": "En app.alerta, la fila alerta_id 5 queda con estado atendida, origen jefatura, instrucción revisar, accion retiro, unidades_accion 6 y comentario_atencion «Prueba E2E 07-12». Supabase muestra las horas en UTC: enviada_en 21:27 y actualizada_en 21:32 (18:27 y 18:32 en Chile)",
           "evidencia": ["docs/evidencias/e2e/Prueba_4.png", "docs/evidencias/e2e/Prueba_5.png", "docs/evidencias/e2e/Prueba_6.png"]
+        }
+      ]
+    },
+    {
+      "nombre": "Restauración de un respaldo real de Supabase",
+      "fecha": "09-12-2026",
+      "requisitos": ["RNF-10"],
+      "entorno": "Artefacto cifrado de la ejecución #1 del flujo Respaldo de GitHub Actions (Supabase, después de la recarga con la base mixta), restaurado con herramientas/restaurar_respaldo.py en una base nueva de PostgreSQL 17 local",
+      "casos": [
+        {
+          "caso": "Tiempo de restauración",
+          "resultado": "Descifrar 0,2 s, crear la base 0,3 s, pg_restore 0,6 s y contar filas 0,1 s: 1,1 s en total, muy por debajo de las 24 horas",
+          "evidencia": ["docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md"]
+        },
+        {
+          "caso": "Integridad",
+          "resultado": "Las 25 tablas (62.838 filas) tienen los mismos conteos que conteos.txt del artefacto",
+          "evidencia": ["docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md"]
+        },
+        {
+          "caso": "Base utilizable",
+          "resultado": "Último cálculo del 09-12 con 48 en riesgo alto, controles con UR 45 e IR 0,375, usuarios y parámetros de la simulación conservados",
+          "evidencia": ["docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md"]
         }
       ]
     }

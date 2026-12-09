@@ -1,6 +1,6 @@
 # Matriz de trazabilidad
 
-Generada el 08-12-2026 14:59 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 03:04 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
 **Pruebas ejecutadas:** 528 · aprobadas 528 · fallidas 0 · no ejecutadas 0
 
@@ -23,7 +23,7 @@ Generada el 08-12-2026 14:59 (hora de Chile) con `python herramientas/trazabilid
 | Medición de tiempos de respuesta en la app | Pendiente |
 | Reportes Power BI | Pendiente |
 | Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Pendiente |
-| Respaldo diario en GitHub Actions: flujo listo y restauración ensayada en local; falta activarlo y restaurar un artefacto real | Pendiente |
+| Respaldo diario en GitHub Actions (activo desde el 09-12-2026) y restauración de un artefacto real | Implementado |
 | Medición en la nube (Supabase + Render) | Pendiente |
 
 ## Matriz
@@ -81,9 +81,9 @@ Generada el 08-12-2026 14:59 (hora de Chile) con `python herramientas/trazabilid
 | RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
-| RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Respaldo diario en GitHub Actions: flujo listo y restauración ensayada en local; falta activarlo y restaurar un artefacto real | Gerente de Tienda y profesor guía |
+| RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 3 | 3/3 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 
-Resumen: 🟡 8 · ✅ 34 · ⏳ 10
+Resumen: 🟡 7 · ✅ 35 · ⏳ 10
 
 Leyenda: ✅ verificado con pruebas automáticas · 🟡 parcial (falta un componente) · ⏳ pendiente · 🔎 requiere verificación manual o con usuarios · ❌ con fallas · 📱 verificación manual registrada (ver el detalle).
 
@@ -843,4 +843,12 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_operacion.py` · `test_pasos_de_la_recarga_en_orden_y_sin_notificaciones`
 - ✅ `datos/tests/test_operacion.py` · `test_respaldo_cifrado_se_restaura_con_los_mismos_conteos`
 - ✅ `datos/tests/test_operacion.py` · `test_respaldo_despues_del_etl_cifrado_y_por_7_dias`
+
+**Verificación manual del 09-12-2026: Restauración de un respaldo real de Supabase.** Artefacto cifrado de la ejecución #1 del flujo Respaldo de GitHub Actions (Supabase, después de la recarga con la base mixta), restaurado con herramientas/restaurar_respaldo.py en una base nueva de PostgreSQL 17 local.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Tiempo de restauración | Descifrar 0,2 s, crear la base 0,3 s, pg_restore 0,6 s y contar filas 0,1 s: 1,1 s en total, muy por debajo de las 24 horas | [restauracion_respaldo_20261209.md](../../docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md) |
+| Integridad | Las 25 tablas (62.838 filas) tienen los mismos conteos que conteos.txt del artefacto | [restauracion_respaldo_20261209.md](../../docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md) |
+| Base utilizable | Último cálculo del 09-12 con 48 en riesgo alto, controles con UR 45 e IR 0,375, usuarios y parámetros de la simulación conservados | [restauracion_respaldo_20261209.md](../../docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md) |
 

@@ -10,7 +10,7 @@ El flujo `.github/workflows/respaldo.yml` corre todos los días a las 10:00 UTC,
 2. Hace un `pg_dump` en formato custom de los esquemas del sistema: `staging`, `dw`, `app` y `simulacion`. No incluye los esquemas internos de Supabase, que no se pueden restaurar en una base local, ni dueños ni permisos (`--no-owner --no-privileges`).
 3. Cifra el respaldo con gpg (AES-256), usando el secreto `RESPALDO_CLAVE`.
 4. Escribe `conteos.txt`, con las filas de cada tabla, para verificar la restauración. Solo tiene nombres de tablas y números.
-5. Sube como artefacto `respaldo-<n>` el archivo cifrado `vigiamerma_<AAAAMMDD_HHMM>.dump.gpg` y `conteos.txt`. El artefacto se guarda **7 días**.
+5. Sube como artefacto `respaldo-<id de la ejecución>` el archivo cifrado `vigiamerma_<AAAAMMDD_HHMM>.dump.gpg` y `conteos.txt`. El artefacto se guarda **7 días**.
 
 La conexión va por el **pooler de Supabase en modo sesión** (secreto `DATABASE_URL`, puerto 5432). Ver [recarga_supabase.md](recarga_supabase.md#secretos-de-github-y-activación-de-los-flujos).
 
@@ -20,13 +20,13 @@ La conexión va por el **pooler de Supabase en modo sesión** (secreto `DATABASE
 - PostgreSQL 17 (trae `pg_restore`; el script lo busca en `C:\Program Files\PostgreSQL\<versión>\bin`);
 - Git para Windows (trae `gpg` en `C:\Program Files\Git\usr\bin`).
 
-1. En GitHub, abran la ejecución del flujo **Respaldo** y descarguen el artefacto `respaldo-<n>` (un `.zip`).
+1. En GitHub, abran la ejecución del flujo **Respaldo** y descarguen el artefacto `respaldo-<id de la ejecución>` (un `.zip`).
 2. Descomprímanlo en una carpeta **fuera del repositorio**, por ejemplo `C:\Users\elpav\Documents\VigiaMerma_datos_reales\respaldos\`. Aunque está cifrado, el respaldo tiene los SKU reales.
 3. Desde la raíz del repo:
 
    ```powershell
    $env:RESPALDO_CLAVE = "<la frase del secreto>"
-   datos\.venv\Scripts\python.exe herramientas\restaurar_respaldo.py C:\Users\elpav\Documents\VigiaMerma_datos_reales\respaldos\vigiamerma_20261209_1000.dump.gpg --conteos C:\Users\elpav\Documents\VigiaMerma_datos_reales\respaldos\conteos.txt --destino postgresql://postgres:<clave>@localhost:5432/vigiamerma_restaurada --informe docs\evidencias\respaldo\restauracion_20261209.md
+   datos\.venv\Scripts\python.exe herramientas\restaurar_respaldo.py C:\Users\elpav\Documents\VigiaMerma_datos_reales\respaldos\vigiamerma_20261209_1000.dump.gpg --conteos C:\Users\elpav\Documents\VigiaMerma_datos_reales\respaldos\conteos.txt --destino postgresql://postgres:<clave>@localhost:5432/vigiamerma_restaurada --informe docs\evidencias\no_funcionales\restauracion_respaldo_20261209.md
    Remove-Item Env:RESPALDO_CLAVE
    ```
 
@@ -39,7 +39,7 @@ El script:
 - ejecuta `pg_restore` y compara las filas de cada tabla con `conteos.txt`;
 - muestra los segundos de cada etapa (descifrar, crear la base, `pg_restore` y verificar) y si cumple el RNF-10: menos de 24 horas y conteos iguales.
 
-Con `--informe` deja ese resultado en Markdown. El informe solo tiene tiempos y conteos, así que se puede guardar en `docs/evidencias/respaldo/` como evidencia.
+Con `--informe` deja ese resultado en Markdown. El informe solo tiene tiempos y conteos, así que se puede guardar en `docs/evidencias/no_funcionales/` como evidencia.
 
 **Resultado del ensayo local (08-12-2026).** Respaldo cifrado de la base mixta local, con 25 tablas y 25.112 filas:
 
@@ -53,7 +53,7 @@ Con `--informe` deja ese resultado en Markdown. El informe solo tiene tiempos y 
 
 Los conteos fueron iguales a los del respaldo.
 
-Falta repetirlo con un artefacto real del flujo, una vez activado, y guardar ese informe como evidencia.
+**Con un artefacto real (09-12-2026).** El respaldo de la ejecución #1 del flujo, tomado de Supabase después de la recarga, se restauró en 1,1 segundos, con las 25 tablas (62.838 filas) iguales a `conteos.txt`. La base restaurada daba los mismos resultados que producción: 48 productos en riesgo alto y los controles con UR 45 e IR 0,375. Informe: [restauracion_respaldo_20261209.md](../evidencias/no_funcionales/restauracion_respaldo_20261209.md).
 
 ## Restaurar en Supabase (si se pierde la base)
 

@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-08T14:59:32-03:00",
+ "generado": "2026-12-09T03:04:39-03:00",
  "python": "3.11.9",
  "resumen": {
   "datos": {
@@ -2988,13 +2988,6 @@
    "suite": "api"
   },
   {
-   "prueba": "test/app_test.dart::la API por defecto es la de Render",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
    "prueba": "test/estado/sesion_notificaciones_test.dart::RF-40: el operativo se suscribe al iniciar sesión y se desuscribe al cerrarla",
    "requisitos": [
     "RF-40"
@@ -3008,6 +3001,13 @@
    "requisitos": [
     "RF-40"
    ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/app_test.dart::la API por defecto es la de Render",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3422,6 +3422,16 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/base_mixta_test.dart::Pantalla de detalle RF-21, RF-36: sin historial, la etiqueta gris en vez del nivel",
+   "requisitos": [
+    "RF-21",
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/pantallas/pantalla_areas_personal_test.dart::RF-37: lista a cada usuario con su rol y sus áreas",
    "requisitos": [
     "RF-37"
@@ -3431,10 +3441,9 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/base_mixta_test.dart::Pantalla de detalle RF-21, RF-36: sin historial, la etiqueta gris en vez del nivel",
+   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: con la app abierta muestra un aviso, recarga las alertas y \"Ver\" abre Alertas",
    "requisitos": [
-    "RF-21",
-    "RF-36"
+    "RF-40"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -3459,9 +3468,9 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: con la app abierta muestra un aviso, recarga las alertas y \"Ver\" abre Alertas",
+   "prueba": "test/pantallas/base_mixta_test.dart::Listado RF-36: avisa cuántos productos sin historial no aparecen",
    "requisitos": [
-    "RF-40"
+    "RF-36"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -3495,17 +3504,17 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_historial_test.dart::cabe en un teléfono angosto (360 px)",
-   "requisitos": [],
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-36: cada alerta dice qué hacer en una frase, con los datos actuales del listado",
+   "requisitos": [
+    "RF-36"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/base_mixta_test.dart::Listado RF-36: avisa cuántos productos sin historial no aparecen",
-   "requisitos": [
-    "RF-36"
-   ],
+   "prueba": "test/pantallas/pantalla_historial_test.dart::cabe en un teléfono angosto (360 px)",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3522,16 +3531,21 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-36: cada alerta dice qué hacer en una frase, con los datos actuales del listado",
-   "requisitos": [
-    "RF-36"
-   ],
+   "prueba": "test/pantallas/base_mixta_test.dart::Listado sin productos sin historial no hay aviso",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
    "prueba": "test/pantallas/pantalla_historial_test.dart::sin conexión: avisa y permite reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle el orden es: qué hacer, por qué, últimos 30 días, historial y cómo se calcula",
    "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
@@ -3547,15 +3561,10 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle el orden es: qué hacer, por qué, últimos 30 días, historial y cómo se calcula",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/base_mixta_test.dart::Listado sin productos sin historial no hay aviso",
-   "requisitos": [],
+   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: tocar la notificación abre Alertas aunque haya un detalle encima",
+   "requisitos": [
+    "RF-40"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3580,8 +3589,27 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-36, RF-39: primero las de la jefatura (la más reciente arriba) y después las automáticas por días para el retiro",
+   "requisitos": [
+    "RF-36",
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle sin unidades en riesgo: frase de que todo se vende",
    "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: si la app se abrió tocando una notificación, parte en Alertas",
+   "requisitos": [
+    "RF-40"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3596,27 +3624,8 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: tocar la notificación abre Alertas aunque haya un detalle encima",
-   "requisitos": [
-    "RF-40"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
    "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle retiro hoy",
    "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-36, RF-39: primero las de la jefatura (la más reciente arriba) y después las automáticas por días para el retiro",
-   "requisitos": [
-    "RF-36",
-    "RF-39"
-   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3645,18 +3654,9 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: si la app se abrió tocando una notificación, parte en Alertas",
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-39: la instrucción de la jefatura va primero, con su comentario y quién la envió",
    "requisitos": [
-    "RF-40"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: agrupa por cuándo actuar y muestra la acción de cada producto",
-   "requisitos": [
-    "RF-29"
+    "RF-39"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -3672,6 +3672,15 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: pide el permiso al operativo, no a la jefatura",
+   "requisitos": [
+    "RF-40"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle RF-03: un producto sin cálculo lo dice en palabras",
    "requisitos": [
     "RF-03"
@@ -3681,9 +3690,9 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-39: la instrucción de la jefatura va primero, con su comentario y quién la envió",
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: agrupa por cuándo actuar y muestra la acción de cada producto",
    "requisitos": [
-    "RF-39"
+    "RF-29"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -3707,15 +3716,6 @@
   },
   {
    "prueba": "test/servicios/cliente_api_test.dart::Inicio de sesión RF-01: credenciales incorrectas dan ErrorNoAutorizado con el detail",
-   "requisitos": [
-    "RF-01"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: muestra el error de la API con credenciales incorrectas",
    "requisitos": [
     "RF-01"
    ],
@@ -3767,28 +3767,12 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle cabe en un teléfono angosto (360 px)",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
    "prueba": "test/servicios/cliente_api_test.dart::Rutas protegidas RF-03, RF-04, RF-27, RF-34: obtenerProducto trae el detalle y lotes",
    "requisitos": [
     "RF-03",
     "RF-04",
     "RF-27",
     "RF-34"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/notificaciones_push_test.dart::RF-40: pide el permiso al operativo, no a la jefatura",
-   "requisitos": [
-    "RF-40"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -3845,6 +3829,22 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: muestra el error de la API con credenciales incorrectas",
+   "requisitos": [
+    "RF-01"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle cabe en un teléfono angosto (360 px)",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/servicios/copia_local_test.dart::guarda el listado con su hora y lo vuelve a leer igual",
    "requisitos": [],
    "resultado": "passed",
@@ -3878,13 +3878,6 @@
   },
   {
    "prueba": "test/servicios/copia_local_test.dart::borrar elimina la copia",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle 404: mensaje claro y sin botón de reintentar",
    "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
@@ -3961,6 +3954,13 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle 404: mensaje claro y sin botón de reintentar",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/servicios/cliente_api_test.dart::Áreas y usuarios RF-37: el 422 por un área inexistente llega con su mensaje",
    "requisitos": [
     "RF-37"
@@ -3977,15 +3977,10 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_login_test.dart::muestra el aviso de sin conexión",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle sin conexión: avisa y permite reintentar",
-   "requisitos": [],
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-39: las hechas van abajo, plegadas, en gris con lo que se hizo",
+   "requisitos": [
+    "RF-39"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -3993,15 +3988,6 @@
   {
    "prueba": "test/servicios/cliente_api_test.dart::Errores timeout: lanza ErrorSinConexion(porTiempo: true)",
    "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: la fecha del cálculo y la leyenda están en el ícono de información",
-   "requisitos": [
-    "RF-29"
-   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4049,16 +4035,21 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::Lista de tareas RF-39: las hechas van abajo, plegadas, en gris con lo que se hizo",
-   "requisitos": [
-    "RF-39"
-   ],
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Pantalla de detalle sin conexión: avisa y permite reintentar",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: con más productos, cada sección en su orden y los de más unidades primero",
+   "prueba": "test/pantallas/pantalla_login_test.dart::muestra el aviso de sin conexión",
+   "requisitos": [],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: la fecha del cálculo y la leyenda están en el ícono de información",
    "requisitos": [
     "RF-29"
    ],
@@ -4076,25 +4067,18 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::las tarjetas caben en un teléfono angosto (360 px) y su texto es de al menos 14 sp",
-   "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::Número de la barra inferior RF-36: cuenta las pendientes y las vistas desde que se abre la app",
+   "prueba": "test/servicios/notificaciones_test.dart::Temas por área (RF-40) RF-40: el tema corresponde al código del área",
    "requisitos": [
-    "RF-36"
+    "RF-40"
    ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/servicios/notificaciones_test.dart::Temas por área (RF-40) RF-40: el tema corresponde al código del área",
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: con más productos, cada sección en su orden y los de más unidades primero",
    "requisitos": [
-    "RF-40"
+    "RF-29"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -4146,6 +4130,15 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::Número de la barra inferior RF-36: cuenta las pendientes y las vistas desde que se abre la app",
+   "requisitos": [
+    "RF-36"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/servicios/notificaciones_test.dart::Sincronizar las suscripciones (RF-40) RF-40: las llamadas se hacen en orden",
    "requisitos": [
     "RF-40"
@@ -4159,6 +4152,13 @@
    "requisitos": [
     "RF-40"
    ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::las tarjetas caben en un teléfono angosto (360 px) y su texto es de al menos 14 sp",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4240,25 +4240,6 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: ingresa, muestra nombre y rol, y cierra sesión",
-   "requisitos": [
-    "RF-01"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial",
-   "requisitos": [
-    "RF-03",
-    "RF-05"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
    "prueba": "test/utilidades/lenguaje_test.dart::Urgencia por días hasta el retiro RF-29: cada rango cae en su sección",
    "requisitos": [
     "RF-29"
@@ -4318,18 +4299,19 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: los chips muestran el conteo y filtran por nivel",
+   "prueba": "test/pantallas/pantalla_login_test.dart::RF-01: ingresa, muestra nombre y rol, y cierra sesión",
    "requisitos": [
-    "RF-29"
+    "RF-01"
    ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: el personal de sala no ve el botón",
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Navegación RF-03, RF-05: tocar una fila abre el detalle y de ahí el historial",
    "requisitos": [
-    "RF-39"
+    "RF-03",
+    "RF-05"
    ],
    "resultado": "passed",
    "descripcion": "",
@@ -4372,8 +4354,19 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_login_test.dart::avisa que el servidor se está activando si tarda más de 6 s",
-   "requisitos": [],
+   "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: el personal de sala no ve el botón",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-29: los chips muestran el conteo y filtran por nivel",
+   "requisitos": [
+    "RF-29"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4383,6 +4376,13 @@
    "requisitos": [
     "RF-36"
    ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_login_test.dart::avisa que el servidor se está activando si tarda más de 6 s",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4413,15 +4413,6 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-02: busca por nombre sin tildes ni mayúsculas, y por SKU",
-   "requisitos": [
-    "RF-02"
-   ],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
    "prueba": "test/pantallas/pantalla_alertas_test.dart::Número de la barra inferior RF-36: se actualiza al volver a la pestaña de alertas",
    "requisitos": [
     "RF-36"
@@ -4431,7 +4422,25 @@
    "suite": "app"
   },
   {
+   "prueba": "test/pantallas/pantalla_listado_test.dart::RF-02: busca por nombre sin tildes ni mayúsculas, y por SKU",
+   "requisitos": [
+    "RF-02"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
    "prueba": "test/pantallas/pantalla_detalle_test.dart::Enviar alerta al área (RF-39) RF-39: la instrucción es obligatoria; el lote no",
+   "requisitos": [
+    "RF-39"
+   ],
+   "resultado": "passed",
+   "descripcion": "",
+   "suite": "app"
+  },
+  {
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: automática con retiro hoy: \"Retiro\" marcado y las unidades en riesgo; basta con confirmar",
    "requisitos": [
     "RF-39"
    ],
@@ -4456,17 +4465,17 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: automática con retiro hoy: \"Retiro\" marcado y las unidades en riesgo; basta con confirmar",
-   "requisitos": [
-    "RF-39"
-   ],
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local guarda el listado recibido",
+   "requisitos": [],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local guarda el listado recibido",
-   "requisitos": [],
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: automática con días por delante: sin acción marcada (puede convenir rebajar), pero con las unidades",
+   "requisitos": [
+    "RF-39"
+   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4481,15 +4490,6 @@
   {
    "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local sin conexión y sin copia muestra el error y Reintentar",
    "requisitos": [],
-   "resultado": "passed",
-   "descripcion": "",
-   "suite": "app"
-  },
-  {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: automática con días por delante: sin acción marcada (puede convenir rebajar), pero con las unidades",
-   "requisitos": [
-    "RF-39"
-   ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
@@ -4520,18 +4520,18 @@
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local RNF-01: cerrar sesión desde el menú borra la copia",
+   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: \"Revisar\" no marca acción ni unidades",
    "requisitos": [
-    "RNF-01"
+    "RF-39"
    ],
    "resultado": "passed",
    "descripcion": "",
    "suite": "app"
   },
   {
-   "prueba": "test/pantallas/pantalla_alertas_test.dart::\"Listo\" con el formulario prellenado (RF-39) RF-39: \"Revisar\" no marca acción ni unidades",
+   "prueba": "test/pantallas/pantalla_listado_test.dart::Copia local RNF-01: cerrar sesión desde el menú borra la copia",
    "requisitos": [
-    "RF-39"
+    "RNF-01"
    ],
    "resultado": "passed",
    "descripcion": "",

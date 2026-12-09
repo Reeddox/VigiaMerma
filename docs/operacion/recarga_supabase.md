@@ -66,7 +66,7 @@ Para activar los flujos:
 
 1. Pestaña **Actions**. Si GitHub lo pide, acepten activar los workflows.
 2. Abran **ETL diario → Run workflow**, sin marcar «Enviar notificaciones push», para una primera ejecución manual. El log debe decir «La base ya está al día» o mostrar el día cargado.
-3. Abran **Respaldo → Run workflow**. Al terminar, el artefacto `respaldo-<n>` aparece en la página de esa ejecución.
+3. Abran **Respaldo → Run workflow**. Al terminar, el artefacto `respaldo-<id de la ejecución>` aparece en la página de esa ejecución.
 
 Desde ese momento:
 - el ETL corre todos los días a las 09:00 UTC (06:00 en Chile en horario de verano);

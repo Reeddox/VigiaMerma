@@ -20,7 +20,7 @@ Este documento separa la **arquitectura propuesta** de lo que está **implementa
 | Alertas por área (RF-37 a RF-39) | ✅ Base de datos, API y app | API ✅ · app en emulador | Ver [Flujo de alertas por área](#flujo-de-alertas-por-área) | — |
 | Notificaciones push (RF-40) | ✅ Firebase Cloud Messaging con temas por área, en la API, el ETL y la app | ✅ API en Render con la clave como Secret File · probada en un teléfono real el 07-12-2026 | `api/app/notificaciones.py`, `datos/merma_etl/notificaciones.py`, `app/lib/servicios/notificaciones.dart`; pruebas marcadas con RF-40; capturas en `docs/evidencias/notificaciones/` (ver [Verificación en un teléfono real](#verificación-en-un-teléfono-real-rf-40)) | Notificación del ETL en operación (cuando el ETL corra en Render) |
 | Reportes Power BI R1 a R4 | ⏳ | — | Vistas listas: `dw.v_producto_dia`, `dw.v_riesgo`, `dw.v_tasa_merma_mensual` | Sprints 6 y 7; verificar licencias |
-| Respaldo y recuperación (RNF-10) | — | Depende del plan de Supabase | — | Verificar el respaldo del plan y probar una restauración |
+| Respaldo y recuperación (RNF-10) | ✅ Respaldo diario cifrado (`pg_dump` + gpg) y script de restauración con medición de tiempos | ✅ Flujo *Respaldo* de GitHub Actions activo desde el 09-12-2026 · artefacto real restaurado en local en 1,1 s con conteos iguales | `.github/workflows/respaldo.yml`, `herramientas/restaurar_respaldo.py`, `docs/operacion/respaldo_restauracion.md`; informe en `docs/evidencias/no_funcionales/restauracion_respaldo_20261209.md` | — |
 
 ## Evidencia por Sprint
 
