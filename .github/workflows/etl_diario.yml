@@ -1,9 +1,11 @@
 # ETL diario de la base mixta (RF-13): genera y carga los días que falten, hasta ayer.
 #
-# Horario: 09:00 UTC = 06:00 en Chile con horario de verano (UTC-3).
-# En abril, cuando Chile vuelve a UTC-4, 09:00 UTC pasa a ser las 05:00: cambiar el cron
-# a "0 10 * * *" para mantener las 06:00, y volver a "0 9 * * *" en septiembre.
-# El respaldo (respaldo.yml) corre una hora después, para que nunca coincidan.
+# Horario: 09:23 UTC = 06:23 en Chile con horario de verano (UTC-3). Se usa el minuto 23 y no
+# la hora en punto porque GitHub atrasa u omite más las ejecuciones programadas en los minutos
+# más concurridos (el 0 de cada hora).
+# En abril, cuando Chile vuelve a UTC-4, 09:23 UTC pasa a ser las 05:23: cambiar el cron
+# a "23 10 * * *" para mantener las 06:23, y volver a "23 9 * * *" en septiembre.
+# El respaldo (respaldo.yml) corre a las 10:47 UTC, después del ETL, para que nunca coincidan.
 #
 # Secretos (Settings → Secrets and variables → Actions):
 #   DATABASE_URL               pooler de Supabase en modo sesión (puerto 5432), con ?sslmode=require
@@ -15,7 +17,10 @@ name: ETL diario
 
 on:
   schedule:
-    - cron: "0 9 * * *"
+    - cron: "23 9 * * *"
+    # TEMPORAL: 03:23 UTC = 00:23 en Chile, solo para obtener esta noche la evidencia de una carga
+    # programada del 09-12. Se elimina el 10-12.
+    - cron: "23 3 * * *"
   workflow_dispatch:
     inputs:
       notificar:
@@ -42,9 +47,9 @@ jobs:
       PYTHONUNBUFFERED: "1"
       ZONA_HORARIA: America/Santiago
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip

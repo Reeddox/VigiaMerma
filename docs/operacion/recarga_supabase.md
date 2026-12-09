@@ -69,11 +69,13 @@ Para activar los flujos:
 3. Abran **Respaldo → Run workflow**. Al terminar, el artefacto `respaldo-<id de la ejecución>` aparece en la página de esa ejecución.
 
 Desde ese momento:
-- el ETL corre todos los días a las 09:00 UTC (06:00 en Chile en horario de verano);
-- el respaldo corre a las 10:00 UTC, una hora después, para que nunca coincidan (Supabase limita las conexiones) y para que incluya la carga del día.
+- el ETL corre todos los días a las 09:23 UTC (06:23 en Chile en horario de verano);
+- el respaldo corre a las 10:47 UTC, después del ETL, para que nunca coincidan (Supabase limita las conexiones) y para que incluya la carga del día.
 
-**Cambio de horario en abril.** Cuando Chile vuelve a UTC-4, las 09:00 UTC pasan a ser las 05:00. Para mantener la carga a las 06:00:
-- en `.github/workflows/etl_diario.yml`, cambien el cron a `"0 10 * * *"`;
-- en `respaldo.yml`, cámbienlo a `"0 11 * * *"`.
+Los minutos 23 y 47 son a propósito: GitHub atrasa u omite más las ejecuciones programadas a la hora en punto, que es cuando más flujos se programan.
 
-En septiembre se vuelve a `"0 9 * * *"` y `"0 10 * * *"`.
+**Cambio de horario en abril.** Cuando Chile vuelve a UTC-4, las 09:23 UTC pasan a ser las 05:23. Para mantener la carga a las 06:23:
+- en `.github/workflows/etl_diario.yml`, cambien el cron a `"23 10 * * *"`;
+- en `respaldo.yml`, cámbienlo a `"47 11 * * *"`.
+
+En septiembre se vuelve a `"23 9 * * *"` y `"47 10 * * *"`.

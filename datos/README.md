@@ -345,8 +345,8 @@ python -m merma_etl ponerse-al-dia                                          # ge
 
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
-| `etl_diario.yml` | 09:00 UTC (06:00 en Chile en verano) y a mano | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
-| `respaldo.yml` | 10:00 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app` y `simulacion`, cifrado con gpg, guardado 7 días como artefacto. |
+| `etl_diario.yml` | 09:23 UTC (06:23 en Chile en verano) y a mano | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
+| `respaldo.yml` | 10:47 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app` y `simulacion`, cifrado con gpg, guardado 7 días como artefacto. |
 
 Los secretos (`DATABASE_URL` con el **pooler de Supabase en modo sesión, puerto 5432**; `FIREBASE_CREDENCIALES_JSON`; `RESPALDO_CLAVE`), la recarga de Supabase y la restauración de un respaldo están en `../docs/operacion/recarga_supabase.md` y `../docs/operacion/respaldo_restauracion.md`.
 
@@ -366,7 +366,7 @@ Clasificación por categoría (`app.umbral_riesgo`): IR < umbral medio → **baj
 
 **Convenciones adoptadas** (conviene declararlas en el informe):
 
-- **Fecha actual = fecha de cálculo.** En la operación diaria, el ETL corre a las 06:00 con los archivos del cierre anterior, así que la fecha de cálculo es el día siguiente al último stock cargado. Se puede fijar otra con `--fecha-calculo`.
+- **Fecha actual = fecha de cálculo.** En la operación diaria, el ETL corre a las 06:23 con los archivos del cierre anterior, así que la fecha de cálculo es el día siguiente al último stock cargado. Se puede fijar otra con `--fecha-calculo`.
 - **Ventana de la VPD.** Son los n días cerrados anteriores a la fecha de cálculo. El valor de n se configura por categoría en `app.categoria.dias_vpd` (RF-25).
 - **Días con historial.** Solo cuentan los días de la ventana en que el producto tuvo inventario cargado; en esos días, uno sin registro de ventas cuenta como 0. La VPD es la venta de esos días dividida por su número, y `hechos_riesgo` guarda `dias_historial` y `estado_calculo`:
   - `completo`: los n días tienen inventario;
@@ -430,7 +430,7 @@ El usuario de Power BI tiene permiso de lectura sobre ella (`sql/opcional/rol_le
 ## 8. Próximos pasos
 
 - **Recarga de Supabase y activación de los flujos:** preparada en `../docs/operacion/recarga_supabase.md`; se ejecuta cuando el equipo lo decida.
-- **Cambio de horario:** en abril, pasar los cron a 10:00 y 11:00 UTC; en septiembre, de vuelta a 09:00 y 10:00.
+- **Cambio de horario:** en abril, pasar los cron a 10:23 y 11:47 UTC; en septiembre, de vuelta a 09:23 y 10:47.
 - **Origen de los archivos en la nube:** definir dónde deja la sucursal los archivos (por ejemplo, un *bucket* de Supabase Storage), y que el ETL los descargue antes de procesarlos.
 - **Tasa histórica de merma (RF-23):** se puede construir como vista sobre `hechos_merma` y `hechos_ventas`.
 - **API FastAPI:** JWT y bcrypt sobre `app.usuario`; endpoints de listado (`dw.v_riesgo_actual`), detalle, alertas y umbrales.

@@ -1,7 +1,9 @@
 # Respaldo diario de la base (RNF-10): pg_dump cifrado con gpg, guardado como artefacto 7 días.
 #
-# Horario: 10:00 UTC, una hora después del ETL diario (etl_diario.yml), para que nunca
-# coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del día.
+# Horario: 10:47 UTC (07:47 en Chile en verano), después del ETL diario (etl_diario.yml, 06:23),
+# para que nunca coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del
+# día. Minuto 47: GitHub atrasa u omite más las ejecuciones programadas a la hora en punto.
+# En abril (Chile en UTC-4) cambiar a "47 11 * * *", y volver a "47 10 * * *" en septiembre.
 # Respalda los esquemas del sistema: staging, dw, app y simulacion (no los internos de Supabase).
 #
 # Secretos (Settings → Secrets and variables → Actions):
@@ -15,7 +17,7 @@ name: Respaldo
 
 on:
   schedule:
-    - cron: "0 10 * * *"
+    - cron: "47 10 * * *"
   workflow_dispatch:
 
 permissions:
@@ -77,7 +79,7 @@ jobs:
             ORDER BY 1" > "$RUNNER_TEMP/respaldo/conteos.txt"
           wc -l "$RUNNER_TEMP/respaldo/conteos.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: respaldo-${{ github.run_id }}
           path: ${{ runner.temp }}/respaldo/
