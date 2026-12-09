@@ -3,7 +3,10 @@
 -- La base real es PostgreSQL: el DDL completo esta en docs/modelo-datos/auxiliares_erwin.sql.
 -- Diferencias con el: tipos estandar (ver la tabla de equivalencias en docs/modelo-datos/README.md),
 -- sin valores por defecto, indices, comentarios ni columnas calculadas, y solo los CHECK simples.
--- Las reglas que quedaron fuera estan listadas en docs/modelo-datos/README.md.
+-- Las restricciones van dentro de cada CREATE TABLE, sin nombre y sin ON DELETE (el parser de
+-- erwin 7.3 no acepta ALTER TABLE ... ADD CONSTRAINT). Sus nombres originales, las reglas
+-- ON DELETE y los CHECK que quedaron fuera estan en docs/modelo-datos/README.md.
+-- Las tablas van en orden: cada tabla referenciada se crea antes de la que la referencia.
 -- Nombres sin el esquema como prefijo, por si erwin 7.3 no acepta el punto.
 
 CREATE TABLE calendario_retiro (
@@ -72,7 +75,10 @@ CREATE TABLE parametro (
     seleccion_archivo        varchar(4000)    NULL,
     seleccion_sha256         varchar(64)      NULL,
     parametros               varchar(4000)    NOT NULL,
-    registrado_en            timestamp        NOT NULL
+    registrado_en            timestamp        NOT NULL,
+    PRIMARY KEY (parametro_id),
+    CHECK ((fecha_hasta >= fecha_desde)),
+    CHECK ((parametro_id = 1))
 );
 
 -- Parametros simulados de cada producto (demanda, vida util, UT, sobrepedido y dias de retiro).
@@ -91,7 +97,12 @@ CREATE TABLE producto (
     antic                    smallint         NOT NULL,
     dias_propios             smallint         NULL,
     tipo_retiro              varchar(150)     NULL,
-    origen_dias              varchar(8)       NULL
+    origen_dias              varchar(8)       NULL,
+    PRIMARY KEY (sku),
+    CHECK ((demanda > 0)),
+    CHECK ((origen IN ('real', 'simulado'))),
+    CHECK ((ut > 0)),
+    CHECK ((vida_util > antic))
 );
 
 -- Una fila por consulta a GET /salud del monitor de disponibilidad (RNF-07).
@@ -103,26 +114,8 @@ CREATE TABLE verificacion_salud (
     error                    varchar(4000)    NULL,
     origen                   varchar(30)      NOT NULL,
     ejecucion                varchar(40)      NULL,
-    operativo                boolean          NULL
+    operativo                boolean          NULL,
+    PRIMARY KEY (verificacion_id),
+    CHECK (((codigo_http IS NULL) OR (codigo_http BETWEEN 100 AND 599))),
+    CHECK (((milisegundos IS NULL) OR (milisegundos >= 0)))
 );
-
--- Llaves primarias
-ALTER TABLE parametro ADD CONSTRAINT pk_simulacion_parametro PRIMARY KEY (parametro_id);
-ALTER TABLE producto ADD CONSTRAINT pk_simulacion_producto PRIMARY KEY (sku);
-ALTER TABLE verificacion_salud ADD CONSTRAINT pk_verificacion_salud PRIMARY KEY (verificacion_id);
-
--- Llaves unicas (llaves de negocio)
--- Ninguna.
-
--- Reglas de validacion (CHECK simples)
-ALTER TABLE parametro ADD CONSTRAINT ck_simulacion_parametro_fechas CHECK ((fecha_hasta >= fecha_desde));
-ALTER TABLE parametro ADD CONSTRAINT ck_simulacion_parametro_unico CHECK ((parametro_id = 1));
-ALTER TABLE producto ADD CONSTRAINT ck_simulacion_producto_demanda CHECK ((demanda > 0));
-ALTER TABLE producto ADD CONSTRAINT ck_simulacion_producto_origen CHECK ((origen IN ('real', 'simulado')));
-ALTER TABLE producto ADD CONSTRAINT ck_simulacion_producto_ut CHECK ((ut > 0));
-ALTER TABLE producto ADD CONSTRAINT ck_simulacion_producto_vida CHECK ((vida_util > antic));
-ALTER TABLE verificacion_salud ADD CONSTRAINT ck_verificacion_salud_codigo CHECK (((codigo_http IS NULL) OR (codigo_http BETWEEN 100 AND 599)));
-ALTER TABLE verificacion_salud ADD CONSTRAINT ck_verificacion_salud_ms CHECK (((milisegundos IS NULL) OR (milisegundos >= 0)));
-
--- Relaciones (llaves foraneas)
--- Ninguna: estas tablas no se relacionan con otras por llave foranea.

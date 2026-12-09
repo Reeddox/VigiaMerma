@@ -525,14 +525,38 @@ ENCABEZADO_GENERICO = [
     "-- La base real es PostgreSQL: el DDL completo está en {original}.",
     "-- Diferencias con él: tipos estándar (ver la tabla de equivalencias en docs/modelo-datos/README.md),",
     "-- sin valores por defecto, índices, comentarios ni columnas calculadas, y solo los CHECK simples.",
-    "-- Las reglas que quedaron fuera están listadas en docs/modelo-datos/README.md.",
+    "-- Las restricciones van dentro de cada CREATE TABLE, sin nombre y sin ON DELETE (el parser de",
+    "-- erwin 7.3 no acepta ALTER TABLE ... ADD CONSTRAINT). Sus nombres originales, las reglas",
+    "-- ON DELETE y los CHECK que quedaron fuera están en docs/modelo-datos/README.md.",
+    "-- Las tablas van en orden: cada tabla referenciada se crea antes de la que la referencia.",
 ]
+
+
+def ordenar_por_dependencias(tablas: list[Tabla]) -> list[Tabla]:
+    """Orden topológico estable: cada tabla va después de las que referencia por llave foránea."""
+    pendientes = list(tablas)
+    claves = {(t.esquema, t.nombre) for t in tablas}
+    hechas: set[tuple[str, str]] = set()
+    orden: list[Tabla] = []
+    while pendientes:
+        for t in pendientes:
+            refs = {(r.esquema_ref, r.tabla_ref) for r in t.fks} & claves - {(t.esquema, t.nombre)}
+            if refs <= hechas:
+                orden.append(t)
+                hechas.add((t.esquema, t.nombre))
+                pendientes.remove(t)
+                break
+        else:
+            raise ValueError("Llaves foráneas circulares: " + ", ".join(t.completo for t in pendientes))
+    return orden
 
 
 def generar_ddl_generico(tablas: list[Tabla], original: str, con_esquema: bool = True
                          ) -> tuple[str, list[tuple[str, Restriccion]]]:
-    """DDL en SQL estándar para erwin 7.3. Devuelve el texto y los CHECK que quedaron fuera,
-    como (tabla, restricción). Sin esquema, los nombres deben ser únicos entre esquemas."""
+    """DDL en SQL estándar para erwin 7.3: un CREATE TABLE por tabla, con la PK, las únicas, los
+    CHECK simples y las llaves foráneas como restricciones de tabla sin nombre y sin ON DELETE.
+    Devuelve el texto y los CHECK que quedaron fuera, como (tabla, restricción). Sin esquema,
+    los nombres de tabla deben ser únicos entre esquemas."""
     def nombre(esquema: str, tabla: str) -> str:
         return f"{esquema}.{tabla}" if con_esquema else tabla
 
@@ -547,51 +571,54 @@ def generar_ddl_generico(tablas: list[Tabla], original: str, con_esquema: bool =
                                 "sin el esquema como prefijo, por si erwin 7.3 no acepta el punto."))
     out.append("")
     fuera: list[tuple[str, Restriccion]] = []
-    for t in tablas:
+    for t in ordenar_por_dependencias(tablas):
         if t.externa:
             out.append(f"-- Entidad del esquema {t.esquema}, solo con su llave (ver {t.esquema}_generico.sql)")
         elif t.comentario:
             out.append(f"-- {t.comentario}")
-        lineas = []
-        for c in t.columnas:
-            lineas.append(f"    {c.nombre:<24} {tipo_generico(c.tipo):<16} {'NULL' if c.nulo else 'NOT NULL'}")
-        out.append(f"CREATE TABLE {nombre(t.esquema, t.nombre)} (\n" + ",\n".join(lineas) + "\n);\n")
-
-    out.append("-- Llaves primarias")
-    for t in tablas:
+        lineas = [f"    {c.nombre:<24} {tipo_generico(c.tipo):<16} {'NULL' if c.nulo else 'NOT NULL'}"
+                  for c in t.columnas]
         for r in t.restricciones:
             if r.tipo == "p":
-                out.append(f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} "
-                           f"PRIMARY KEY ({', '.join(r.columnas)});")
-    out.append("")
-
-    unicas = [f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} UNIQUE ({', '.join(r.columnas)});"
-              for t in tablas for r in t.restricciones if r.tipo == "u"]
-    out += ["-- Llaves únicas (llaves de negocio)"] + (unicas or ["-- Ninguna."]) + [""]
-
-    out.append("-- Reglas de validación (CHECK simples)")
-    for t in tablas:
+                lineas.append(f"    PRIMARY KEY ({', '.join(r.columnas)})")
         for r in t.restricciones:
-            if r.tipo != "c":
-                continue
-            expr = check_simple(r.definicion)
-            if expr is None:
-                fuera.append((t.completo, r))
-            else:
-                out.append(f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} CHECK {expr};")
-    out.append("")
-
-    foraneas = []
-    for t in tablas:
+            if r.tipo == "u":
+                lineas.append(f"    UNIQUE ({', '.join(r.columnas)})")
+        for r in t.restricciones:
+            if r.tipo == "c":
+                expr = check_simple(r.definicion)
+                if expr is None:
+                    fuera.append((t.completo, r))
+                else:
+                    lineas.append(f"    CHECK {expr}")
         for r in t.fks:
-            accion = re.search(r"ON DELETE (CASCADE|SET NULL)", r.definicion)
-            foraneas.append(
-                f"ALTER TABLE {nombre(t.esquema, t.nombre)} ADD CONSTRAINT {r.nombre} FOREIGN KEY "
-                f"({', '.join(r.columnas)}) REFERENCES {nombre(r.esquema_ref, r.tabla_ref)} "
-                f"({', '.join(r.columnas_ref)}){' ' + accion.group(0) if accion else ''};")
-    out += ["-- Relaciones (llaves foráneas)"] + (
-        foraneas or ["-- Ninguna: estas tablas no se relacionan con otras por llave foránea."])
-    return "\n".join(out) + "\n", fuera
+            lineas.append(f"    FOREIGN KEY ({', '.join(r.columnas)}) REFERENCES "
+                          f"{nombre(r.esquema_ref, r.tabla_ref)} ({', '.join(r.columnas_ref)})")
+        out.append(f"CREATE TABLE {nombre(t.esquema, t.nombre)} (\n" + ",\n".join(lineas) + "\n);\n")
+    return "\n".join(out), fuera
+
+
+def accion_al_borrar(r: Restriccion) -> str:
+    accion = re.search(r"ON DELETE (CASCADE|SET NULL|RESTRICT|SET DEFAULT)", r.definicion)
+    return accion.group(1) if accion else "NO ACTION"
+
+
+def restricciones_markdown(tablas: list[Tabla]) -> list[str]:
+    """Nombres originales de las restricciones de cada tabla, en el orden en que aparecen en el
+    DDL genérico, y la regla ON DELETE de cada llave foránea (para el README y el informe)."""
+    out = ["| Tabla | PK | Únicas | CHECK (en el DDL genérico) | Llaves foráneas → padre (ON DELETE) |",
+           "|---|---|---|---|---|"]
+    for t in ordenar_por_dependencias(tablas):
+        if t.externa:
+            continue
+        pk = ", ".join(f"`{r.nombre}`" for r in t.restricciones if r.tipo == "p")
+        unicas = ", ".join(f"`{r.nombre}` ({', '.join(r.columnas)})" for r in t.restricciones if r.tipo == "u")
+        checks = ", ".join(f"`{r.nombre}`" for r in t.restricciones
+                           if r.tipo == "c" and check_simple(r.definicion) is not None)
+        fks = "<br>".join(f"`{r.nombre}` ({', '.join(r.columnas)}) → {r.esquema_ref}.{r.tabla_ref} "
+                          f"({accion_al_borrar(r)})" for r in t.fks)
+        out.append(f"| `{t.completo}` | {pk or '—'} | {unicas or '—'} | {checks or '—'} | {fks or '—'} |")
+    return out
 
 
 def a_ascii(texto: str) -> str:

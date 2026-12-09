@@ -101,44 +101,75 @@ def test_exporta_auxiliares_aparte(url_bd, tmp_path):
 
 
 PROHIBIDO_GENERICO = re.compile(
-    r"CREATE SCHEMA|COMMENT ON|CREATE (UNIQUE )?INDEX|DEFAULT|GENERATED|IDENTITY|\bCASE\b|DISTINCT|COALESCE"
-    r"|~|::|\bWHERE\b|\btext\b|jsonb|serial|with time zone", re.IGNORECASE)
+    r"ALTER TABLE|CONSTRAINT|ON DELETE|CREATE SCHEMA|COMMENT ON|CREATE (UNIQUE )?INDEX|DEFAULT|GENERATED|IDENTITY"
+    r"|\bCASE\b|DISTINCT|COALESCE|~|::|\bWHERE\b|\btext\b|jsonb|serial|with time zone", re.IGNORECASE)
 
 
 def _sin_comentarios(texto):
     return "\n".join(l for l in texto.splitlines() if not l.startswith("--"))
 
 
+def _bloques(texto):
+    """{tabla: cuerpo del CREATE TABLE}, en el orden del archivo."""
+    return dict(re.findall(r"CREATE TABLE (\S+) \((.*?)\n\);", texto, re.DOTALL))
+
+
 def test_ddl_generico_para_erwin_73(url_bd, tmp_path):
     eliminar_esquema(url_bd)
     aplicar_esquema(url_bd)
     rutas = {r.relative_to(tmp_path).as_posix(): r for r in exportar(url_bd, tmp_path)}
-    readme = (Path(__file__).resolve().parents[2] / "docs" / "modelo-datos" / "README.md").read_text(encoding="utf-8")
     foraneas = {"dw": 14, "app": 13, "auxiliares": 0}
     for base, n in foraneas.items():
         con = rutas[f"erwin73/{base}_generico.sql"].read_text(encoding="utf-8")
         sin = rutas[f"erwin73/{base}_generico_sin_esquema.sql"].read_text(encoding="utf-8")
         for texto in (con, sin):
+            codigo = _sin_comentarios(texto)
             assert texto.isascii()
-            assert not PROHIBIDO_GENERICO.search(_sin_comentarios(texto)), base
-            assert _sin_comentarios(texto).count("FOREIGN KEY") == n
+            assert not PROHIBIDO_GENERICO.search(codigo), base
+            # Solo CREATE TABLE: todas las restricciones van dentro de la tabla
+            sentencias = [s.strip() for s in codigo.split(";") if s.strip()]
+            assert all(s.startswith("CREATE TABLE ") for s in sentencias)
+            assert codigo.count("FOREIGN KEY") == n
+            # Cada tabla referenciada se crea antes de la que la referencia
+            creadas = []
+            for tabla, cuerpo in _bloques(codigo).items():
+                for padre in re.findall(r"REFERENCES (\S+) \(", cuerpo):
+                    assert padre in creadas or padre == tabla, (base, tabla, padre)
+                creadas.append(tabla)
         assert not re.search(r"(TABLE|REFERENCES) \w+\.", sin)
         assert re.search(r"CREATE TABLE (dw|app|staging)\.", con)
-    dw = rutas["erwin73/dw_generico.sql"].read_text(encoding="utf-8")
-    assert re.search(r"stock\s+numeric\(12,3\)\s+NOT NULL", dw)
-    assert "ADD CONSTRAINT pk_hechos_inventario PRIMARY KEY (fecha_key, producto_key, lote);" in dw
-    assert "ADD CONSTRAINT uq_dim_producto_sku UNIQUE (sku);" in dw
-    assert "CHECK ((ir BETWEEN 0 AND 1))" in dw
-    assert "fecha_carga              timestamp        NOT NULL" in dw
-    app = rutas["erwin73/app_generico.sql"].read_text(encoding="utf-8")
-    assert "REFERENCES dw.dim_producto (producto_key)" in app
-    assert "ON DELETE SET NULL" in app
-    # Las reglas que quedan fuera están documentadas en el README del modelo
-    from merma_etl.modelo import AUXILIARES, generar_ddl_generico, leer_modelo
+    dw = _bloques(rutas["erwin73/dw_generico.sql"].read_text(encoding="utf-8"))
+    assert re.search(r"stock\s+numeric\(12,3\)\s+NOT NULL", dw["dw.hechos_inventario"])
+    assert "PRIMARY KEY (fecha_key, producto_key, lote)" in dw["dw.hechos_inventario"]
+    assert "FOREIGN KEY (fecha_vencimiento_key) REFERENCES dw.dim_tiempo (fecha_key)" in dw["dw.hechos_inventario"]
+    assert "UNIQUE (sku)" in dw["dw.dim_producto"]
+    assert "CHECK ((ir BETWEEN 0 AND 1))" in dw["dw.hechos_riesgo"]
+    assert "fecha_carga              timestamp        NOT NULL" in dw["dw.hechos_ventas"]
+    app = _bloques(rutas["erwin73/app_generico.sql"].read_text(encoding="utf-8"))
+    assert "FOREIGN KEY (producto_key) REFERENCES dw.dim_producto (producto_key)" in app["app.alerta"]
+    assert "FOREIGN KEY (asignada_por) REFERENCES app.usuario (usuario_id)" in app["app.usuario_area"]
+
+
+def test_readme_documenta_restricciones_del_ddl_generico(url_bd):
+    """El README del modelo lista los nombres originales de las restricciones, la regla ON DELETE
+    de cada llave foránea y los CHECK que no van en el DDL genérico."""
+    eliminar_esquema(url_bd)
+    aplicar_esquema(url_bd)
+    from merma_etl.modelo import AUXILIARES, accion_al_borrar, generar_ddl_generico, leer_modelo
+    readme = (Path(__file__).resolve().parents[2] / "docs" / "modelo-datos" / "README.md").read_text(encoding="utf-8")
     for esquemas in (["dw"], ["app"], list(AUXILIARES)):
-        _, fuera = generar_ddl_generico(leer_modelo(url_bd, esquemas), "x")
+        tablas = leer_modelo(url_bd, esquemas)
+        _, fuera = generar_ddl_generico(tablas, "x")
         for _, r in fuera:
             assert f"`{r.nombre}`" in readme, r.nombre
+        for t in tablas:
+            if t.externa:
+                continue
+            for r in t.restricciones:
+                assert f"`{r.nombre}`" in readme, r.nombre
+            for r in t.fks:
+                assert f"`{r.nombre}` ({', '.join(r.columnas)}) → {r.esquema_ref}.{r.tabla_ref} " \
+                       f"({accion_al_borrar(r)})" in readme, r.nombre
 
 
 @pytest.mark.parametrize("tipo,generico", [

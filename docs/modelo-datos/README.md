@@ -90,11 +90,16 @@ La versión del equipo es **CA ERwin Data Modeler 7.3** (2008), que no tiene Pos
 | `app_generico.sql` | 12: las 10 de `app` y las 2 dimensiones de referencia del DW | 5 | 16 de 19 | 13 |
 | `auxiliares_generico.sql` | 8 | 0 | 8 de 8 | 0 |
 
-**Qué contienen:**
-- `CREATE TABLE` con tipos estándar;
-- `PRIMARY KEY`, `UNIQUE`, `FOREIGN KEY` (con `ON DELETE CASCADE` o `SET NULL` donde la base lo tiene) y los `CHECK` simples, todos con `ALTER TABLE`.
+**Qué contienen:** solo sentencias `CREATE TABLE`, una por tabla, con:
+- las columnas, con tipos estándar y `NULL` / `NOT NULL`;
+- al final de la lista de columnas, como restricciones de tabla, `PRIMARY KEY (…)`, `UNIQUE (…)`, los `CHECK (…)` simples y `FOREIGN KEY (…) REFERENCES tabla (…)`.
+
+Las tablas van en orden de dependencia: cada tabla referenciada se crea antes de la que la referencia, por ejemplo `dim_tiempo` antes de `hechos_inventario` y `etl_ejecucion` antes de `etl_archivo`.
+
+No hay ningún `ALTER TABLE`. La primera versión ponía las restricciones con `ALTER TABLE … ADD CONSTRAINT`, y erwin 7.3 la rechazó con *Unable to parse PRIMARY*. Por compatibilidad con ese *parser*, las restricciones tampoco llevan nombre (`CONSTRAINT nombre`) ni `ON DELETE`. Sus nombres originales y las reglas al borrar están más abajo, en [Nombres originales de las restricciones y reglas ON DELETE](#nombres-originales-de-las-restricciones-y-reglas-on-delete).
 
 **Qué no contienen**, porque erwin 7.3 con ODBC/Generic no los interpreta:
+- nombres de restricción ni `ON DELETE` (ver la sección indicada arriba);
 - `CREATE SCHEMA` ni `COMMENT ON`: la descripción de cada tabla va como comentario `--` sobre su `CREATE TABLE`, y las de las columnas están en los diccionarios;
 - valores por defecto (`DEFAULT now()`, `DEFAULT 'pendiente'`, …), que están en los diccionarios;
 - índices: los 8 del DW, los 6 de `app`, incluidos el índice único parcial `uq_alerta_automatica` y el parcial `ix_alerta_sin_atender`, y el de `monitoreo`;
@@ -161,6 +166,64 @@ Siguen vigentes en la base y hay que documentarlas en el informe como reglas imp
 
 La definición exacta de cada una está en la sección *Reglas de validación* de cada tabla en `diccionario_dw.md` y `diccionario_app.md`. En erwin 7.3 se pueden agregar a mano en Table Properties → *Check Constraint* (o *Validation Rule*), como texto, si quieren que aparezcan en el modelo.
 
+### Nombres originales de las restricciones y reglas ON DELETE
+
+En los DDL genéricos las restricciones no tienen nombre ni regla al borrar. Estos son sus nombres en la base, en el mismo orden en que aparecen dentro de cada `CREATE TABLE`, y la regla `ON DELETE` de cada llave foránea, para el informe:
+
+- **`NO ACTION`**: la base no deja borrar el padre mientras tenga hijos. Es lo que PostgreSQL aplica cuando no se declara otra regla, y en erwin es *Restrict* o *No Action*.
+- **`CASCADE`**: al borrar el padre se borran sus hijos.
+- **`SET NULL`**: al borrar el padre, la columna del hijo queda vacía.
+
+Las 6 relaciones con `CASCADE` o `SET NULL` están todas en `app`:
+- `usuario_area` → `usuario` y → `categoria`;
+- `asignada_por` → `usuario`;
+- `umbral_riesgo` → `categoria`;
+- `etl_archivo` → `etl_ejecucion`;
+- `etl_rechazo` → `etl_ejecucion`.
+
+Las 14 del DW son `NO ACTION`.
+
+**DW:**
+
+| Tabla | PK | Únicas | CHECK (en el DDL genérico) | Llaves foráneas → padre (ON DELETE) |
+|---|---|---|---|---|
+| `dw.dim_tiempo` | `pk_dim_tiempo` | `uq_dim_tiempo_fecha` (fecha) | `ck_dim_tiempo_anio`, `ck_dim_tiempo_dia`, `ck_dim_tiempo_dia_semana`, `ck_dim_tiempo_key`, `ck_dim_tiempo_mes`, `ck_dim_tiempo_semana`, `ck_dim_tiempo_trimestre` | — |
+| `dw.dim_producto` | `pk_dim_producto` | `uq_dim_producto_sku` (sku) | `ck_dim_producto_anticipacion`, `ck_dim_producto_costo`, `ck_dim_producto_dias_propios`, `ck_dim_producto_dias_vigentes`, `ck_dim_producto_fechas`, `ck_dim_producto_origen`, `ck_dim_producto_origen_dias`, `ck_dim_producto_origen_dias_con_dias`, `ck_dim_producto_unidad` | — |
+| `dw.dim_motivo` | `pk_dim_motivo` | `uq_dim_motivo_codigo` (codigo) | — | — |
+| `dw.hechos_inventario` | `pk_hechos_inventario` | — | `ck_inventario_stock`, `ck_inventario_vencimiento` | `fk_inventario_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_inventario_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION)<br>`fk_inventario_vencimiento` (fecha_vencimiento_key) → dw.dim_tiempo (NO ACTION) |
+| `dw.hechos_ventas` | `pk_hechos_ventas` | — | `ck_ventas_unidades` | `fk_ventas_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_ventas_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION) |
+| `dw.hechos_merma` | `pk_hechos_merma` | `uq_hechos_merma_folio` (folio) | `ck_merma_cantidad`, `ck_merma_costo` | `fk_merma_motivo` (motivo_key) → dw.dim_motivo (NO ACTION)<br>`fk_merma_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_merma_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION) |
+| `dw.hechos_riesgo` | `pk_hechos_riesgo` | — | `ck_riesgo_anticipacion`, `ck_riesgo_dc`, `ck_riesgo_dias_vpd`, `ck_riesgo_estado`, `ck_riesgo_ir`, `ck_riesgo_stock`, `ck_riesgo_umbrales`, `ck_riesgo_ur`, `ck_riesgo_vpd` | `fk_riesgo_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_riesgo_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION)<br>`fk_riesgo_vencimiento` (fecha_vencimiento_key) → dw.dim_tiempo (NO ACTION) |
+| `dw.hechos_riesgo_lote` | `pk_hechos_riesgo_lote` | — | `ck_riesgo_lote_cuadre`, `ck_riesgo_lote_stock`, `ck_riesgo_lote_ur`, `ck_riesgo_lote_vendibles` | `fk_riesgo_lote_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_riesgo_lote_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION)<br>`fk_riesgo_lote_vencimiento` (fecha_vencimiento_key) → dw.dim_tiempo (NO ACTION) |
+
+**Aplicación:**
+
+| Tabla | PK | Únicas | CHECK (en el DDL genérico) | Llaves foráneas → padre (ON DELETE) |
+|---|---|---|---|---|
+| `app.rol` | `rol_pkey` | `rol_nombre_key` (nombre) | — | — |
+| `app.usuario` | `usuario_pkey` | `usuario_email_key` (email), `usuario_username_key` (username) | — | `usuario_rol_id_fkey` (rol_id) → app.rol (NO ACTION) |
+| `app.categoria` | `categoria_pkey` | `categoria_codigo_key` (codigo) | `categoria_dias_anticipacion_check`, `categoria_dias_vpd_check` | — |
+| `app.usuario_area` | `pk_usuario_area` | — | — | `usuario_area_asignada_por_fkey` (asignada_por) → app.usuario (SET NULL)<br>`usuario_area_categoria_id_fkey` (categoria_id) → app.categoria (CASCADE)<br>`usuario_area_usuario_id_fkey` (usuario_id) → app.usuario (CASCADE) |
+| `app.umbral_riesgo` | `umbral_riesgo_pkey` | — | `umbral_orden` | `umbral_riesgo_actualizado_por_fkey` (actualizado_por) → app.usuario (NO ACTION)<br>`umbral_riesgo_categoria_id_fkey` (categoria_id) → app.categoria (CASCADE) |
+| `app.alerta` | `alerta_pkey` | — | `alerta_estado_check`, `alerta_indice_riesgo_check`, `alerta_unidades_riesgo_check`, `ck_alerta_accion`, `ck_alerta_atencion`, `ck_alerta_instruccion`, `ck_alerta_jefatura`, `ck_alerta_lote`, `ck_alerta_origen`, `ck_alerta_unidades_accion`, `ck_alerta_unidades_con_accion` | `alerta_usuario_id_fkey` (usuario_id) → app.usuario (NO ACTION)<br>`fk_alerta_enviada_por` (enviada_por) → app.usuario (NO ACTION)<br>`fk_alerta_producto` (producto_key) → dw.dim_producto (NO ACTION)<br>`fk_alerta_tiempo` (fecha_key) → dw.dim_tiempo (NO ACTION) |
+| `app.registro_acceso` | `registro_acceso_pkey` | — | — | `registro_acceso_usuario_id_fkey` (usuario_id) → app.usuario (NO ACTION) |
+| `app.etl_ejecucion` | `etl_ejecucion_pkey` | — | `etl_ejecucion_estado_check`, `etl_ejecucion_origen_check` | — |
+| `app.etl_archivo` | `etl_archivo_pkey` | `etl_archivo_hash_sha256_key` (hash_sha256) | — | `etl_archivo_ejecucion_id_fkey` (ejecucion_id) → app.etl_ejecucion (CASCADE) |
+| `app.etl_rechazo` | `etl_rechazo_pkey` | — | — | `etl_rechazo_ejecucion_id_fkey` (ejecucion_id) → app.etl_ejecucion (CASCADE) |
+
+**Auxiliares:**
+
+| Tabla | PK | Únicas | CHECK (en el DDL genérico) | Llaves foráneas → padre (ON DELETE) |
+|---|---|---|---|---|
+| `staging.calendario_retiro` | — | — | — | — |
+| `staging.productos` | — | — | — | — |
+| `staging.stock` | — | — | — | — |
+| `staging.ventas` | — | — | — | — |
+| `staging.merma` | — | — | — | — |
+| `simulacion.parametro` | `pk_simulacion_parametro` | — | `ck_simulacion_parametro_fechas`, `ck_simulacion_parametro_unico` | — |
+| `simulacion.producto` | `pk_simulacion_producto` | — | `ck_simulacion_producto_demanda`, `ck_simulacion_producto_origen`, `ck_simulacion_producto_ut`, `ck_simulacion_producto_vida` | — |
+| `monitoreo.verificacion_salud` | `pk_verificacion_salud` | — | `ck_verificacion_salud_codigo`, `ck_verificacion_salud_ms` | — |
+
 ### Importar en erwin 7.3 (ODBC/Generic)
 
 Repitan estos pasos tres veces, con `erwin73\dw_generico.sql`, `erwin73\app_generico.sql` y `erwin73\auxiliares_generico.sql`:
@@ -179,10 +242,11 @@ Repitan estos pasos tres veces, con `erwin73\dw_generico.sql`, `erwin73\app_gene
 4. **Next** o **Finish**. Al terminar, comprueben los totales de la tabla de arriba: tablas, relaciones y llaves únicas, que erwin muestra como *Alternate Keys*.
 5. **Si erwin marca un error de sintaxis**, anoten la línea y, en este orden:
    - **con el punto del nombre** (`dw.dim_producto`): usen el archivo `…_sin_esquema.sql`;
-   - **en `ON DELETE CASCADE` o `ON DELETE SET NULL`**: quiten esa cláusula del script y fijen la regla en la relación (Relationship Properties → *RI Actions*, *Parent Delete*: *Cascade* o *Set Null*);
    - **en `boolean` o `varchar(4000)`**: vean la nota después de la tabla de equivalencias;
-   - **en un `CHECK`**: comenten la línea con `--` y anoten la regla junto a las que quedaron fuera.
+   - **en un `CHECK`**: borren esa línea del `CREATE TABLE` (si era la última de la lista, borren también la coma de la línea anterior) y anoten la regla junto a las que quedaron fuera.
 6. **Revisen las relaciones**, igual que en los pasos 2 a 4 de la sección siguiente. En `app`, las dos dimensiones del DW (`dim_producto` y `dim_tiempo`) aparecen solo con su llave: denles un color gris claro y una nota que diga que son del DW.
+7. **Reglas al borrar.** En `app`, abran cada relación con regla `CASCADE` o `SET NULL` de la tabla de [nombres originales](#nombres-originales-de-las-restricciones-y-reglas-on-delete) (doble clic en la línea → *RI Actions*) y fijen *Parent Delete* en **Cascade** o **Set Null**. Son 6 relaciones; las demás quedan en *Restrict* / *No Action*, como en la base.
+8. **Nombres de las restricciones (opcional).** erwin les pone nombres propios a las restricciones sin nombre. Si quieren que el modelo muestre los de la base, cámbienlos en las propiedades de cada llave (*Key Group*), relación o regla, según la tabla de nombres originales.
 
 Después sigan con los pasos 5 a 8 de la sección siguiente, con estas diferencias en erwin 7.3:
 - **Notación IE:** **Model → Model Properties → Notation**.

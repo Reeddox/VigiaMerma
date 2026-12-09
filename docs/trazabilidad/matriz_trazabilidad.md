@@ -1,12 +1,12 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 19:36 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 19:47 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 559 · aprobadas 559 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 560 · aprobadas 560 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 270 | 0 | 0 |
+| `datos` | 271 | 0 | 0 |
 | `api` | 81 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
@@ -45,7 +45,7 @@ Generada el 09-12-2026 19:36 (hora de Chile) con `python herramientas/trazabilid
 | RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 60 | 60/60 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-12 | Registrar una bitácora de cada ejecución del ETL. | Cada ejecución registra fecha, estado, registros procesados, rechazados y errores. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 12 | 12/12 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Jefa de Departamento |
-| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 48 | 48/48 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
+| RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 49 | 49/49 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-15 | Dimensión de productos con su categoría y características. | Es posible consultar cualquier producto con su categoría y su criterio de retiro. | 2 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-16 | Dimensión de tiempo por día, semana, mes y año. | Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-17 | Stock diario en una tabla de hechos de inventario. | Para un producto y una fecha existe su stock registrado. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
@@ -336,6 +336,7 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((stock >= (0)::numeric))-CHECK ((stock >= 0))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[CHECK ((unidad_medida = ANY (ARRAY['UN'::bpchar, 'KG'::bpchar])))-CHECK ((unidad_medida IN ('UN', 'KG')))]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_expresiones_legibles[entrada3-CHECK (((origen) IN ('real', 'simulado')))]`
+- ✅ `datos/tests/test_exportar_modelo.py` · `test_readme_documenta_restricciones_del_ddl_generico` — El README del modelo lista los nombres originales de las restricciones, la regla ON DELETE
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_tipo_sin_equivalencia_falla`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[boolean-boolean]`
 - ✅ `datos/tests/test_exportar_modelo.py` · `test_tipos_genericos[char(64)-char(64)]`

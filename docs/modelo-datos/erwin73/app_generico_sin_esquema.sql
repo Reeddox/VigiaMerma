@@ -3,24 +3,31 @@
 -- La base real es PostgreSQL: el DDL completo esta en docs/modelo-datos/app_erwin.sql.
 -- Diferencias con el: tipos estandar (ver la tabla de equivalencias en docs/modelo-datos/README.md),
 -- sin valores por defecto, indices, comentarios ni columnas calculadas, y solo los CHECK simples.
--- Las reglas que quedaron fuera estan listadas en docs/modelo-datos/README.md.
+-- Las restricciones van dentro de cada CREATE TABLE, sin nombre y sin ON DELETE (el parser de
+-- erwin 7.3 no acepta ALTER TABLE ... ADD CONSTRAINT). Sus nombres originales, las reglas
+-- ON DELETE y los CHECK que quedaron fuera estan en docs/modelo-datos/README.md.
+-- Las tablas van en orden: cada tabla referenciada se crea antes de la que la referencia.
 -- Nombres sin el esquema como prefijo, por si erwin 7.3 no acepta el punto.
 
 -- Entidad del esquema dw, solo con su llave (ver dw_generico.sql)
 CREATE TABLE dim_tiempo (
-    fecha_key                integer          NOT NULL
+    fecha_key                integer          NOT NULL,
+    PRIMARY KEY (fecha_key)
 );
 
 -- Entidad del esquema dw, solo con su llave (ver dw_generico.sql)
 CREATE TABLE dim_producto (
-    producto_key             integer          NOT NULL
+    producto_key             integer          NOT NULL,
+    PRIMARY KEY (producto_key)
 );
 
 -- Roles de la aplicacion: operativo (personal de sala), jefatura y administrador. Definen que puede ver y hacer cada usuario.
 CREATE TABLE rol (
     rol_id                   smallint         NOT NULL,
     nombre                   varchar(30)      NOT NULL,
-    descripcion              varchar(4000)    NULL
+    descripcion              varchar(4000)    NULL,
+    PRIMARY KEY (rol_id),
+    UNIQUE (nombre)
 );
 
 -- Usuarios de la aplicacion y de la API. Un usuario inactivo no puede iniciar sesion, y su sesion abierta deja de valer.
@@ -33,15 +40,11 @@ CREATE TABLE usuario (
     rol_id                   smallint         NOT NULL,
     activo                   boolean          NOT NULL,
     creado_en                timestamp        NOT NULL,
-    ultimo_acceso            timestamp        NULL
-);
-
--- Areas (categorias) de cada usuario. El operario omnicanal tiene una fila por cada categoria.
-CREATE TABLE usuario_area (
-    usuario_id               integer          NOT NULL,
-    categoria_id             smallint         NOT NULL,
-    asignada_por             integer          NULL,
-    asignada_en              timestamp        NOT NULL
+    ultimo_acceso            timestamp        NULL,
+    PRIMARY KEY (usuario_id),
+    UNIQUE (email),
+    UNIQUE (username),
+    FOREIGN KEY (rol_id) REFERENCES rol (rol_id)
 );
 
 -- Categorias (areas) de productos perecibles, con su calendario de retiro y el periodo n de la VPD. Se unen con el DW por la llave de negocio codigo = dw.dim_producto.categoria_codigo.
@@ -52,7 +55,23 @@ CREATE TABLE categoria (
     dias_anticipacion        integer          NOT NULL,
     dias_vpd                 integer          NOT NULL,
     activo                   boolean          NOT NULL,
-    actualizado_en           timestamp        NOT NULL
+    actualizado_en           timestamp        NOT NULL,
+    PRIMARY KEY (categoria_id),
+    UNIQUE (codigo),
+    CHECK ((dias_anticipacion >= 0)),
+    CHECK ((dias_vpd BETWEEN 1 AND 90))
+);
+
+-- Areas (categorias) de cada usuario. El operario omnicanal tiene una fila por cada categoria.
+CREATE TABLE usuario_area (
+    usuario_id               integer          NOT NULL,
+    categoria_id             smallint         NOT NULL,
+    asignada_por             integer          NULL,
+    asignada_en              timestamp        NOT NULL,
+    PRIMARY KEY (usuario_id, categoria_id),
+    FOREIGN KEY (asignada_por) REFERENCES usuario (usuario_id),
+    FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id)
 );
 
 -- IR < medio -> bajo; medio <= IR < alto -> medio; IR >= alto -> alto
@@ -61,7 +80,11 @@ CREATE TABLE umbral_riesgo (
     umbral_medio             numeric(4,3)     NOT NULL,
     umbral_alto              numeric(4,3)     NOT NULL,
     actualizado_en           timestamp        NOT NULL,
-    actualizado_por          integer          NULL
+    actualizado_por          integer          NULL,
+    PRIMARY KEY (categoria_id),
+    CHECK (((umbral_medio > 0) AND (umbral_medio < umbral_alto) AND (umbral_alto <= 1))),
+    FOREIGN KEY (actualizado_por) REFERENCES usuario (usuario_id),
+    FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id)
 );
 
 -- Alertas de productos en riesgo: las crea el ETL cuando el nivel es alto (automaticas) o las envia la jefatura con una instruccion (RF-39). El personal las revisa y las atiende registrando la accion (RF-41).
@@ -84,7 +107,23 @@ CREATE TABLE alerta (
     accion                   varchar(12)      NULL,
     unidades_accion          numeric(12,3)    NULL,
     comentario_atencion      varchar(4000)    NULL,
-    atendida_en              timestamp        NULL
+    atendida_en              timestamp        NULL,
+    PRIMARY KEY (alerta_id),
+    CHECK ((estado IN ('pendiente', 'revisada', 'atendida'))),
+    CHECK ((indice_riesgo BETWEEN 0 AND 1)),
+    CHECK ((unidades_riesgo >= 0)),
+    CHECK ((accion IN ('retiro', 'rebaja', 'reubicacion', 'sin_accion'))),
+    CHECK (((estado = 'atendida') OR ((accion IS NULL) AND (unidades_accion IS NULL) AND (comentario_atencion IS NULL)))),
+    CHECK ((instruccion IN ('retirar', 'rebajar', 'reubicar', 'revisar'))),
+    CHECK (((origen <> 'jefatura') OR (instruccion IS NOT NULL))),
+    CHECK (((lote IS NULL) OR (instruccion IS NOT NULL))),
+    CHECK ((origen IN ('automatica', 'jefatura'))),
+    CHECK ((unidades_accion >= 0)),
+    CHECK (((unidades_accion IS NULL) OR (accion IS NOT NULL))),
+    FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id),
+    FOREIGN KEY (enviada_por) REFERENCES usuario (usuario_id),
+    FOREIGN KEY (producto_key) REFERENCES dim_producto (producto_key),
+    FOREIGN KEY (fecha_key) REFERENCES dim_tiempo (fecha_key)
 );
 
 -- Intentos de inicio de sesion en la API (exitosos y fallidos)
@@ -95,7 +134,9 @@ CREATE TABLE registro_acceso (
     usuario_id               integer          NULL,
     exito                    boolean          NOT NULL,
     ip                       varchar(45)      NULL,
-    agente                   varchar(4000)    NULL
+    agente                   varchar(4000)    NULL,
+    PRIMARY KEY (acceso_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id)
 );
 
 -- Bitacora del ETL (RF-12): una fila por ejecucion, con su estado y totales. Resumen en app.v_bitacora_etl.
@@ -115,7 +156,10 @@ CREATE TABLE etl_ejecucion (
     fecha_calculo            date             NULL,
     productos_evaluados      integer          NOT NULL,
     alertas_generadas        integer          NOT NULL,
-    mensaje                  varchar(4000)    NULL
+    mensaje                  varchar(4000)    NULL,
+    PRIMARY KEY (ejecucion_id),
+    CHECK ((estado IN ('en_curso', 'exitoso', 'con_rechazos', 'con_errores', 'fallido'))),
+    CHECK ((origen IN ('manual', 'programada')))
 );
 
 -- Archivos procesados por el ETL: una fila por archivo cargado, con su hash para no cargarlo dos veces (RF-13).
@@ -129,7 +173,10 @@ CREATE TABLE etl_archivo (
     filas_validas            integer          NOT NULL,
     filas_rechazadas         integer          NOT NULL,
     filas_insertadas         integer          NOT NULL,
-    procesado_en             timestamp        NOT NULL
+    procesado_en             timestamp        NOT NULL,
+    PRIMARY KEY (archivo_id),
+    UNIQUE (hash_sha256),
+    FOREIGN KEY (ejecucion_id) REFERENCES etl_ejecucion (ejecucion_id)
 );
 
 -- Registros rechazados por el ETL (RF-10, RF-11): una fila por registro con su motivo, o por archivo si no se pudo leer.
@@ -140,59 +187,7 @@ CREATE TABLE etl_rechazo (
     tipo                     varchar(20)      NOT NULL,
     fila                     integer          NULL,
     motivo                   varchar(4000)    NOT NULL,
-    datos                    varchar(4000)    NULL
+    datos                    varchar(4000)    NULL,
+    PRIMARY KEY (rechazo_id),
+    FOREIGN KEY (ejecucion_id) REFERENCES etl_ejecucion (ejecucion_id)
 );
-
--- Llaves primarias
-ALTER TABLE dim_tiempo ADD CONSTRAINT pk_dim_tiempo PRIMARY KEY (fecha_key);
-ALTER TABLE dim_producto ADD CONSTRAINT pk_dim_producto PRIMARY KEY (producto_key);
-ALTER TABLE rol ADD CONSTRAINT rol_pkey PRIMARY KEY (rol_id);
-ALTER TABLE usuario ADD CONSTRAINT usuario_pkey PRIMARY KEY (usuario_id);
-ALTER TABLE usuario_area ADD CONSTRAINT pk_usuario_area PRIMARY KEY (usuario_id, categoria_id);
-ALTER TABLE categoria ADD CONSTRAINT categoria_pkey PRIMARY KEY (categoria_id);
-ALTER TABLE umbral_riesgo ADD CONSTRAINT umbral_riesgo_pkey PRIMARY KEY (categoria_id);
-ALTER TABLE alerta ADD CONSTRAINT alerta_pkey PRIMARY KEY (alerta_id);
-ALTER TABLE registro_acceso ADD CONSTRAINT registro_acceso_pkey PRIMARY KEY (acceso_id);
-ALTER TABLE etl_ejecucion ADD CONSTRAINT etl_ejecucion_pkey PRIMARY KEY (ejecucion_id);
-ALTER TABLE etl_archivo ADD CONSTRAINT etl_archivo_pkey PRIMARY KEY (archivo_id);
-ALTER TABLE etl_rechazo ADD CONSTRAINT etl_rechazo_pkey PRIMARY KEY (rechazo_id);
-
--- Llaves unicas (llaves de negocio)
-ALTER TABLE rol ADD CONSTRAINT rol_nombre_key UNIQUE (nombre);
-ALTER TABLE usuario ADD CONSTRAINT usuario_email_key UNIQUE (email);
-ALTER TABLE usuario ADD CONSTRAINT usuario_username_key UNIQUE (username);
-ALTER TABLE categoria ADD CONSTRAINT categoria_codigo_key UNIQUE (codigo);
-ALTER TABLE etl_archivo ADD CONSTRAINT etl_archivo_hash_sha256_key UNIQUE (hash_sha256);
-
--- Reglas de validacion (CHECK simples)
-ALTER TABLE categoria ADD CONSTRAINT categoria_dias_anticipacion_check CHECK ((dias_anticipacion >= 0));
-ALTER TABLE categoria ADD CONSTRAINT categoria_dias_vpd_check CHECK ((dias_vpd BETWEEN 1 AND 90));
-ALTER TABLE umbral_riesgo ADD CONSTRAINT umbral_orden CHECK (((umbral_medio > 0) AND (umbral_medio < umbral_alto) AND (umbral_alto <= 1)));
-ALTER TABLE alerta ADD CONSTRAINT alerta_estado_check CHECK ((estado IN ('pendiente', 'revisada', 'atendida')));
-ALTER TABLE alerta ADD CONSTRAINT alerta_indice_riesgo_check CHECK ((indice_riesgo BETWEEN 0 AND 1));
-ALTER TABLE alerta ADD CONSTRAINT alerta_unidades_riesgo_check CHECK ((unidades_riesgo >= 0));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_accion CHECK ((accion IN ('retiro', 'rebaja', 'reubicacion', 'sin_accion')));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_atencion CHECK (((estado = 'atendida') OR ((accion IS NULL) AND (unidades_accion IS NULL) AND (comentario_atencion IS NULL))));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_instruccion CHECK ((instruccion IN ('retirar', 'rebajar', 'reubicar', 'revisar')));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_jefatura CHECK (((origen <> 'jefatura') OR (instruccion IS NOT NULL)));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_lote CHECK (((lote IS NULL) OR (instruccion IS NOT NULL)));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_origen CHECK ((origen IN ('automatica', 'jefatura')));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_unidades_accion CHECK ((unidades_accion >= 0));
-ALTER TABLE alerta ADD CONSTRAINT ck_alerta_unidades_con_accion CHECK (((unidades_accion IS NULL) OR (accion IS NOT NULL)));
-ALTER TABLE etl_ejecucion ADD CONSTRAINT etl_ejecucion_estado_check CHECK ((estado IN ('en_curso', 'exitoso', 'con_rechazos', 'con_errores', 'fallido')));
-ALTER TABLE etl_ejecucion ADD CONSTRAINT etl_ejecucion_origen_check CHECK ((origen IN ('manual', 'programada')));
-
--- Relaciones (llaves foraneas)
-ALTER TABLE usuario ADD CONSTRAINT usuario_rol_id_fkey FOREIGN KEY (rol_id) REFERENCES rol (rol_id);
-ALTER TABLE usuario_area ADD CONSTRAINT usuario_area_asignada_por_fkey FOREIGN KEY (asignada_por) REFERENCES usuario (usuario_id) ON DELETE SET NULL;
-ALTER TABLE usuario_area ADD CONSTRAINT usuario_area_categoria_id_fkey FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id) ON DELETE CASCADE;
-ALTER TABLE usuario_area ADD CONSTRAINT usuario_area_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id) ON DELETE CASCADE;
-ALTER TABLE umbral_riesgo ADD CONSTRAINT umbral_riesgo_actualizado_por_fkey FOREIGN KEY (actualizado_por) REFERENCES usuario (usuario_id);
-ALTER TABLE umbral_riesgo ADD CONSTRAINT umbral_riesgo_categoria_id_fkey FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id) ON DELETE CASCADE;
-ALTER TABLE alerta ADD CONSTRAINT alerta_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id);
-ALTER TABLE alerta ADD CONSTRAINT fk_alerta_enviada_por FOREIGN KEY (enviada_por) REFERENCES usuario (usuario_id);
-ALTER TABLE alerta ADD CONSTRAINT fk_alerta_producto FOREIGN KEY (producto_key) REFERENCES dim_producto (producto_key);
-ALTER TABLE alerta ADD CONSTRAINT fk_alerta_tiempo FOREIGN KEY (fecha_key) REFERENCES dim_tiempo (fecha_key);
-ALTER TABLE registro_acceso ADD CONSTRAINT registro_acceso_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id);
-ALTER TABLE etl_archivo ADD CONSTRAINT etl_archivo_ejecucion_id_fkey FOREIGN KEY (ejecucion_id) REFERENCES etl_ejecucion (ejecucion_id) ON DELETE CASCADE;
-ALTER TABLE etl_rechazo ADD CONSTRAINT etl_rechazo_ejecucion_id_fkey FOREIGN KEY (ejecucion_id) REFERENCES etl_ejecucion (ejecucion_id) ON DELETE CASCADE;
