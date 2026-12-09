@@ -39,6 +39,8 @@ def test_lee_solo_los_seleccionados_y_conserva_ceros(seleccion_simulada):  # RF-
 def test_completa_pescados_y_congelados_y_conserva_los_controles(mixta):  # RF-42
     carpeta, p = mixta
     assert p["productos_por_area"]["pescados"] == p["productos_por_area"]["congelados"] == gm.MINIMO_POR_AREA
+    for prefijo, nombres in gm.RELLENO.values():     # alcanzan los nombres para el mínimo, sin repetir
+        assert len(set(nombres)) == len(nombres) >= gm.MINIMO_POR_AREA
     productos = _productos(carpeta)
     assert {"20999999", "20999998"} <= set(productos.index)
     assert (productos["origen"] == "real").sum() == 11

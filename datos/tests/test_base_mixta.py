@@ -49,7 +49,7 @@ def test_carga_mixta_sin_rechazos(bd):  # RF-42
     assert resumen.estado == "exitoso" and resumen.registros_rechazados == 0
     assert resumen.fecha_calculo == CALCULO
     origen = dict(_todos(url, "SELECT origen, count(*) FROM dw.dim_producto GROUP BY origen"))
-    assert origen == p["productos_por_origen"] == {"real": 11, "simulado": 17}
+    assert origen == p["productos_por_origen"] == {"real": 11, "simulado": 2 * gm.MINIMO_POR_AREA + 1}
     assert _uno(url, "SELECT ean FROM dw.dim_producto WHERE sku = '30000001'")[0] == "0780000000017"
 
 
@@ -84,7 +84,7 @@ def test_historial_completo_en_la_carga_mixta(bd):  # RF-21
     url = bd[0]
     estados = _todos(url, "SELECT estado_calculo, count(*), bool_and(dias_historial = dias_vpd)::text "
                           "FROM dw.hechos_riesgo WHERE fecha_key = %s GROUP BY 1", (FK,))
-    assert estados == [("completo", 28, "true")]
+    assert estados == [("completo", 12 + 2 * gm.MINIMO_POR_AREA, "true")]
 
 
 def _alerta(conn, sku, fecha_key, atendida_en, accion="retiro", unidades=1, creada_en=None) -> int:
@@ -192,7 +192,7 @@ def test_estados_parcial_y_sin_historial(bd, dia_siguiente):  # RF-21, RF-36
         # Sin historial: indicadores vacíos, fuera de v_riesgo y sin alertas
         assert _uno(url, """SELECT count(*), count(vpd), count(ur), count(ir), count(nivel),
                                    min(estado_calculo) FROM dw.hechos_riesgo WHERE fecha_key = %s""",
-                    (fk_s,)) == (28, 0, 0, 0, 0, "sin_historial")
+                    (fk_s,)) == (12 + 2 * gm.MINIMO_POR_AREA, 0, 0, 0, 0, "sin_historial")
         assert _uno(url, "SELECT count(*) FROM dw.v_riesgo WHERE fecha_key = %s", (fk_s,))[0] == 0
         assert _uno(url, "SELECT count(*) FROM app.alerta WHERE fecha_key = %s", (fk_s,))[0] == 0
         # La regla de la base: solo sin_historial puede dejar los indicadores vacíos

@@ -242,7 +242,7 @@ Los días de anticipación por categoría y los umbrales (medio 0,25; alto 0,50)
 | SKU, EAN, descripción y área | Stock por lote, ventas, reposición y merma día a día |
 | Unidades vendidas en el período de referencia (solo como **peso** para repartir la venta del área) | Volumen de venta del área (promedio de la categoría en el generador de prueba) |
 | Unidad de transporte (UT, unidades por caja) | Costo unitario (dentro del rango del área) y vida útil |
-| Días de anticipación y tipo de retiro de la tabla de retiro (`origen_dias`: `tabla` o `respaldo`) | Productos de relleno de pescados (`9007…`) y congelados (`9009…`), hasta 8 por área |
+| Días de anticipación y tipo de retiro de la tabla de retiro (`origen_dias`: `tabla` o `respaldo`) | Productos de relleno de pescados (`9007…`) y congelados (`9009…`), hasta 15 por área |
 | | Los 2 productos de control (`20999999` y `20999998`), con sus 3 días explícitos |
 
 **Los datos reales no entran al repositorio.** La selección (`seleccion_productos.xlsx`, filas con `seleccionado = si`), el script que la arma y los archivos generados quedan en una carpeta fuera del repo. Las pruebas usan una selección inventada (`tests/conftest.py`).
@@ -265,35 +265,37 @@ Además de los archivos de entrada, escribe dos archivos de apoyo, que el ETL no
 - `simulacion_productos.csv`: demanda, vida útil, UT y sobrepedido de cada producto; lo usa el modo diario.
 - `parametros_generacion.json`: semilla, período, días por área, huella SHA-256 de la selección, productos por área y origen, y los resultados esperados de los controles.
 
-**Selección definitiva.** `seleccion_productos.xlsx` es la propuesta inicial con las correcciones que validó la tienda:
+**Selección actual (v2, 200 productos reales).** `seleccion_productos.xlsx` parte de la propuesta inicial, con las correcciones que validó la tienda:
 - los postres tipo gelatina, las jaleas y los postres de leche de proveedor van a lácteos, fila «Postres» (5 días); el mote con huesillos queda en platos preparados (3 días);
 - las tortas de marca propia elaboradas por un proveedor usan «Productos refrigerados proveedor» (2 días);
 - el pan pre horneado que se termina en la tienda sigue fuera del cálculo por fecha («Pan horneado en tienda», 4 horas de exhibición);
+- corrección del equipo: el taco crunchy y la tortilla de arroz usan la fila «Tostaditas, pan rallado, tortillas y burritos» (10 días), como las tortillas de maíz, y no el respaldo de panadería;
 - quedan como supuestos no confirmados la vida útil menor a 90 días del cerdo al vacío (3 días) y los 10 días de barquillos, galletas, waffles y pan de pascua.
 
-Resultado en la base local con la selección definitiva (88 productos: 70 reales y 18 simulados):
+Reglas de la selección:
+- carnes, panadería y platos preparados aportan **todos** sus productos utilizables;
+- los demás hasta completar 200 se reparten entre lácteos, quesos, pastelería y frutas y verduras en proporción a sus utilizables, priorizando por unidades vendidas;
+- los 70 productos de la primera selección (v1, revisada con la tienda) se mantienen, y los 130 nuevos quedan marcados «Agregado sin revisión»;
+- pescados y congelados no están en el archivo de la sucursal: tienen 15 productos simulados cada uno.
 
-```
-Ejecución 1: exitoso
-  archivos procesados 275, omitidos (ya cargados) 0
-  registros leídos 18723, válidos 18723, rechazados 0, nuevos 18722, ya existentes 1
-  índice al 2026-12-01: 88 productos, 14 en riesgo alto
-```
+La v1 (70 reales y 18 simulados) queda guardada como `seleccion_productos_v1.xlsx` en la carpeta privada.
+
+Resultado en la base local (232 productos: 200 reales, 30 simulados y 2 de control), con 0 rechazos en la carga histórica (49.564 registros) y en la puesta al día hasta el 08-12. Niveles del último cálculo (09-12-2026):
 
 | Área | Reales | Simulados | Alto | Medio | Bajo |
 |---|---|---|---|---|---|
-| Lácteos | 11 | 2 (controles) | 0 | 2 | 11 |
-| Quesos | 10 | — | 1 | 1 | 8 |
-| Panadería | 10 | — | 1 | 2 | 7 |
-| Pastelería | 10 | — | 4 | 1 | 5 |
-| Platos preparados | 9 | — | 2 | 4 | 3 |
-| Carnes | 10 | — | 3 | 2 | 5 |
-| Pescados | — | 8 | 3 | 3 | 2 |
-| Frutas y verduras | 10 | — | 0 | 4 | 6 |
-| Congelados | — | 8 | 0 | 0 | 8 |
-| **Total** | **70** | **18** | **14** | **19** | **55** |
+| Lácteos | 35 | 2 (controles) | 0 | 1 | 36 |
+| Quesos | 32 | — | 3 | 2 | 27 |
+| Panadería | 26 | — | 7 | 8 | 11 |
+| Pastelería | 30 | — | 5 | 8 | 17 |
+| Platos preparados | 24 | — | 13 | 4 | 7 |
+| Carnes | 15 | — | 3 | 5 | 7 |
+| Pescados | — | 15 | 4 | 6 | 5 |
+| Frutas y verduras | 38 | — | 13 | 10 | 15 |
+| Congelados | — | 15 | 0 | 0 | 15 |
+| **Total** | **200** | **32** | **48** | **44** | **140** |
 
-Los controles siguen dando los resultados del informe: `20999999` UR 45, IR 0,375, medio; `20999998` UR 10, IR 0,111, bajo.
+Los controles siguen dando los resultados del informe en cada cálculo: `20999999` UR 45, IR 0,375, medio; `20999998` UR 10, IR 0,111, bajo.
 
 ### 5.2 Modo diario
 

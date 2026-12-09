@@ -50,7 +50,7 @@ ZONA_HORARIA = "America/Santiago"
 FECHA_DESDE = date(2026, 9, 1)
 FECHA_HASTA = date(2026, 11, 30)
 SEMILLA = 2026
-MINIMO_POR_AREA = 8
+MINIMO_POR_AREA = 15
 
 # Código de área → nombre (mismo orden que el calendario de prueba)
 AREAS = {normalizar_categoria(nombre): nombre for nombre in g.CALENDARIO}
@@ -65,10 +65,14 @@ DIAS_AREA = {"lacteos": 10, "quesos": 10, "panaderia": 2, "pasteleria": 3, "plat
 RELLENO = {
     "pescados": ("9007", ["Salmón porción 250 g", "Reineta filete 300 g", "Merluza filete 500 g",
                           "Camarón cocido 200 g", "Chorito en concha 1 kg", "Atún fresco 250 g",
-                          "Jaiba desmenuzada 200 g", "Salmón ahumado 100 g"]),
+                          "Jaiba desmenuzada 200 g", "Salmón ahumado 100 g", "Congrio filete 400 g",
+                          "Corvina porción 250 g", "Calamar en anillos 300 g", "Ostiones con concha 500 g",
+                          "Salmón filete 1 kg", "Machas desconchadas 250 g", "Pulpo cocido 200 g"]),
     "congelados": ("9009", ["Helado vainilla 1 L", "Hamburguesas de vacuno x4", "Papas prefritas 1 kg",
                             "Pizza familiar congelada", "Mix de verduras 500 g", "Empanadas de queso x6",
-                            "Nuggets de pollo 400 g", "Frutillas congeladas 500 g"]),
+                            "Nuggets de pollo 400 g", "Frutillas congeladas 500 g", "Helado chocolate 1 L",
+                            "Lasaña congelada 1 kg", "Arvejas congeladas 500 g", "Choclo congelado 500 g",
+                            "Croquetas de pescado 400 g", "Berries mix 500 g", "Pollo apanado 500 g"]),
 }
 UT_SIMULADAS = (6, 8, 10, 12)
 
