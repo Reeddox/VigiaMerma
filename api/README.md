@@ -73,6 +73,20 @@ Solo se **agregan** campos: ninguno existente cambia de nombre, de tipo ni pasa 
 - **`dias_anticipacion`** ahora es el valor vigente del producto: sus días propios si los tiene; si no, los de su categoría. Antes siempre eran los de la categoría.
 - **Un producto sin historial** responde `200`, con `estado_calculo = "sin_historial"`, `dias_historial = 0`, `vpd`, `dc`, `ur`, `ir` y `nivel` en `null` y `lotes` vacío. `fecha_calculo` y `stock` sí vienen. Conviene mostrar una etiqueta gris «Sin historial» en vez del nivel.
 
+### Cambio del contrato para el equipo web (permisos por área, paso 6e)
+
+**`GET /productos/{sku}` y `GET /productos/{sku}/historial`** ahora aplican el mismo filtro por área que el listado, la búsqueda y las alertas (RF-38):
+
+| Usuario | Producto de sus áreas | Producto de otra área | SKU inexistente |
+|---|---|---|---|
+| Operativo | `200` | **`403`** `{"detail": "El producto no es de sus áreas"}` | `404` |
+| Jefatura y administrador | `200` | `200` | `404` |
+
+- Es la misma respuesta que ya da `PATCH /alertas/{id}` con una alerta de otra área (`403`, «La alerta no es de sus áreas»).
+- Antes, un operativo podía abrir el detalle de cualquier producto si conocía su SKU.
+- Para la jefatura y el administrador no cambia nada. Si la página web solo la usan esos roles, no hay que modificarla; si la usa un operativo, conviene mostrar el `detail` del `403` en vez de un error genérico.
+- La app ya lo hace: muestra el texto que envía la API.
+
 ## Instalación local
 
 Requiere que la base ya tenga el esquema (`python -m merma_etl esquema` en `../datos`).

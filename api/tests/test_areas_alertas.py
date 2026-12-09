@@ -125,15 +125,31 @@ def test_riesgo_filtrado_por_area(cliente, jefa, operario_lacteos, operario_sin_
 
 
 @pytest.mark.requisito("RF-38")
-def test_busqueda_filtrada_por_area_y_detalle_libre(cliente, jefa, operario_lacteos):  # RF-38
-    """La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área."""
+def test_busqueda_filtrada_por_area(cliente, jefa, operario_lacteos):  # RF-38
     todos = cliente.get("/productos", params={"limite": 500}, headers=jefa).json()
     propios = cliente.get("/productos", params={"limite": 500}, headers=operario_lacteos).json()
     assert {p["categoria"] for p in propios} == {"Lácteos"}
     assert len(propios) == sum(p["categoria"] == "Lácteos" for p in todos) < len(todos)
+
+
+@pytest.mark.requisito("RF-38")
+def test_detalle_e_historial_solo_de_sus_areas(cliente, jefa, admin, operario_lacteos,
+                                               operario_sin_areas):  # RF-38
+    """Un operativo abre el detalle y el historial de los productos de sus áreas; los de otra
+    área responden 403, como las alertas ajenas. La jefatura y el administrador ven todos."""
+    todos = cliente.get("/productos", params={"limite": 500}, headers=jefa).json()
+    propio = next(p["sku"] for p in todos if p["categoria"] == "Lácteos")
     ajeno = next(p["sku"] for p in todos if p["categoria"] != "Lácteos")
-    assert cliente.get(f"/productos/{ajeno}", headers=operario_lacteos).status_code == 200
-    assert cliente.get(f"/productos/{ajeno}/historial", headers=operario_lacteos).status_code == 200
+    for ruta in (f"/productos/{propio}", f"/productos/{propio}/historial"):
+        assert cliente.get(ruta, headers=operario_lacteos).status_code == 200, ruta
+    for ruta in (f"/productos/{ajeno}", f"/productos/{ajeno}/historial"):
+        r = cliente.get(ruta, headers=operario_lacteos)
+        assert (r.status_code, r.json()["detail"]) == (403, "El producto no es de sus áreas"), ruta
+        assert cliente.get(ruta, headers=operario_sin_areas).status_code == 403, ruta
+        assert cliente.get(ruta, headers=jefa).status_code == 200, ruta
+        assert cliente.get(ruta, headers=admin).status_code == 200, ruta
+    # Un SKU inexistente sigue respondiendo 404, también para el operativo
+    assert cliente.get("/productos/00000000", headers=operario_lacteos).status_code == 404
 
 
 @pytest.mark.requisito("RF-38")

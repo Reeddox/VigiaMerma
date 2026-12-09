@@ -1,0 +1,14 @@
+Prompt 6e:
+
+1. Exportación de la base mixta. Genera desde Supabase un Excel en C:\Users\elpav\Documents\VigiaMerma_datos_reales\entrega\base_mixta_definitiva.xlsx (fuera del repositorio; nunca lo subas a GitHub) con estas hojas:
+   - Productos: los 232, con área, EAN, unidad por caja, días de anticipación, tipo de retiro, origen_dias y origen (real/simulado).
+   - Calendario por área.
+   - Movimientos diarios por producto (ventas, stock, merma).
+   - Riesgo del último día cargado.
+   - Diccionario: cada columna de cada hoja con descripción, tipo y unidad.
+   - Procedencia: qué es real (catálogo Frescos, tabla de retiro revisada por el equipo) y qué es simulado (ventas, stock, lotes, vencimientos, costos), con semilla 2026, periodo 01-09 al 30-11 más el modo diario, y las reglas de simulación.
+   Además, agrega al repo el mismo diccionario y procedencia, sin datos reales, en docs/evidencias/datos/diccionario_base_mixta.md.
+
+2. Alcance y permisos. Sin cambiar código, describe en docs/alcance_registro_merma.md lo que hoy hace el sistema, verificado contra el código: cómo y quién registra merma, qué hacen el retiro y la rebaja, qué ve y qué puede hacer cada rol (operativo, jefatura, admin) por área, y qué queda como trabajo futuro (escáner de códigos, recuperación de contraseña por correo).
+
+No hagas commit hasta que te lo diga.

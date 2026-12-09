@@ -210,7 +210,7 @@ Para el rol `operativo`, solo encuentra productos de sus áreas.
 
 ### `GET /productos/{sku}`
 
-Responde 404 si el producto no existe.
+Responde 404 si el producto no existe, y 403 («El producto no es de sus áreas») si el usuario es operativo y el producto es de otra área (también `/historial`). La app muestra ese texto.
 
 ```json
 {"sku": "20999998", "descripcion": "Yogur control FEFO (caso de prueba)", "categoria": "Lácteos",

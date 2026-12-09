@@ -1,13 +1,13 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 16:47 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 09-12-2026 17:26 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 539 · aprobadas 539 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 540 · aprobadas 540 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
 | `datos` | 251 | 0 | 0 |
-| `api` | 80 | 0 | 0 |
+| `api` | 81 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
 ## Estado de los componentes
@@ -69,7 +69,7 @@ Generada el 09-12-2026 16:47 (hora de Chile) con `python herramientas/trazabilid
 | RF-35 | Reportes web de Power BI con actualización diaria. | Los reportes se ven en el navegador con la última carga y se exportan a Excel o PDF. | 7 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda |
 | RF-36 | Alertas en la aplicación para productos de riesgo alto. | Cuando un producto alcanza el umbral, la alerta aparece en la aplicación en la siguiente actualización. Ampliación (sprint 8): un producto sin historial no genera alerta. | 6 | 32 | 32/32 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-37 | Áreas por usuario: la jefatura o el administrador asigna a cada usuario una o más categorías. | Un usuario queda con las áreas asignadas (el operario omnicanal, con todas) y el área de cada alerta es la categoría de su producto. | 8 | 29 | 29/29 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 12 | 12/12 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
+| RF-38 | El rol operativo solo ve las alertas y los productos de sus áreas. | El filtro por área aplica al listado priorizado (y su resumen por nivel), a las alertas y a la búsqueda de productos; la jefatura y el administrador ven todo. El detalle y el historial de un producto se abren desde cualquier área. | 8 | 13 | 13/13 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-39 | Alertas enviadas por la jefatura con una instrucción (retirar, rebajar, reubicar o revisar) y registro de la acción al atenderlas. | La instrucción llega como alerta pendiente sin duplicar la que ya existe; al atenderla se registran la acción, las unidades y un comentario. | 8 | 57 | 57/57 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Jefa de Departamento |
 | RF-40 | Notificación push al personal de sala de las alertas de sus áreas (instrucciones de la jefatura, riesgo alto nuevo del ETL y avisos generales). | El operativo recibe la notificación solo de sus áreas; al tocarla se abre Alertas; sin credenciales o si falla el envío, el sistema funciona igual. | 8 | 39 | 39/39 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 07-12-2026 | Usuarios operativos |
 | RF-41 | Cumplimiento de alertas: una vista con el resultado de cada alerta (atendida, no atendida o abierta), la acción registrada y el tiempo de respuesta, para Power BI. | Cada alerta aparece una vez con su área, origen, instrucción y estado; una automática sin atender antes del cálculo siguiente cuenta como no atendida; los minutos de respuesta van desde que se creó o se envió la instrucción hasta que se atendió. | 8 | 1 | 1/1 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI | Jefa de Departamento |
@@ -602,7 +602,8 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `app/test/pantallas/pantalla_alertas_test.dart` · `Alertas por área (RF-37, RF-38) RF-38: un operativo sin áreas ve el aviso en el listado y en Alertas`
 - ✅ `app/test/servicios/cliente_api_test.dart` · `Rutas protegidas RF-38: obtenerAlertas filtra por área`
 - ✅ `api/tests/test_areas_alertas.py` · `test_alertas_filtradas_por_area` — El operativo ve solo las alertas de sus áreas; la jefatura todas, y puede filtrar con ?area=.
-- ✅ `api/tests/test_areas_alertas.py` · `test_busqueda_filtrada_por_area_y_detalle_libre` — La búsqueda respeta las áreas; el detalle y el historial se abren desde cualquier área.
+- ✅ `api/tests/test_areas_alertas.py` · `test_busqueda_filtrada_por_area`
+- ✅ `api/tests/test_areas_alertas.py` · `test_detalle_e_historial_solo_de_sus_areas` — Un operativo abre el detalle y el historial de los productos de sus áreas; los de otra
 - ✅ `api/tests/test_areas_alertas.py` · `test_operativo_no_cambia_alertas_de_otra_area` — PATCH sobre una alerta de otra área responde 403 y no la modifica.
 - ✅ `api/tests/test_areas_alertas.py` · `test_riesgo_filtrado_por_area` — El operativo recibe solo los productos de sus áreas, con el resumen contado igual.
 - ✅ `api/tests/test_contrato_base_mixta.py` · `test_sin_historial_fuera_del_listado_pero_contado`

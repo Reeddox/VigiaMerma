@@ -22,9 +22,9 @@ Marquen cada caso con ✅ (funciona), ❌ (falla; anotar qué pasó) o — (no a
 
 | Caso | Redmi 15 (teléfono real) | Emulador Pixel 8 |
 |---|---|---|
-| Versión de Android / sistema | ☐ completar: Ajustes → Sobre el teléfono (Android y HyperOS) | Imagen `android-37.0`, Google Play, x86_64 |
+| Versión de Android / sistema | Modelo 25057RN09G, Android 16 (API 36), HyperOS 3.0 (OS3.0.304.0.WOUMIXM), leído con `adb` | Imagen `android-37.0`, Google Play, x86_64 |
 | Fecha de la prueba | ☐ | ☐ |
-| Instalar el APK de release firmado | ☐ | ☐ |
+| Instalar el APK de release firmado | ✅ 09-12-2026 con `adb install`, tras desinstalar la versión de debug y activar «Instalar vía USB» en las opciones de desarrollador | ☐ |
 | Ícono y nombre «VigiaMerma» en el escritorio | ☐ | ☐ |
 | Iniciar sesión (operativo y jefatura) | ☐ | ☐ |
 | Listado de riesgo por secciones y búsqueda | ☐ | ☐ |

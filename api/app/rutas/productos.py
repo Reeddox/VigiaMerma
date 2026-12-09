@@ -38,16 +38,24 @@ def buscar(q: str | None = Query(None, min_length=1, max_length=60, description=
         {"patron": patron, "exacto": (q or "").strip(), "cat": categoria, "areas": areas_visibles(usuario), "lim": limite}).fetchall()
 
 
-def _producto_o_404(conn, sku: str) -> dict:
+def _producto_o_404(conn, sku: str, usuario: dict) -> dict:
+    """El producto, si existe (404) y es de las áreas del usuario (403, RF-38).
+
+    El rol operativo solo ve productos de sus áreas, como en el listado, la búsqueda y las
+    alertas; la jefatura y el administrador ven todos."""
     fila = conn.execute("SELECT * FROM dw.v_producto WHERE sku = %s", (sku.strip().upper(),)).fetchone()
     if fila is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"No existe el producto {sku}")
+    areas = areas_visibles(usuario)
+    if areas is not None and fila["categoria_codigo"] not in areas:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "El producto no es de sus áreas")
     return fila
 
 
 @router.get("/{sku}", response_model=DetalleProducto, summary="Detalle del producto y su índice")
-def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
-    p = _producto_o_404(conn, sku)
+def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion),
+            usuario: dict = Depends(usuario_actual)):
+    p = _producto_o_404(conn, sku, usuario)
     ind = conn.execute(f"""
         SELECT fecha_calculo, stock, fecha_vencimiento, dias_hasta_vencimiento, dhr, vpd, dc, ur, ir, nivel
         FROM dw.v_riesgo
@@ -92,8 +100,9 @@ def detalle(sku: str, conn: psycopg.Connection = Depends(obtener_conexion)):
 def historial(sku: str,
               desde: date | None = Query(None, description="Por defecto, 30 días antes de 'hasta'"),
               hasta: date | None = Query(None, description="Por defecto, el último día con stock cargado"),
-              conn: psycopg.Connection = Depends(obtener_conexion)):
-    p = _producto_o_404(conn, sku)
+              conn: psycopg.Connection = Depends(obtener_conexion),
+              usuario: dict = Depends(usuario_actual)):
+    p = _producto_o_404(conn, sku, usuario)
     if hasta is None:
         hasta = conn.execute("""
             SELECT max(t.fecha) AS f FROM dw.hechos_inventario i JOIN dw.dim_tiempo t USING (fecha_key)
