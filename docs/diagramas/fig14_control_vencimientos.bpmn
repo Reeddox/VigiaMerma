@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="fig14_def" targetNamespace="http://vigiamerma.cl/bpmn" exporter="VigiaMerma" exporterVersion="1.0">
+  <collaboration id="fig14_colab">
+    <participant id="fig14_pool" name="Control de vencimientos en sala" processRef="fig14_proceso"/>
+  </collaboration>
+  <process id="fig14_proceso" name="Control de vencimientos en sala" isExecutable="false">
+    <laneSet id="fig14_carriles">
+      <lane id="fig14_carril0" name="Operario de sala">
+        <flowNodeRef>a_ini</flowNodeRef>
+        <flowNodeRef>a_inic</flowNodeRef>
+        <flowNodeRef>a_fis</flowNodeRef>
+        <flowNodeRef>a_cons</flowNodeRef>
+        <flowNodeRef>a_det</flowNodeRef>
+        <flowNodeRef>a_gw</flowNodeRef>
+        <flowNodeRef>a_prev</flowNodeRef>
+        <flowNodeRef>a_ret</flowNodeRef>
+        <flowNodeRef>a_reg</flowNodeRef>
+        <flowNodeRef>a_une</flowNodeRef>
+        <flowNodeRef>a_fin</flowNodeRef>
+      </lane>
+      <lane id="fig14_carril1" name="VigiaMerma (app móvil)">
+        <flowNodeRef>b_most</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="a_ini" name="Ronda de revisión en sala">
+      <outgoing>fig14_f1</outgoing>
+      <timerEventDefinition id="a_ini_temporizador"/>
+    </startEvent>
+    <userTask id="a_inic" name="Iniciar revisión de productos en sala">
+      <incoming>fig14_f1</incoming>
+      <outgoing>fig14_f2</outgoing>
+    </userTask>
+    <callActivity id="a_fis" name="Revisar vencimiento físico y estado del envase (Fig. 15)">
+      <incoming>fig14_f2</incoming>
+      <outgoing>fig14_f3</outgoing>
+    </callActivity>
+    <userTask id="a_cons" name="Consultar producto y lotes en la app">
+      <incoming>fig14_f3</incoming>
+      <outgoing>fig14_f4</outgoing>
+    </userTask>
+    <serviceTask id="b_most" name="Mostrar lotes, fechas de retiro y unidades en riesgo">
+      <incoming>fig14_f4</incoming>
+      <outgoing>fig14_f5</outgoing>
+    </serviceTask>
+    <userTask id="a_det" name="Determinar la acción que corresponde">
+      <incoming>fig14_f5</incoming>
+      <outgoing>fig14_f6</outgoing>
+    </userTask>
+    <exclusiveGateway id="a_gw" name="¿Qué corresponde?" gatewayDirection="Diverging">
+      <incoming>fig14_f6</incoming>
+      <outgoing>fig14_f7</outgoing>
+      <outgoing>fig14_f8</outgoing>
+      <outgoing>fig14_f9</outgoing>
+    </exclusiveGateway>
+    <userTask id="a_prev" name="Aplicar rebaja o reubicación según procedimiento Tottus">
+      <incoming>fig14_f7</incoming>
+      <outgoing>fig14_f10</outgoing>
+    </userTask>
+    <callActivity id="a_ret" name="Retiro y registro de merma (Fig. 18)">
+      <incoming>fig14_f8</incoming>
+      <outgoing>fig14_f12</outgoing>
+    </callActivity>
+    <userTask id="a_reg" name="Registrar la atención en la app (si hay alerta)">
+      <incoming>fig14_f10</incoming>
+      <outgoing>fig14_f11</outgoing>
+    </userTask>
+    <exclusiveGateway id="a_une" name="" gatewayDirection="Converging">
+      <incoming>fig14_f9</incoming>
+      <incoming>fig14_f11</incoming>
+      <incoming>fig14_f12</incoming>
+      <outgoing>fig14_f13</outgoing>
+    </exclusiveGateway>
+    <endEvent id="a_fin" name="Producto revisado">
+      <incoming>fig14_f13</incoming>
+    </endEvent>
+    <sequenceFlow id="fig14_f1" sourceRef="a_ini" targetRef="a_inic"/>
+    <sequenceFlow id="fig14_f2" sourceRef="a_inic" targetRef="a_fis"/>
+    <sequenceFlow id="fig14_f3" sourceRef="a_fis" targetRef="a_cons"/>
+    <sequenceFlow id="fig14_f4" sourceRef="a_cons" targetRef="b_most"/>
+    <sequenceFlow id="fig14_f5" sourceRef="b_most" targetRef="a_det"/>
+    <sequenceFlow id="fig14_f6" sourceRef="a_det" targetRef="a_gw"/>
+    <sequenceFlow id="fig14_f7" sourceRef="a_gw" targetRef="a_prev" name="Preventiva"/>
+    <sequenceFlow id="fig14_f8" sourceRef="a_gw" targetRef="a_ret" name="Retiro"/>
+    <sequenceFlow id="fig14_f9" sourceRef="a_gw" targetRef="a_une" name="Conforme"/>
+    <sequenceFlow id="fig14_f10" sourceRef="a_prev" targetRef="a_reg"/>
+    <sequenceFlow id="fig14_f11" sourceRef="a_reg" targetRef="a_une"/>
+    <sequenceFlow id="fig14_f12" sourceRef="a_ret" targetRef="a_une"/>
+    <sequenceFlow id="fig14_f13" sourceRef="a_une" targetRef="a_fin"/>
+    <textAnnotation id="n14a"><text>La app no registra fechas de vencimiento: muestra los lotes y vencimientos que cargó el ETL.</text></textAnnotation>
+    <association id="n14a_asoc" sourceRef="b_most" targetRef="n14a"/>
+  </process>
+  <bpmndi:BPMNDiagram id="fig14_diagrama" name="Control de vencimientos en sala">
+    <bpmndi:BPMNPlane id="fig14_plano" bpmnElement="fig14_colab">
+      <bpmndi:BPMNShape id="fig14_pool_di" bpmnElement="fig14_pool" isHorizontal="true"><dc:Bounds x="0" y="0" width="1933" height="525"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig14_carril0_di" bpmnElement="fig14_carril0" isHorizontal="true"><dc:Bounds x="34" y="0" width="1899" height="315"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig14_carril1_di" bpmnElement="fig14_carril1" isHorizontal="true"><dc:Bounds x="34" y="315" width="1899" height="210"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_ini_di" bpmnElement="a_ini"><dc:Bounds x="162" y="138" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_inic_di" bpmnElement="a_inic"><dc:Bounds x="282" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_fis_di" bpmnElement="a_fis" isExpanded="false"><dc:Bounds x="446" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_cons_di" bpmnElement="a_cons"><dc:Bounds x="612" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="b_most_di" bpmnElement="b_most"><dc:Bounds x="776" y="334" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_det_di" bpmnElement="a_det"><dc:Bounds x="942" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_gw_di" bpmnElement="a_gw" isMarkerVisible="true"><dc:Bounds x="1146" y="132" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_prev_di" bpmnElement="a_prev"><dc:Bounds x="1272" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_ret_di" bpmnElement="a_ret" isExpanded="false"><dc:Bounds x="1272" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_reg_di" bpmnElement="a_reg"><dc:Bounds x="1436" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_une_di" bpmnElement="a_une" isMarkerVisible="true"><dc:Bounds x="1640" y="132" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_fin_di" bpmnElement="a_fin"><dc:Bounds x="1812" y="138" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="fig14_f1_di" bpmnElement="fig14_f1"><di:waypoint x="200" y="158"/><di:waypoint x="282" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f2_di" bpmnElement="fig14_f2"><di:waypoint x="410" y="158"/><di:waypoint x="446" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f3_di" bpmnElement="fig14_f3"><di:waypoint x="574" y="158"/><di:waypoint x="612" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f4_di" bpmnElement="fig14_f4"><di:waypoint x="740" y="158"/><di:waypoint x="840" y="158"/><di:waypoint x="840" y="334"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f5_di" bpmnElement="fig14_f5"><di:waypoint x="904" y="368"/><di:waypoint x="1006" y="368"/><di:waypoint x="1006" y="190"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f6_di" bpmnElement="fig14_f6"><di:waypoint x="1070" y="158"/><di:waypoint x="1146" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f7_di" bpmnElement="fig14_f7"><di:waypoint x="1196" y="158"/><di:waypoint x="1272" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f8_di" bpmnElement="fig14_f8"><di:waypoint x="1170" y="182"/><di:waypoint x="1170" y="262"/><di:waypoint x="1272" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f9_di" bpmnElement="fig14_f9"><di:waypoint x="1170" y="132"/><di:waypoint x="1170" y="52"/><di:waypoint x="1666" y="52"/><di:waypoint x="1666" y="132"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f10_di" bpmnElement="fig14_f10"><di:waypoint x="1400" y="158"/><di:waypoint x="1436" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f11_di" bpmnElement="fig14_f11"><di:waypoint x="1564" y="158"/><di:waypoint x="1640" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f12_di" bpmnElement="fig14_f12"><di:waypoint x="1400" y="262"/><di:waypoint x="1666" y="262"/><di:waypoint x="1666" y="182"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig14_f13_di" bpmnElement="fig14_f13"><di:waypoint x="1690" y="158"/><di:waypoint x="1812" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n14a_di" bpmnElement="n14a"><dc:Bounds x="867" y="444" width="250" height="56"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n14a_asoc_di" bpmnElement="n14a_asoc"><di:waypoint x="840" y="368"/><di:waypoint x="867" y="472"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

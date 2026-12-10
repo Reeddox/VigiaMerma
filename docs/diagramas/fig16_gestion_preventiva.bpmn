@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="fig16_def" targetNamespace="http://vigiamerma.cl/bpmn" exporter="VigiaMerma" exporterVersion="1.0">
+  <collaboration id="fig16_colab">
+    <participant id="fig16_pool" name="Gestión preventiva de merma — VigiaMerma" processRef="fig16_proceso"/>
+  </collaboration>
+  <process id="fig16_proceso" name="Gestión preventiva de merma — VigiaMerma" isExecutable="false">
+    <laneSet id="fig16_carriles">
+      <lane id="fig16_carril0" name="Jefatura">
+        <flowNodeRef>j_ini</flowNodeRef>
+        <flowNodeRef>j_rev</flowNodeRef>
+        <flowNodeRef>j_sel</flowNodeRef>
+        <flowNodeRef>j_seg</flowNodeRef>
+        <flowNodeRef>j_fin</flowNodeRef>
+      </lane>
+      <lane id="fig16_carril1" name="VigiaMerma (sistema)">
+        <flowNodeRef>s_ini</flowNodeRef>
+        <flowNodeRef>s_carga</flowNodeRef>
+        <flowNodeRef>s_auto</flowNodeRef>
+        <flowNodeRef>s_not1</flowNodeRef>
+        <flowNodeRef>s_gw</flowNodeRef>
+        <flowNodeRef>s_agr</flowNodeRef>
+        <flowNodeRef>s_crea</flowNodeRef>
+        <flowNodeRef>s_une</flowNodeRef>
+        <flowNodeRef>s_not2</flowNodeRef>
+        <flowNodeRef>s_guar</flowNodeRef>
+      </lane>
+      <lane id="fig16_carril2" name="Operario de sala">
+        <flowNodeRef>o_une</flowNodeRef>
+        <flowNodeRef>o_rev</flowNodeRef>
+        <flowNodeRef>o_gw</flowNodeRef>
+        <flowNodeRef>o_prev</flowNodeRef>
+        <flowNodeRef>o_ret</flowNodeRef>
+        <flowNodeRef>o_une2</flowNodeRef>
+        <flowNodeRef>o_reg</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="j_ini" name="Revisión de la jefatura">
+      <outgoing>fig16_f1</outgoing>
+    </startEvent>
+    <userTask id="j_rev" name="Revisar productos en riesgo y alertas (web o app)">
+      <incoming>fig16_f1</incoming>
+      <outgoing>fig16_f2</outgoing>
+    </userTask>
+    <userTask id="j_sel" name="Elegir producto e instrucción">
+      <incoming>fig16_f2</incoming>
+      <outgoing>fig16_f3</outgoing>
+    </userTask>
+    <userTask id="j_seg" name="Consultar seguimiento y cumplimiento">
+      <incoming>fig16_f22</incoming>
+      <outgoing>fig16_f23</outgoing>
+    </userTask>
+    <endEvent id="j_fin" name="Alerta cerrada">
+      <incoming>fig16_f23</incoming>
+    </endEvent>
+    <startEvent id="s_ini" name="Carga diaria">
+      <outgoing>fig16_f10</outgoing>
+      <timerEventDefinition id="s_ini_temporizador"/>
+    </startEvent>
+    <callActivity id="s_carga" name="Cargar datos y calcular riesgo (Fig. 17)">
+      <incoming>fig16_f10</incoming>
+      <outgoing>fig16_f11</outgoing>
+    </callActivity>
+    <serviceTask id="s_auto" name="Generar alertas automáticas de riesgo alto">
+      <incoming>fig16_f11</incoming>
+      <outgoing>fig16_f12</outgoing>
+    </serviceTask>
+    <serviceTask id="s_not1" name="Notificar al área (push)">
+      <incoming>fig16_f12</incoming>
+      <outgoing>fig16_f13</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="s_gw" name="¿El producto tiene una alerta sin atender?" gatewayDirection="Diverging">
+      <incoming>fig16_f3</incoming>
+      <outgoing>fig16_f4</outgoing>
+      <outgoing>fig16_f5</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="s_agr" name="Agregar la instrucción a esa alerta">
+      <incoming>fig16_f4</incoming>
+      <outgoing>fig16_f6</outgoing>
+    </serviceTask>
+    <serviceTask id="s_crea" name="Crear alerta manual con la instrucción">
+      <incoming>fig16_f5</incoming>
+      <outgoing>fig16_f7</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="s_une" name="" gatewayDirection="Converging">
+      <incoming>fig16_f6</incoming>
+      <incoming>fig16_f7</incoming>
+      <outgoing>fig16_f8</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="s_not2" name="Notificar al área (nueva instrucción)">
+      <incoming>fig16_f8</incoming>
+      <outgoing>fig16_f9</outgoing>
+    </serviceTask>
+    <serviceTask id="s_guar" name="Guardar la atención (alerta atendida)">
+      <incoming>fig16_f21</incoming>
+      <outgoing>fig16_f22</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="o_une" name="" gatewayDirection="Converging">
+      <incoming>fig16_f9</incoming>
+      <incoming>fig16_f13</incoming>
+      <outgoing>fig16_f14</outgoing>
+    </exclusiveGateway>
+    <userTask id="o_rev" name="Revisar alerta e instrucción en la app">
+      <incoming>fig16_f14</incoming>
+      <outgoing>fig16_f15</outgoing>
+    </userTask>
+    <exclusiveGateway id="o_gw" name="¿Corresponde retiro?" gatewayDirection="Diverging">
+      <incoming>fig16_f15</incoming>
+      <outgoing>fig16_f16</outgoing>
+      <outgoing>fig16_f17</outgoing>
+    </exclusiveGateway>
+    <userTask id="o_prev" name="Aplicar rebaja, reubicación o ninguna acción">
+      <incoming>fig16_f16</incoming>
+      <outgoing>fig16_f18</outgoing>
+    </userTask>
+    <callActivity id="o_ret" name="Retiro y registro de merma (Fig. 18)">
+      <incoming>fig16_f17</incoming>
+      <outgoing>fig16_f19</outgoing>
+    </callActivity>
+    <exclusiveGateway id="o_une2" name="" gatewayDirection="Converging">
+      <incoming>fig16_f18</incoming>
+      <incoming>fig16_f19</incoming>
+      <outgoing>fig16_f20</outgoing>
+    </exclusiveGateway>
+    <userTask id="o_reg" name="Registrar atención: acción, unidades y comentario">
+      <incoming>fig16_f20</incoming>
+      <outgoing>fig16_f21</outgoing>
+    </userTask>
+    <sequenceFlow id="fig16_f1" sourceRef="j_ini" targetRef="j_rev"/>
+    <sequenceFlow id="fig16_f2" sourceRef="j_rev" targetRef="j_sel"/>
+    <sequenceFlow id="fig16_f3" sourceRef="j_sel" targetRef="s_gw"/>
+    <sequenceFlow id="fig16_f4" sourceRef="s_gw" targetRef="s_agr" name="Sí"/>
+    <sequenceFlow id="fig16_f5" sourceRef="s_gw" targetRef="s_crea" name="No"/>
+    <sequenceFlow id="fig16_f6" sourceRef="s_agr" targetRef="s_une"/>
+    <sequenceFlow id="fig16_f7" sourceRef="s_crea" targetRef="s_une"/>
+    <sequenceFlow id="fig16_f8" sourceRef="s_une" targetRef="s_not2"/>
+    <sequenceFlow id="fig16_f9" sourceRef="s_not2" targetRef="o_une"/>
+    <sequenceFlow id="fig16_f10" sourceRef="s_ini" targetRef="s_carga"/>
+    <sequenceFlow id="fig16_f11" sourceRef="s_carga" targetRef="s_auto"/>
+    <sequenceFlow id="fig16_f12" sourceRef="s_auto" targetRef="s_not1"/>
+    <sequenceFlow id="fig16_f13" sourceRef="s_not1" targetRef="o_une"/>
+    <sequenceFlow id="fig16_f14" sourceRef="o_une" targetRef="o_rev"/>
+    <sequenceFlow id="fig16_f15" sourceRef="o_rev" targetRef="o_gw"/>
+    <sequenceFlow id="fig16_f16" sourceRef="o_gw" targetRef="o_prev" name="No"/>
+    <sequenceFlow id="fig16_f17" sourceRef="o_gw" targetRef="o_ret" name="Sí"/>
+    <sequenceFlow id="fig16_f18" sourceRef="o_prev" targetRef="o_une2"/>
+    <sequenceFlow id="fig16_f19" sourceRef="o_ret" targetRef="o_une2"/>
+    <sequenceFlow id="fig16_f20" sourceRef="o_une2" targetRef="o_reg"/>
+    <sequenceFlow id="fig16_f21" sourceRef="o_reg" targetRef="s_guar"/>
+    <sequenceFlow id="fig16_f22" sourceRef="s_guar" targetRef="j_seg"/>
+    <sequenceFlow id="fig16_f23" sourceRef="j_seg" targetRef="j_fin"/>
+    <textAnnotation id="n16a"><text>Para no duplicar: si el producto ya tiene una alerta sin atender, la instrucción se agrega a esa alerta.</text></textAnnotation>
+    <association id="n16a_asoc" sourceRef="s_gw" targetRef="n16a"/>
+    <textAnnotation id="n16b"><text>El operario ve solo las alertas de sus áreas.</text></textAnnotation>
+    <association id="n16b_asoc" sourceRef="o_rev" targetRef="n16b"/>
+  </process>
+  <bpmndi:BPMNDiagram id="fig16_diagrama" name="Gestión preventiva de merma — VigiaMerma">
+    <bpmndi:BPMNPlane id="fig16_plano" bpmnElement="fig16_colab">
+      <bpmndi:BPMNShape id="fig16_pool_di" bpmnElement="fig16_pool" isHorizontal="true"><dc:Bounds x="0" y="0" width="2923" height="630"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig16_carril0_di" bpmnElement="fig16_carril0" isHorizontal="true"><dc:Bounds x="34" y="0" width="2889" height="105"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig16_carril1_di" bpmnElement="fig16_carril1" isHorizontal="true"><dc:Bounds x="34" y="105" width="2889" height="315"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig16_carril2_di" bpmnElement="fig16_carril2" isHorizontal="true"><dc:Bounds x="34" y="420" width="2889" height="210"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="j_ini_di" bpmnElement="j_ini"><dc:Bounds x="162" y="34" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="j_rev_di" bpmnElement="j_rev"><dc:Bounds x="282" y="20" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="j_sel_di" bpmnElement="j_sel"><dc:Bounds x="446" y="20" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="j_seg_di" bpmnElement="j_seg"><dc:Bounds x="2592" y="20" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="j_fin_di" bpmnElement="j_fin"><dc:Bounds x="2802" y="34" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ini_di" bpmnElement="s_ini"><dc:Bounds x="162" y="138" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_carga_di" bpmnElement="s_carga" isExpanded="false"><dc:Bounds x="282" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_auto_di" bpmnElement="s_auto"><dc:Bounds x="446" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_not1_di" bpmnElement="s_not1"><dc:Bounds x="612" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_gw_di" bpmnElement="s_gw" isMarkerVisible="true"><dc:Bounds x="816" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_agr_di" bpmnElement="s_agr"><dc:Bounds x="942" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_crea_di" bpmnElement="s_crea"><dc:Bounds x="942" y="334" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_une_di" bpmnElement="s_une" isMarkerVisible="true"><dc:Bounds x="1146" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_not2_di" bpmnElement="s_not2"><dc:Bounds x="1272" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_guar_di" bpmnElement="s_guar"><dc:Bounds x="2426" y="282" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_une_di" bpmnElement="o_une" isMarkerVisible="true"><dc:Bounds x="1476" y="448" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_rev_di" bpmnElement="o_rev"><dc:Bounds x="1602" y="440" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_gw_di" bpmnElement="o_gw" isMarkerVisible="true"><dc:Bounds x="1806" y="448" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_prev_di" bpmnElement="o_prev"><dc:Bounds x="1932" y="440" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_ret_di" bpmnElement="o_ret" isExpanded="false"><dc:Bounds x="1932" y="544" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_une2_di" bpmnElement="o_une2" isMarkerVisible="true"><dc:Bounds x="2136" y="448" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_reg_di" bpmnElement="o_reg"><dc:Bounds x="2262" y="440" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="fig16_f1_di" bpmnElement="fig16_f1"><di:waypoint x="200" y="52"/><di:waypoint x="282" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f2_di" bpmnElement="fig16_f2"><di:waypoint x="410" y="52"/><di:waypoint x="446" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f3_di" bpmnElement="fig16_f3"><di:waypoint x="574" y="52"/><di:waypoint x="840" y="52"/><di:waypoint x="840" y="238"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f4_di" bpmnElement="fig16_f4"><di:waypoint x="866" y="262"/><di:waypoint x="942" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f5_di" bpmnElement="fig16_f5"><di:waypoint x="840" y="288"/><di:waypoint x="840" y="368"/><di:waypoint x="942" y="368"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f6_di" bpmnElement="fig16_f6"><di:waypoint x="1070" y="262"/><di:waypoint x="1146" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f7_di" bpmnElement="fig16_f7"><di:waypoint x="1070" y="368"/><di:waypoint x="1170" y="368"/><di:waypoint x="1170" y="288"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f8_di" bpmnElement="fig16_f8"><di:waypoint x="1196" y="262"/><di:waypoint x="1272" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f9_di" bpmnElement="fig16_f9"><di:waypoint x="1400" y="262"/><di:waypoint x="1500" y="262"/><di:waypoint x="1500" y="448"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f10_di" bpmnElement="fig16_f10"><di:waypoint x="200" y="158"/><di:waypoint x="282" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f11_di" bpmnElement="fig16_f11"><di:waypoint x="410" y="158"/><di:waypoint x="446" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f12_di" bpmnElement="fig16_f12"><di:waypoint x="574" y="158"/><di:waypoint x="612" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f13_di" bpmnElement="fig16_f13"><di:waypoint x="676" y="190"/><di:waypoint x="676" y="578"/><di:waypoint x="1500" y="578"/><di:waypoint x="1500" y="498"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f14_di" bpmnElement="fig16_f14"><di:waypoint x="1526" y="472"/><di:waypoint x="1602" y="472"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f15_di" bpmnElement="fig16_f15"><di:waypoint x="1730" y="472"/><di:waypoint x="1806" y="472"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f16_di" bpmnElement="fig16_f16"><di:waypoint x="1856" y="472"/><di:waypoint x="1932" y="472"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f17_di" bpmnElement="fig16_f17"><di:waypoint x="1830" y="498"/><di:waypoint x="1830" y="578"/><di:waypoint x="1932" y="578"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f18_di" bpmnElement="fig16_f18"><di:waypoint x="2060" y="472"/><di:waypoint x="2136" y="472"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f19_di" bpmnElement="fig16_f19"><di:waypoint x="2060" y="578"/><di:waypoint x="2160" y="578"/><di:waypoint x="2160" y="498"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f20_di" bpmnElement="fig16_f20"><di:waypoint x="2186" y="472"/><di:waypoint x="2262" y="472"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f21_di" bpmnElement="fig16_f21"><di:waypoint x="2390" y="472"/><di:waypoint x="2490" y="472"/><di:waypoint x="2490" y="348"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f22_di" bpmnElement="fig16_f22"><di:waypoint x="2554" y="315"/><di:waypoint x="2656" y="315"/><di:waypoint x="2656" y="86"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig16_f23_di" bpmnElement="fig16_f23"><di:waypoint x="2720" y="52"/><di:waypoint x="2802" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n16a_di" bpmnElement="n16a"><dc:Bounds x="867" y="18" width="230" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n16a_asoc_di" bpmnElement="n16a_asoc"><di:waypoint x="840" y="262"/><di:waypoint x="867" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n16b_di" bpmnElement="n16b"><dc:Bounds x="1610" y="556" width="190" height="42"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n16b_asoc_di" bpmnElement="n16b_asoc"><di:waypoint x="1666" y="472"/><di:waypoint x="1610" y="578"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

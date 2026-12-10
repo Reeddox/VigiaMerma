@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="fig17_def" targetNamespace="http://vigiamerma.cl/bpmn" exporter="VigiaMerma" exporterVersion="1.0">
+  <collaboration id="fig17_colab">
+    <participant id="fig17_pool" name="Carga y cálculo (ETL) — VigiaMerma" processRef="fig17_proceso"/>
+  </collaboration>
+  <process id="fig17_proceso" name="Carga y cálculo (ETL) — VigiaMerma" isExecutable="false">
+    <laneSet id="fig17_carriles">
+      <lane id="fig17_carril0" name="GitHub Actions">
+        <flowNodeRef>g_ini</flowNodeRef>
+        <flowNodeRef>g_prep</flowNodeRef>
+        <flowNodeRef>g_une</flowNodeRef>
+        <flowNodeRef>g_limp</flowNodeRef>
+        <flowNodeRef>g_fin</flowNodeRef>
+      </lane>
+      <lane id="fig17_carril1" name="ETL VigiaMerma (Python)">
+        <flowNodeRef>e_pend</flowNodeRef>
+        <flowNodeRef>e_gw1</flowNodeRef>
+        <flowNodeRef>e_gen</flowNodeRef>
+        <flowNodeRef>e_bit</flowNodeRef>
+        <flowNodeRef>e_gw2</flowNodeRef>
+        <flowNodeRef>e_omit</flowNodeRef>
+        <flowNodeRef>e_stg</flowNodeRef>
+        <flowNodeRef>e_val</flowNodeRef>
+        <flowNodeRef>e_gw3</flowNodeRef>
+        <flowNodeRef>e_rech</flowNodeRef>
+        <flowNodeRef>e_dw</flowNodeRef>
+        <flowNodeRef>e_une</flowNodeRef>
+        <flowNodeRef>e_gw4</flowNodeRef>
+        <flowNodeRef>e_ind</flowNodeRef>
+        <flowNodeRef>e_alr</flowNodeRef>
+        <flowNodeRef>e_gw5</flowNodeRef>
+        <flowNodeRef>e_une2</flowNodeRef>
+        <flowNodeRef>e_cie</flowNodeRef>
+        <flowNodeRef>e_gw6</flowNodeRef>
+      </lane>
+      <lane id="fig17_carril2" name="Firebase (FCM)">
+        <flowNodeRef>f_not</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="g_ini" name="Diario 06:23 o ejecución manual">
+      <outgoing>fig17_f1</outgoing>
+      <timerEventDefinition id="g_ini_temporizador"/>
+    </startEvent>
+    <serviceTask id="g_prep" name="Preparar entorno y credenciales temporales">
+      <incoming>fig17_f1</incoming>
+      <outgoing>fig17_f2</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="g_une" name="" gatewayDirection="Converging">
+      <incoming>fig17_f4</incoming>
+      <incoming>fig17_f28</incoming>
+      <outgoing>fig17_f29</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="g_limp" name="Eliminar credenciales temporales">
+      <incoming>fig17_f29</incoming>
+      <outgoing>fig17_f30</outgoing>
+    </serviceTask>
+    <endEvent id="g_fin" name="Carga terminada">
+      <incoming>fig17_f30</incoming>
+    </endEvent>
+    <serviceTask id="e_pend" name="Calcular días pendientes (desde el último cierre hasta ayer)">
+      <incoming>fig17_f2</incoming>
+      <outgoing>fig17_f3</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_gw1" name="¿Hay días pendientes?" gatewayDirection="Diverging">
+      <incoming>fig17_f3</incoming>
+      <outgoing>fig17_f4</outgoing>
+      <outgoing>fig17_f5</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="e_gen" name="Generar archivos del día (base mixta, modo diario)">
+      <incoming>fig17_f5</incoming>
+      <incoming>fig17_f27</incoming>
+      <outgoing>fig17_f6</outgoing>
+    </serviceTask>
+    <serviceTask id="e_bit" name="Registrar inicio en la bitácora">
+      <incoming>fig17_f6</incoming>
+      <outgoing>fig17_f7</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_gw2" name="¿Archivo ya procesado (mismo hash)?" gatewayDirection="Mixed">
+      <incoming>fig17_f7</incoming>
+      <incoming>fig17_f18</incoming>
+      <outgoing>fig17_f8</outgoing>
+      <outgoing>fig17_f9</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="e_omit" name="Omitir archivo">
+      <incoming>fig17_f8</incoming>
+      <outgoing>fig17_f16</outgoing>
+    </serviceTask>
+    <serviceTask id="e_stg" name="Copiar a staging">
+      <incoming>fig17_f9</incoming>
+      <outgoing>fig17_f10</outgoing>
+    </serviceTask>
+    <serviceTask id="e_val" name="Validar y estandarizar">
+      <incoming>fig17_f10</incoming>
+      <outgoing>fig17_f11</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_gw3" name="¿Registros con errores?" gatewayDirection="Diverging">
+      <incoming>fig17_f11</incoming>
+      <outgoing>fig17_f12</outgoing>
+      <outgoing>fig17_f13</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="e_rech" name="Registrar rechazos">
+      <incoming>fig17_f12</incoming>
+      <outgoing>fig17_f14</outgoing>
+    </serviceTask>
+    <serviceTask id="e_dw" name="Cargar dimensiones y hechos sin duplicar">
+      <incoming>fig17_f13</incoming>
+      <incoming>fig17_f14</incoming>
+      <outgoing>fig17_f15</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_une" name="" gatewayDirection="Converging">
+      <incoming>fig17_f15</incoming>
+      <incoming>fig17_f16</incoming>
+      <outgoing>fig17_f17</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="e_gw4" name="¿Quedan archivos?" gatewayDirection="Diverging">
+      <incoming>fig17_f17</incoming>
+      <outgoing>fig17_f18</outgoing>
+      <outgoing>fig17_f19</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="e_ind" name="Calcular índice de riesgo por lote y por producto">
+      <incoming>fig17_f19</incoming>
+      <outgoing>fig17_f20</outgoing>
+    </serviceTask>
+    <serviceTask id="e_alr" name="Generar alertas automáticas">
+      <incoming>fig17_f20</incoming>
+      <outgoing>fig17_f21</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_gw5" name="¿Es la carga de ayer?" gatewayDirection="Diverging">
+      <incoming>fig17_f21</incoming>
+      <outgoing>fig17_f22</outgoing>
+      <outgoing>fig17_f23</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="e_une2" name="" gatewayDirection="Converging">
+      <incoming>fig17_f23</incoming>
+      <incoming>fig17_f24</incoming>
+      <outgoing>fig17_f25</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="e_cie" name="Cerrar bitácora: exitoso, con rechazos o con errores">
+      <incoming>fig17_f25</incoming>
+      <outgoing>fig17_f26</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="e_gw6" name="¿Quedan días pendientes?" gatewayDirection="Diverging">
+      <incoming>fig17_f26</incoming>
+      <outgoing>fig17_f27</outgoing>
+      <outgoing>fig17_f28</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="f_not" name="Enviar una notificación por área con riesgo alto">
+      <incoming>fig17_f22</incoming>
+      <outgoing>fig17_f24</outgoing>
+    </serviceTask>
+    <sequenceFlow id="fig17_f1" sourceRef="g_ini" targetRef="g_prep"/>
+    <sequenceFlow id="fig17_f2" sourceRef="g_prep" targetRef="e_pend"/>
+    <sequenceFlow id="fig17_f3" sourceRef="e_pend" targetRef="e_gw1"/>
+    <sequenceFlow id="fig17_f4" sourceRef="e_gw1" targetRef="g_une" name="No"/>
+    <sequenceFlow id="fig17_f5" sourceRef="e_gw1" targetRef="e_gen" name="Sí"/>
+    <sequenceFlow id="fig17_f6" sourceRef="e_gen" targetRef="e_bit"/>
+    <sequenceFlow id="fig17_f7" sourceRef="e_bit" targetRef="e_gw2"/>
+    <sequenceFlow id="fig17_f8" sourceRef="e_gw2" targetRef="e_omit" name="Sí"/>
+    <sequenceFlow id="fig17_f9" sourceRef="e_gw2" targetRef="e_stg" name="No"/>
+    <sequenceFlow id="fig17_f10" sourceRef="e_stg" targetRef="e_val"/>
+    <sequenceFlow id="fig17_f11" sourceRef="e_val" targetRef="e_gw3"/>
+    <sequenceFlow id="fig17_f12" sourceRef="e_gw3" targetRef="e_rech" name="Sí"/>
+    <sequenceFlow id="fig17_f13" sourceRef="e_gw3" targetRef="e_dw" name="No"/>
+    <sequenceFlow id="fig17_f14" sourceRef="e_rech" targetRef="e_dw"/>
+    <sequenceFlow id="fig17_f15" sourceRef="e_dw" targetRef="e_une"/>
+    <sequenceFlow id="fig17_f16" sourceRef="e_omit" targetRef="e_une"/>
+    <sequenceFlow id="fig17_f17" sourceRef="e_une" targetRef="e_gw4"/>
+    <sequenceFlow id="fig17_f18" sourceRef="e_gw4" targetRef="e_gw2" name="Sí"/>
+    <sequenceFlow id="fig17_f19" sourceRef="e_gw4" targetRef="e_ind" name="No"/>
+    <sequenceFlow id="fig17_f20" sourceRef="e_ind" targetRef="e_alr"/>
+    <sequenceFlow id="fig17_f21" sourceRef="e_alr" targetRef="e_gw5"/>
+    <sequenceFlow id="fig17_f22" sourceRef="e_gw5" targetRef="f_not" name="Sí"/>
+    <sequenceFlow id="fig17_f23" sourceRef="e_gw5" targetRef="e_une2" name="No"/>
+    <sequenceFlow id="fig17_f24" sourceRef="f_not" targetRef="e_une2"/>
+    <sequenceFlow id="fig17_f25" sourceRef="e_une2" targetRef="e_cie"/>
+    <sequenceFlow id="fig17_f26" sourceRef="e_cie" targetRef="e_gw6"/>
+    <sequenceFlow id="fig17_f27" sourceRef="e_gw6" targetRef="e_gen" name="Sí"/>
+    <sequenceFlow id="fig17_f28" sourceRef="e_gw6" targetRef="g_une" name="No"/>
+    <sequenceFlow id="fig17_f29" sourceRef="g_une" targetRef="g_limp"/>
+    <sequenceFlow id="fig17_f30" sourceRef="g_limp" targetRef="g_fin"/>
+    <textAnnotation id="n17a"><text>Estado del cálculo: completo, parcial o sin historial. Sin historial no se calcula índice ni se genera alerta.</text></textAnnotation>
+    <association id="n17a_asoc" sourceRef="e_ind" targetRef="n17a"/>
+    <textAnnotation id="n17b"><text>Cada archivo es una transacción. Si un día falla, la ejecución se detiene y la siguiente lo retoma.</text></textAnnotation>
+    <association id="n17b_asoc" sourceRef="e_cie" targetRef="n17b"/>
+  </process>
+  <bpmndi:BPMNDiagram id="fig17_diagrama" name="Carga y cálculo (ETL) — VigiaMerma">
+    <bpmndi:BPMNPlane id="fig17_plano" bpmnElement="fig17_colab">
+      <bpmndi:BPMNShape id="fig17_pool_di" bpmnElement="fig17_pool" isHorizontal="true"><dc:Bounds x="0" y="0" width="3958" height="630"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig17_carril0_di" bpmnElement="fig17_carril0" isHorizontal="true"><dc:Bounds x="34" y="0" width="3924" height="105"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig17_carril1_di" bpmnElement="fig17_carril1" isHorizontal="true"><dc:Bounds x="34" y="105" width="3924" height="420"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fig17_carril2_di" bpmnElement="fig17_carril2" isHorizontal="true"><dc:Bounds x="34" y="525" width="3924" height="105"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_ini_di" bpmnElement="g_ini"><dc:Bounds x="159" y="34" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_prep_di" bpmnElement="g_prep"><dc:Bounds x="274" y="20" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_une_di" bpmnElement="g_une" isMarkerVisible="true"><dc:Bounds x="3513" y="28" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_limp_di" bpmnElement="g_limp"><dc:Bounds x="3634" y="20" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fin_di" bpmnElement="g_fin"><dc:Bounds x="3839" y="34" width="38" height="38"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_pend_di" bpmnElement="e_pend"><dc:Bounds x="434" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw1_di" bpmnElement="e_gw1" isMarkerVisible="true"><dc:Bounds x="633" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gen_di" bpmnElement="e_gen"><dc:Bounds x="754" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_bit_di" bpmnElement="e_bit"><dc:Bounds x="914" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw2_di" bpmnElement="e_gw2" isMarkerVisible="true"><dc:Bounds x="1113" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_omit_di" bpmnElement="e_omit"><dc:Bounds x="1234" y="124" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_stg_di" bpmnElement="e_stg"><dc:Bounds x="1234" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_val_di" bpmnElement="e_val"><dc:Bounds x="1394" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw3_di" bpmnElement="e_gw3" isMarkerVisible="true"><dc:Bounds x="1593" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_rech_di" bpmnElement="e_rech"><dc:Bounds x="1714" y="334" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_dw_di" bpmnElement="e_dw"><dc:Bounds x="1874" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_une_di" bpmnElement="e_une" isMarkerVisible="true"><dc:Bounds x="2073" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw4_di" bpmnElement="e_gw4" isMarkerVisible="true"><dc:Bounds x="2233" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_ind_di" bpmnElement="e_ind"><dc:Bounds x="2354" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_alr_di" bpmnElement="e_alr"><dc:Bounds x="2514" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw5_di" bpmnElement="e_gw5" isMarkerVisible="true"><dc:Bounds x="2713" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_une2_di" bpmnElement="e_une2" isMarkerVisible="true"><dc:Bounds x="3033" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_cie_di" bpmnElement="e_cie"><dc:Bounds x="3154" y="230" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_gw6_di" bpmnElement="e_gw6" isMarkerVisible="true"><dc:Bounds x="3353" y="238" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="f_not_di" bpmnElement="f_not"><dc:Bounds x="2834" y="544" width="128" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="fig17_f1_di" bpmnElement="fig17_f1"><di:waypoint x="197" y="52"/><di:waypoint x="274" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f2_di" bpmnElement="fig17_f2"><di:waypoint x="402" y="52"/><di:waypoint x="498" y="52"/><di:waypoint x="498" y="230"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f3_di" bpmnElement="fig17_f3"><di:waypoint x="562" y="262"/><di:waypoint x="633" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f4_di" bpmnElement="fig17_f4"><di:waypoint x="658" y="238"/><di:waypoint x="658" y="52"/><di:waypoint x="3513" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f5_di" bpmnElement="fig17_f5"><di:waypoint x="683" y="262"/><di:waypoint x="754" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f6_di" bpmnElement="fig17_f6"><di:waypoint x="882" y="262"/><di:waypoint x="914" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f7_di" bpmnElement="fig17_f7"><di:waypoint x="1042" y="262"/><di:waypoint x="1113" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f8_di" bpmnElement="fig17_f8"><di:waypoint x="1138" y="238"/><di:waypoint x="1138" y="158"/><di:waypoint x="1234" y="158"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f9_di" bpmnElement="fig17_f9"><di:waypoint x="1163" y="262"/><di:waypoint x="1234" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f10_di" bpmnElement="fig17_f10"><di:waypoint x="1362" y="262"/><di:waypoint x="1394" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f11_di" bpmnElement="fig17_f11"><di:waypoint x="1522" y="262"/><di:waypoint x="1593" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f12_di" bpmnElement="fig17_f12"><di:waypoint x="1618" y="288"/><di:waypoint x="1618" y="368"/><di:waypoint x="1714" y="368"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f13_di" bpmnElement="fig17_f13"><di:waypoint x="1643" y="262"/><di:waypoint x="1874" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f14_di" bpmnElement="fig17_f14"><di:waypoint x="1842" y="368"/><di:waypoint x="1938" y="368"/><di:waypoint x="1938" y="296"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f15_di" bpmnElement="fig17_f15"><di:waypoint x="2002" y="262"/><di:waypoint x="2073" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f16_di" bpmnElement="fig17_f16"><di:waypoint x="1362" y="158"/><di:waypoint x="2098" y="158"/><di:waypoint x="2098" y="238"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f17_di" bpmnElement="fig17_f17"><di:waypoint x="2123" y="262"/><di:waypoint x="2233" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f18_di" bpmnElement="fig17_f18"><di:waypoint x="2258" y="288"/><di:waypoint x="2258" y="472"/><di:waypoint x="1138" y="472"/><di:waypoint x="1138" y="288"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f19_di" bpmnElement="fig17_f19"><di:waypoint x="2283" y="262"/><di:waypoint x="2354" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f20_di" bpmnElement="fig17_f20"><di:waypoint x="2482" y="262"/><di:waypoint x="2514" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f21_di" bpmnElement="fig17_f21"><di:waypoint x="2642" y="262"/><di:waypoint x="2713" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f22_di" bpmnElement="fig17_f22"><di:waypoint x="2738" y="288"/><di:waypoint x="2738" y="578"/><di:waypoint x="2834" y="578"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f23_di" bpmnElement="fig17_f23"><di:waypoint x="2763" y="262"/><di:waypoint x="3033" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f24_di" bpmnElement="fig17_f24"><di:waypoint x="2962" y="578"/><di:waypoint x="3058" y="578"/><di:waypoint x="3058" y="288"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f25_di" bpmnElement="fig17_f25"><di:waypoint x="3083" y="262"/><di:waypoint x="3154" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f26_di" bpmnElement="fig17_f26"><di:waypoint x="3282" y="262"/><di:waypoint x="3353" y="262"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f27_di" bpmnElement="fig17_f27"><di:waypoint x="3378" y="238"/><di:waypoint x="3378" y="115"/><di:waypoint x="818" y="115"/><di:waypoint x="818" y="230"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f28_di" bpmnElement="fig17_f28"><di:waypoint x="3403" y="262"/><di:waypoint x="3538" y="262"/><di:waypoint x="3538" y="78"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f29_di" bpmnElement="fig17_f29"><di:waypoint x="3563" y="52"/><di:waypoint x="3634" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fig17_f30_di" bpmnElement="fig17_f30"><di:waypoint x="3762" y="52"/><di:waypoint x="3839" y="52"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n17a_di" bpmnElement="n17a"><dc:Bounds x="2284" y="550" width="250" height="56"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n17a_asoc_di" bpmnElement="n17a_asoc"><di:waypoint x="2418" y="262"/><di:waypoint x="2284" y="578"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n17b_di" bpmnElement="n17b"><dc:Bounds x="3148" y="550" width="250" height="56"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n17b_asoc_di" bpmnElement="n17b_asoc"><di:waypoint x="3218" y="262"/><di:waypoint x="3148" y="578"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
