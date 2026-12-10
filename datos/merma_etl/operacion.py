@@ -232,8 +232,14 @@ def entorno_recarga(destino: str) -> dict[str, str]:
 # ------------------------------------------------------------------ disponibilidad (RNF-07)
 
 ZONA_CHILE = ZoneInfo("America/Santiago")
-HORARIO_ATENCION = (hora(9, 0), hora(22, 0))
+# Verificaciones programadas en cron-job.org (*/10 9-21 * * *, hora de Chile): la primera a las 09:00
+# y la última a las 21:50, 78 por día.
+HORARIO_VERIFICACION = (hora(9, 0), hora(21, 50))
 PERIODO_MONITOR_MIN = 10          # el flujo disponibilidad.yml consulta /salud cada 10 minutos
+# Cada verificación corre unos segundos o minutos después de su hora (el llamado y el arranque del
+# flujo). Por eso la ventana cierra un período después de la última: la de las 21:50 cuenta si se
+# hizo antes de las 22:00.
+CIERRE_VERIFICACION = hora(22, 0)
 HUECO_MIN = 2 * PERIODO_MONITOR_MIN   # más de 20 minutos sin verificar = el monitor no corrió
 META_DISPONIBILIDAD = 95.0        # RNF-07: operativo en al menos el 95 % de las verificaciones
 
@@ -262,18 +268,18 @@ class DiaDisponibilidad:
 
     @property
     def esperadas(self) -> int:
-        inicio, fin = HORARIO_ATENCION
-        return (fin.hour * 60 + fin.minute - inicio.hour * 60 - inicio.minute) // PERIODO_MONITOR_MIN + 1
+        inicio, ultima = HORARIO_VERIFICACION
+        return (ultima.hour * 60 + ultima.minute - inicio.hour * 60 - inicio.minute) // PERIODO_MONITOR_MIN + 1
 
 
 def en_horario(momento: datetime) -> bool:
     t = momento.astimezone(ZONA_CHILE).time()
-    return HORARIO_ATENCION[0] <= t <= HORARIO_ATENCION[1]
+    return HORARIO_VERIFICACION[0] <= t < CIERRE_VERIFICACION
 
 
 def resumir_disponibilidad(verificaciones: list[tuple[datetime, int | None]], desde: date, hasta: date,
                            ahora: datetime | None = None) -> list[DiaDisponibilidad]:
-    """Disponibilidad por día en horario de atención.
+    """Disponibilidad por día en el horario de verificación (09:00 a 21:50, con cierre a las 22:00).
 
     verificaciones: (momento con zona horaria, código HTTP o None si no hubo respuesta).
     El porcentaje usa solo las verificaciones que sí se hicieron. Los huecos son los tramos de
@@ -288,8 +294,8 @@ def resumir_disponibilidad(verificaciones: list[tuple[datetime, int | None]], de
     dias = []
     d = desde
     while d <= hasta:
-        inicio = datetime.combine(d, HORARIO_ATENCION[0], ZONA_CHILE)
-        fin = min(datetime.combine(d, HORARIO_ATENCION[1], ZONA_CHILE), ahora)
+        inicio = datetime.combine(d, HORARIO_VERIFICACION[0], ZONA_CHILE)
+        fin = min(datetime.combine(d, CIERRE_VERIFICACION, ZONA_CHILE), ahora)
         if fin <= inicio:
             break
         filas = sorted(f for f in por_dia.get(d, []) if f[0] <= fin)
@@ -323,8 +329,10 @@ def informe_disponibilidad(dias: list[DiaDisponibilidad]) -> str:
     lineas = [
         "# Disponibilidad de la API en horario de atención (RNF-07)", "",
         f"- Período: {dias[0].fecha:%d-%m-%Y} a {dias[-1].fecha:%d-%m-%Y}" if dias else "- Período: sin días",
-        "- Horario de atención: 09:00 a 22:00 (hora de Chile)",
-        f"- Monitor: flujo `disponibilidad.yml` de GitHub Actions, `GET /salud` cada {PERIODO_MONITOR_MIN} minutos "
+        f"- Horario de verificación: {HORARIO_VERIFICACION[0]:%H:%M} a {HORARIO_VERIFICACION[1]:%H:%M} (hora de Chile), "
+        f"cada {PERIODO_MONITOR_MIN} minutos: {dias[0].esperadas if dias else 0} verificaciones esperadas por día. "
+        f"Una verificación atrasada cuenta si se hizo antes de las {CIERRE_VERIFICACION:%H:%M}",
+        "- Monitor: flujo `disponibilidad.yml` de GitHub Actions, disparado por cron-job.org, `GET /salud` "
         "(responde HTTP 200 solo si la API y la base de datos funcionan)",
         f"- Criterio: operativo en al menos el {META_DISPONIBILIDAD:.0f} % de las verificaciones hechas", "",
         f"**Resultado: {ok} de {total} verificaciones operativas ({f(porcentaje)} %)"
@@ -340,7 +348,7 @@ def informe_disponibilidad(dias: list[DiaDisponibilidad]) -> str:
     lineas += [f"- {m:%d-%m-%Y %H:%M}" for m in caidas] or ["Ninguna."]
     lineas += ["", "## Huecos del monitor", "",
                f"Tramos de más de {HUECO_MIN} minutos sin verificación dentro del horario. No cuentan como caídas: "
-               "son momentos en que GitHub no ejecutó el flujo programado (atrasos u omisiones de su cola) o no pudo "
-               "guardar el resultado. No entran en el porcentaje.", ""]
+               "son momentos en que el programador externo (cron-job.org) no disparó el flujo, o el flujo no se "
+               "ejecutó o no pudo guardar el resultado. No entran en el porcentaje.", ""]
     lineas += [f"- {h.desde:%d-%m-%Y %H:%M} a {h.hasta:%H:%M} ({h.minutos} min)" for h in huecos] or ["Ninguno."]
     return "\n".join(lineas) + "\n"

@@ -43,9 +43,9 @@ Cada flujo tiene además un `concurrency`: si un llamado llega mientras corre el
 ### `disponibilidad.yml`
 
 - Consulta `GET /salud` y guarda el resultado en `monitoreo.verificacion_salud`.
-- El primer paso descarta lo que llegue fuera de 09:00–22:00 de Chile.
+- El primer paso descarta lo que llegue fuera de 09:00 a 21:59 de Chile.
 - **Input opcional `fuera_de_horario`:** vale `false` por defecto. Sirve solo para probar a mano fuera de horario.
-- **Hora de la última consulta:** con `*/10 9-21` es a las 21:50. El informe de disponibilidad cuenta las verificaciones esperadas hasta las 22:00, así que cada día espera una más de las que llegan.
+- **Horario de verificación:** de 09:00 a 21:50, es decir, 78 verificaciones por día, las mismas que espera el informe de disponibilidad. La de las 21:50 cuenta aunque el flujo parta unos minutos tarde, siempre que se haga antes de las 22:00.
 
 ## Llamado HTTP
 

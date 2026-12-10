@@ -40,13 +40,14 @@ api\.venv\Scripts\python.exe herramientas\prueba_carga.py --informe docs\evidenc
 El flujo `.github/workflows/disponibilidad.yml` consulta `GET /salud` y guarda cada resultado en `monitoreo.verificacion_salud` (hora, código HTTP, milisegundos).
 - `/salud` responde HTTP 200 solo si la API y la base de datos funcionan.
 - Lo dispara **cron-job.org** cada 10 minutos de 09:00 a 21:50 de Chile (`*/10 9-21 * * *`, zona America/Santiago), por `workflow_dispatch`, porque los `schedule` de GitHub no se activan en este repositorio (ver `programador_externo.md`). El cambio de horario de abril y septiembre lo maneja cron-job.org.
-- El flujo igual descarta lo que llegue fuera de 09:00–22:00 de Chile.
-- El informe espera 79 verificaciones por día (09:00 a 22:00). La de las 22:00 no se programa, así que un día completo tiene 78. El tramo de 21:50 a 22:00 no alcanza a ser un hueco, y el porcentaje se calcula sobre las hechas.
+- El flujo descarta lo que llegue fuera de 09:00 a 21:59 de Chile.
+- **Horario de verificación:** de 09:00 a 21:50, es decir, **78 verificaciones esperadas por día**.
+- Cada verificación se cuenta en su turno aunque el flujo parta unos segundos o minutos tarde. La de las 21:50 cuenta si se hizo antes de las 22:00.
 
 **Activación:**
 1. El esquema 12 ya está aplicado en Supabase (09-12-2026), con permiso de lectura para `powerbi_lectura`. En una base nueva: `python -m merma_etl esquema`, desde `datos\`.
 2. El secreto `DATABASE_URL` (pooler en modo sesión, puerto 5432) ya existe para el ETL y el respaldo.
-3. **Actions → Disponibilidad → Run workflow**, una vez, para comprobarlo. Fuera de horario, marquen «Consultar aunque sea fuera de 09:00 a 22:00»; el informe no cuenta esa verificación.
+3. **Actions → Disponibilidad → Run workflow**, una vez, para comprobarlo. Fuera de horario, marquen «Consultar aunque sea fuera de 09:00 a 22:00»; el informe no cuenta esa verificación (cuenta solo las de 09:00 a 21:59).
 
 **Informe:**
 
@@ -60,7 +61,7 @@ python -m merma_etl disponibilidad --desde 2026-12-10 --hasta 2026-12-23 --infor
 - Si un día no aparece ninguna verificación, revisen el historial del job en cron-job.org y, en **Actions**, que el flujo esté activo.
 
 **Efecto en Render:**
-- El plan gratuito duerme el servicio tras 15 minutos sin tráfico. Las consultas cada 10 minutos lo mantienen despierto entre las 09:00 y las 22:00, así que el personal de sala no espera el arranque en frío.
+- El plan gratuito duerme el servicio tras 15 minutos sin tráfico. Las consultas cada 10 minutos lo mantienen despierto entre las 09:00 y las 22:00 (la última es a las 21:50), así que el personal de sala no espera el arranque en frío.
 - Excepciones: la primera consulta del día, a las 09:00, y cuando una ejecución se atrasa más de 15 minutos.
 - Esto se debe considerar al leer los tiempos: la disponibilidad medida corresponde a un servicio que se mantiene despierto.
 - Mantenerlo despierto 13 horas al día usa unas 400 de las 750 horas mensuales gratuitas de Render.

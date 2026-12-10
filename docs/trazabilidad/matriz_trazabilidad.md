@@ -1,12 +1,12 @@
 # Matriz de trazabilidad
 
-Generada el 10-12-2026 00:39 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 10-12-2026 00:44 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 563 · aprobadas 563 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 564 · aprobadas 564 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 274 | 0 | 0 |
+| `datos` | 275 | 0 | 0 |
 | `api` | 81 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
@@ -80,7 +80,7 @@ Generada el 10-12-2026 00:39 (hora de Chile) con `python herramientas/trazabilid
 | RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Prueba de la app con usuarios operativos | Gerente de Tienda y profesor guía |
 | RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
-| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 9 | 9/9 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
+| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 10 | 10/10 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web), Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 | RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 6 | 6/6 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
@@ -883,11 +883,12 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 ### RNF-07 · Disponibilidad en horario de atención.
 
 - ✅ `api/tests/test_consultas.py` · `test_salud_sin_autenticacion`
-- ✅ `datos/tests/test_no_funcionales.py` · `test_disponibilidad_cuenta_solo_las_verificaciones_hechas` — Cada 10 minutos de 09:00 a 22:00 son 79 verificaciones; una caída baja el porcentaje,
+- ✅ `datos/tests/test_no_funcionales.py` · `test_disponibilidad_cuenta_solo_las_verificaciones_hechas` — Cada 10 minutos de 09:00 a 21:50 (cron-job.org) son 78 verificaciones; una caída baja el
 - ✅ `datos/tests/test_no_funcionales.py` · `test_esquema_monitoreo_y_vista`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_flujo_de_disponibilidad`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_huecos_al_inicio_y_al_cierre_y_dia_en_curso`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_informe_de_disponibilidad`
+- ✅ `datos/tests/test_no_funcionales.py` · `test_la_verificacion_de_las_21_50_cuenta_aunque_se_atrase` — El flujo corre unos segundos o minutos después del llamado: cada verificación sigue en su turno.
 - ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[disponibilidad.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
 - ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[etl_diario.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
 - ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[respaldo.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.

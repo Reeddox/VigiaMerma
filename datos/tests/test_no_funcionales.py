@@ -73,19 +73,29 @@ def test_evaluar_preflight_cors():
 
 @pytest.mark.requisito("RNF-07")
 def test_disponibilidad_cuenta_solo_las_verificaciones_hechas():  # RNF-07
-    """Cada 10 minutos de 09:00 a 22:00 son 79 verificaciones; una caída baja el porcentaje,
-    pero un hueco del monitor no."""
-    momentos = [_a(9, 0) + timedelta(minutes=10 * k) for k in range(79)]
-    assert momentos[-1] == _a(22, 0)
+    """Cada 10 minutos de 09:00 a 21:50 (cron-job.org) son 78 verificaciones; una caída baja el
+    porcentaje, pero un hueco del monitor no."""
+    momentos = [_a(9, 0) + timedelta(minutes=10 * k) for k in range(78)]
+    assert momentos[-1] == _a(21, 50)
     # Hueco: el monitor no corrió de 12:10 a 13:00 (5 verificaciones menos); una caída a las 15:00
     hechas = [(m, 503 if m == _a(15, 0) else 200) for m in momentos if not (_a(12, 10) <= m <= _a(12, 50))]
-    hechas += [(_a(8, 50), 200), (_a(22, 10), 500)]                   # fuera de horario: no cuentan
+    hechas += [(_a(8, 50), 200), (_a(22, 0), 500), (_a(22, 10), 500)]  # fuera de horario: no cuentan
     [dia] = op.resumir_disponibilidad(hechas, DIA, DIA, ahora=_a(23, 0))
-    assert dia.esperadas == 79
-    assert (dia.verificaciones, dia.operativas) == (74, 73)
-    assert dia.porcentaje == pytest.approx(98.65)
+    assert dia.esperadas == 78
+    assert (dia.verificaciones, dia.operativas) == (73, 72)
+    assert dia.porcentaje == pytest.approx(98.63)
     assert dia.caidas == [_a(15, 0)]
     assert [(h.desde, h.hasta, h.minutos) for h in dia.huecos] == [(_a(12, 0), _a(13, 0), 60)]
+
+
+@pytest.mark.requisito("RNF-07")
+def test_la_verificacion_de_las_21_50_cuenta_aunque_se_atrase():  # RNF-07
+    """El flujo corre unos segundos o minutos después del llamado: cada verificación sigue en su turno."""
+    hechas = [(_a(9, 0) + timedelta(minutes=10 * k, seconds=40), 200) for k in range(77)]
+    hechas.append((_a(21, 56), 200))                                  # la de las 21:50, 6 minutos tarde
+    [dia] = op.resumir_disponibilidad(hechas, DIA, DIA, ahora=_a(23, 0))
+    assert (dia.esperadas, dia.verificaciones, dia.operativas) == (78, 78, 78)
+    assert dia.porcentaje == 100 and dia.huecos == []
 
 
 @pytest.mark.requisito("RNF-07")
@@ -104,10 +114,13 @@ def test_huecos_al_inicio_y_al_cierre_y_dia_en_curso():  # RNF-07
 
 @pytest.mark.requisito("RNF-07")
 def test_informe_de_disponibilidad():  # RNF-07
-    hechas = [(_a(9, 0) + timedelta(minutes=10 * k), 200) for k in range(79)]
+    hechas = [(_a(9, 0) + timedelta(minutes=10 * k), 200) for k in range(78)]
     hechas[10] = (hechas[10][0], None)                                # una sin respuesta
     texto = op.informe_disponibilidad(op.resumir_disponibilidad(hechas, DIA, DIA, ahora=_a(23, 0)))
-    assert "78 de 79 verificaciones operativas (98,73 %) → cumple el RNF-07" in texto
+    assert "77 de 78 verificaciones operativas (98,72 %) → cumple el RNF-07" in texto
+    assert "Horario de verificación: 09:00 a 21:50 (hora de Chile), cada 10 minutos: 78 verificaciones" in texto
+    assert "(de 78 esperadas)" in texto
+    assert "cron-job.org" in texto and "GitHub no ejecutó" not in texto
     assert "10-12-2026 10:40" in texto and "## Huecos del monitor" in texto and "Ninguno." in texto
 
 
@@ -122,7 +135,7 @@ def test_flujo_de_disponibilidad():  # RNF-07
     assert not re.search(r"^\s*(schedule|- cron):", f, re.M) and "*/10 9-21 * * *" in f
     # Sin inputs consulta solo en horario de atención; fuera_de_horario es opcional y parte en false
     assert re.search(r"fuera_de_horario:\n(?:\s+.*\n)*?\s+default: false", f)
-    assert "TZ=America/Santiago" in f and "-ge 900" in f and "-le 2200" in f
+    assert "TZ=America/Santiago" in f and "-ge 900" in f and "-lt 2200" in f
     assert "workflow_dispatch:" in f and "concurrency:" in f and "timeout-minutes: 5" in f
     assert "INSERT INTO monitoreo.verificacion_salud" in f and "secrets.DATABASE_URL" in f
     assert "--max-time 60" in f and "/salud" in f

@@ -5,8 +5,9 @@
 # no tiene cron. Lo dispara cron-job.org con POST a la API de GitHub (workflow_dispatch, sin inputs)
 # en hora de Chile (America/Santiago), lo que ya considera el cambio de horario de abril y septiembre.
 # Detalle, token y qué hacer si falla: docs/operacion/programador_externo.md.
-# Horario: cada 10 minutos de 09:00 a 21:50 de Chile (*/10 9-21 * * *). El primer paso igual
-# descarta lo que llegue fuera de 09:00–22:00 de Chile (por ejemplo, un llamado atrasado).
+# Horario: cada 10 minutos de 09:00 a 21:50 de Chile (*/10 9-21 * * *), 78 verificaciones por día.
+# El primer paso descarta lo que llegue fuera de 09:00 a 21:59 de Chile: la verificación de las
+# 21:50 se guarda aunque se atrase unos minutos, igual que la cuenta el informe.
 #
 # Efecto en Render: el plan gratuito duerme el servicio tras 15 minutos sin tráfico. Estas
 # consultas cada 10 minutos lo mantienen despierto en horario de atención, así que el personal
@@ -51,7 +52,7 @@ jobs:
           FORZAR: ${{ inputs.fuera_de_horario }}
         run: |
           ahora=$(TZ=America/Santiago date +%H%M)
-          if [ "$((10#$ahora))" -ge 900 ] && [ "$((10#$ahora))" -le 2200 ] || [ "$FORZAR" = "true" ]; then
+          if [ "$((10#$ahora))" -ge 900 ] && [ "$((10#$ahora))" -lt 2200 ] || [ "$FORZAR" = "true" ]; then
             echo "dentro=true" >> "$GITHUB_OUTPUT"
           else
             echo "dentro=false" >> "$GITHUB_OUTPUT"

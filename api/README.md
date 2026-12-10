@@ -213,7 +213,7 @@ El archivo `render.yaml`, en la raíz del repositorio, define el servicio.
 
 Cada *push* a `main` vuelve a desplegar la API automáticamente.
 
-**Plan gratuito:** el servicio se duerme tras 15 minutos sin tráfico y la primera solicitud puede tardar cerca de un minuto en despertarlo. El monitor de disponibilidad (`.github/workflows/disponibilidad.yml`) consulta `/salud` cada 10 minutos de 09:00 a 22:00, así que en horario de atención el servicio se mantiene despierto (ver `../docs/operacion/pruebas_no_funcionales.md`). Para la operación real conviene el plan pagado más básico, que está considerado en los costos del informe.
+**Plan gratuito:** el servicio se duerme tras 15 minutos sin tráfico y la primera solicitud puede tardar cerca de un minuto en despertarlo. El monitor de disponibilidad (`.github/workflows/disponibilidad.yml`) consulta `/salud` cada 10 minutos de 09:00 a 21:50, así que en horario de atención el servicio se mantiene despierto (ver `../docs/operacion/pruebas_no_funcionales.md`). Para la operación real conviene el plan pagado más básico, que está considerado en los costos del informe.
 
 ## Pruebas
 
