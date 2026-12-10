@@ -1,12 +1,12 @@
 # Matriz de trazabilidad
 
-Generada el 09-12-2026 19:47 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
+Generada el 10-12-2026 00:39 (hora de Chile) con `python herramientas/trazabilidad.py`. Python 3.11.9.
 
-**Pruebas ejecutadas:** 560 · aprobadas 560 · fallidas 0 · no ejecutadas 0
+**Pruebas ejecutadas:** 563 · aprobadas 563 · fallidas 0 · no ejecutadas 0
 
 | Suite | Aprobadas | Fallidas | No ejecutadas |
 |---|---|---|---|
-| `datos` | 271 | 0 | 0 |
+| `datos` | 274 | 0 | 0 |
 | `api` | 81 | 0 | 0 |
 | `app` | 208 | 0 | 0 |
 
@@ -44,7 +44,7 @@ Generada el 09-12-2026 19:47 (hora de Chile) con `python herramientas/trazabilid
 | RF-10 | Validar la calidad de los datos durante la carga. | Los registros inválidos se separan, se informan y no ingresan al almacén. | 3 | 21 | 21/21 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-11 | Transformar y estandarizar los datos. | Un mismo producto aparece con un único identificador y formato en todas las fuentes. | 3 | 60 | 60/60 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
 | RF-12 | Registrar una bitácora de cada ejecución del ETL. | Cada ejecución registra fecha, estado, registros procesados, rechazados y errores. | 3 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Jefa de Departamento |
-| RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 12 | 12/12 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Jefa de Departamento |
+| RF-13 | Carga manual y programada, solo con datos nuevos. | Al repetir la carga no se duplican registros, y la ejecución programada se realiza diariamente. | 3 | 15 | 15/15 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Ejecución programada del ETL (06:00): flujo de GitHub Actions listo, falta activarlo | Jefa de Departamento |
 | RF-14 | Almacenar los datos en un modelo dimensional. | El modelo contiene las tablas de hechos y dimensiones definidas y sus relaciones funcionan. | 2 | 49 | 49/49 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-15 | Dimensión de productos con su categoría y características. | Es posible consultar cualquier producto con su categoría y su criterio de retiro. | 2 | 2 | 2/2 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
 | RF-16 | Dimensión de tiempo por día, semana, mes y año. | Las consultas se agrupan por cada nivel de tiempo sin cálculos adicionales. | 2 | 1 | 1/1 ✅ | ✅ Verificado (pruebas automáticas) | Equipo y profesor guía |
@@ -80,10 +80,10 @@ Generada el 09-12-2026 19:47 (hora de Chile) con `python herramientas/trazabilid
 | RNF-04 | Interfaz comprensible. | Al menos 3 usuarios consultan un producto y el listado sin asistencia en menos de 2 minutos. | 8 | 0 | — | ⏳ Pendiente: Prueba de la app con usuarios operativos | Gerente de Tienda y profesor guía |
 | RNF-05 | Indicadores y gráficos claros. | Los indicadores y gráficos muestran valores legibles y relacionados con los datos. | 8 | 0 | — | ⏳ Pendiente: Reportes Power BI | Gerente de Tienda y profesor guía |
 | RNF-06 | Tiempo de respuesta. | Las consultas habituales responden en máximo 3 segundos. | 8 | 3 | 3/3 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
-| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 6 | 6/6 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
+| RNF-07 | Disponibilidad en horario de atención. | Operativo en al menos el 95 % de las verificaciones en horario de atención. | 8 | 9 | 9/9 ✅ | 🟡 Parcial: verificado lo implementado; pendiente Monitor de disponibilidad en GitHub Actions: flujo listo; falta activarlo y acumular días de verificaciones | Gerente de Tienda y profesor guía |
 | RNF-08 | Crecimiento de la información. | Con 12 meses de historial, las consultas mantienen el tiempo de RNF-06. | 8 | 0 | — | ⏳ Pendiente: Medición en la nube (Supabase + Render) | Gerente de Tienda y profesor guía |
 | RNF-09 | Compatibilidad con navegadores y dispositivos Android. | Reportes y aplicación funcionan en los navegadores y dispositivos definidos. | 8 | 0 | — | ⏳ Pendiente: Lista de compatibilidad con el APK de release 1.0.0 (Redmi 15, emulador y navegadores de la web), Reportes Power BI · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
-| RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 3 | 3/3 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
+| RNF-10 | Respaldo y recuperación. | Respaldo diario y restauración en máximo 24 horas. | 8 | 6 | 6/6 ✅ | ✅ Verificado (pruebas automáticas) · 📱 Verificado a mano el 09-12-2026 | Gerente de Tienda y profesor guía |
 
 Resumen: 🟡 7 · ✅ 35 · ⏳ 10
 
@@ -307,7 +307,10 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_integracion.py` · `test_archivo_nuevo_con_filas_repetidas_solo_agrega_lo_nuevo`
 - ✅ `datos/tests/test_integracion.py` · `test_repetir_la_carga_no_duplica`
 - ✅ `datos/tests/test_operacion.py` · `test_etl_diario_no_sube_archivos` — Los archivos generados tienen SKU reales: nunca se suben como artefactos.
-- ✅ `datos/tests/test_operacion.py` · `test_etl_diario_programado_y_manual`
+- ✅ `datos/tests/test_operacion.py` · `test_etl_diario_sin_inputs_hace_la_carga_diaria`
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[disponibilidad.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[etl_diario.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[respaldo.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
 - ✅ `datos/tests/test_programado.py` · `test_dias_pendientes_hasta_ayer[ultimo0-hoy0-esperados0]`
 - ✅ `datos/tests/test_programado.py` · `test_dias_pendientes_hasta_ayer[ultimo1-hoy1-esperados1]`
 - ✅ `datos/tests/test_programado.py` · `test_dias_pendientes_hasta_ayer[ultimo2-hoy2-esperados2]`
@@ -885,6 +888,9 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 - ✅ `datos/tests/test_no_funcionales.py` · `test_flujo_de_disponibilidad`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_huecos_al_inicio_y_al_cierre_y_dia_en_curso`
 - ✅ `datos/tests/test_no_funcionales.py` · `test_informe_de_disponibilidad`
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[disponibilidad.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[etl_diario.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[respaldo.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
 
 ### RNF-09 · Compatibilidad con navegadores y dispositivos Android.
 
@@ -898,6 +904,9 @@ La columna **Valida** indica quién debe aprobar el incremento según la planifi
 
 ### RNF-10 · Respaldo y recuperación.
 
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[disponibilidad.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[etl_diario.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
+- ✅ `datos/tests/test_operacion.py` · `test_flujos_por_workflow_dispatch_sin_schedule[respaldo.yml]` — Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs.
 - ✅ `datos/tests/test_operacion.py` · `test_pasos_de_la_recarga_en_orden_y_sin_notificaciones`
 - ✅ `datos/tests/test_operacion.py` · `test_respaldo_cifrado_se_restaura_con_los_mismos_conteos`
 - ✅ `datos/tests/test_operacion.py` · `test_respaldo_despues_del_etl_cifrado_y_por_7_dias`

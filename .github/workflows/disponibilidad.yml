@@ -1,32 +1,33 @@
 # Monitor de disponibilidad de la API (RNF-07): consulta GET /salud cada 10 minutos en horario de
-# atención (09:00 a 22:00 de Chile) y guarda cada resultado en monitoreo.verificacion_salud.
+# atención y guarda cada resultado en monitoreo.verificacion_salud.
 #
-# Horario: el cron cubre una ventana UTC amplia (12:00 a 02:59) y el primer paso descarta las
-# horas fuera de 09:00–22:00 de Chile. Así funciona igual con UTC-3 (verano) y UTC-4 (invierno),
-# sin cambiar el cron en abril ni en septiembre.
+# Ejecución: los schedule de GitHub Actions nunca se activaron en este repositorio, así que el flujo
+# no tiene cron. Lo dispara cron-job.org con POST a la API de GitHub (workflow_dispatch, sin inputs)
+# en hora de Chile (America/Santiago), lo que ya considera el cambio de horario de abril y septiembre.
+# Detalle, token y qué hacer si falla: docs/operacion/programador_externo.md.
+# Horario: cada 10 minutos de 09:00 a 21:50 de Chile (*/10 9-21 * * *). El primer paso igual
+# descarta lo que llegue fuera de 09:00–22:00 de Chile (por ejemplo, un llamado atrasado).
 #
 # Efecto en Render: el plan gratuito duerme el servicio tras 15 minutos sin tráfico. Estas
 # consultas cada 10 minutos lo mantienen despierto en horario de atención, así que el personal
 # de sala no espera el arranque en frío (salvo la primera consulta del día, a las 09:00, o si
-# GitHub atrasa una ejecución más de 15 minutos).
+# una ejecución se atrasa más de 15 minutos).
 #
-# Los cron de GitHub pueden atrasarse u omitirse cuando su cola está cargada. Esos huecos no son
-# caídas de la API: el informe (python -m merma_etl disponibilidad) calcula el porcentaje solo
-# sobre las verificaciones hechas e informa los huecos aparte.
+# Si cron-job.org no llama o GitHub tarda en ejecutar el flujo, quedan huecos. No son caídas de la
+# API: el informe (python -m merma_etl disponibilidad) calcula el porcentaje solo sobre las
+# verificaciones hechas e informa los huecos aparte.
 #
 # Secreto: DATABASE_URL (pooler de Supabase en modo sesión, puerto 5432, con ?sslmode=require).
 # El log muestra solo la hora, el código HTTP y el tiempo.
 name: Disponibilidad
 
 on:
-  schedule:
-    - cron: "*/10 12-23 * * *"
-    - cron: "*/10 0-2 * * *"
   workflow_dispatch:
     inputs:
       fuera_de_horario:
         description: "Consultar aunque sea fuera de 09:00 a 22:00 (prueba; el informe no la cuenta)"
         type: boolean
+        required: false
         default: false
 
 permissions:

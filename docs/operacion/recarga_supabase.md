@@ -68,14 +68,8 @@ Para activar los flujos:
 2. Abran **ETL diario → Run workflow**, sin marcar «Enviar notificaciones push», para una primera ejecución manual. El log debe decir «La base ya está al día» o mostrar el día cargado.
 3. Abran **Respaldo → Run workflow**. Al terminar, el artefacto `respaldo-<id de la ejecución>` aparece en la página de esa ejecución.
 
-Desde ese momento:
-- el ETL corre todos los días a las 09:23 UTC (06:23 en Chile en horario de verano);
-- el respaldo corre a las 10:47 UTC, después del ETL, para que nunca coincidan (Supabase limita las conexiones) y para que incluya la carga del día.
+Los flujos no tienen `schedule`, porque los de GitHub no se activan en este repositorio. Los dispara **cron-job.org** por `workflow_dispatch`, en hora de Chile:
+- el ETL, todos los días a las 06:23;
+- el respaldo, a las 07:47, después del ETL. Así nunca coinciden (Supabase limita las conexiones) y el respaldo incluye la carga del día.
 
-Los minutos 23 y 47 son a propósito: GitHub atrasa u omite más las ejecuciones programadas a la hora en punto, que es cuando más flujos se programan.
-
-**Cambio de horario en abril.** Cuando Chile vuelve a UTC-4, las 09:23 UTC pasan a ser las 05:23. Para mantener la carga a las 06:23:
-- en `.github/workflows/etl_diario.yml`, cambien el cron a `"23 10 * * *"`;
-- en `respaldo.yml`, cámbienlo a `"47 11 * * *"`.
-
-En septiembre se vuelve a `"23 9 * * *"` y `"47 10 * * *"`.
+cron-job.org usa la zona America/Santiago, así que en abril y en septiembre no hay que cambiar nada. La configuración de los jobs, el token y qué hacer si un llamado falla están en `programador_externo.md`.

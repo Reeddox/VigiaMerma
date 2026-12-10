@@ -37,9 +37,11 @@ api\.venv\Scripts\python.exe herramientas\prueba_carga.py --informe docs\evidenc
 
 ## Disponibilidad (RNF-07)
 
-El flujo `.github/workflows/disponibilidad.yml` consulta `GET /salud` cada 10 minutos entre las 09:00 y las 22:00 de Chile y guarda cada resultado en `monitoreo.verificacion_salud` (hora, código HTTP, milisegundos).
+El flujo `.github/workflows/disponibilidad.yml` consulta `GET /salud` y guarda cada resultado en `monitoreo.verificacion_salud` (hora, código HTTP, milisegundos).
 - `/salud` responde HTTP 200 solo si la API y la base de datos funcionan.
-- El cron cubre una ventana UTC amplia y el flujo descarta las horas fuera del horario de atención, así que no hay que cambiarlo en abril ni en septiembre.
+- Lo dispara **cron-job.org** cada 10 minutos de 09:00 a 21:50 de Chile (`*/10 9-21 * * *`, zona America/Santiago), por `workflow_dispatch`, porque los `schedule` de GitHub no se activan en este repositorio (ver `programador_externo.md`). El cambio de horario de abril y septiembre lo maneja cron-job.org.
+- El flujo igual descarta lo que llegue fuera de 09:00–22:00 de Chile.
+- El informe espera 79 verificaciones por día (09:00 a 22:00). La de las 22:00 no se programa, así que un día completo tiene 78. El tramo de 21:50 a 22:00 no alcanza a ser un hueco, y el porcentaje se calcula sobre las hechas.
 
 **Activación:**
 1. El esquema 12 ya está aplicado en Supabase (09-12-2026), con permiso de lectura para `powerbi_lectura`. En una base nueva: `python -m merma_etl esquema`, desde `datos\`.
@@ -53,13 +55,13 @@ cd datos
 python -m merma_etl disponibilidad --desde 2026-12-10 --hasta 2026-12-23 --informe ..\docs\evidencias\no_funcionales\disponibilidad_20261210_20261223.md
 ```
 
-- **El porcentaje se calcula solo sobre las verificaciones que se hicieron.** GitHub atrasa u omite a veces las ejecuciones programadas cuando su cola está cargada. Además, las primeras ejecuciones programadas de un flujo recién agregado pueden demorar en empezar. Esos **huecos** (más de 20 minutos sin verificación dentro del horario) se informan aparte, con su hora y duración: no son caídas de la API.
+- **El porcentaje se calcula solo sobre las verificaciones que se hicieron.** Puede faltar alguna si cron-job.org no llama o si GitHub tarda en ejecutar el flujo. Esos **huecos** (más de 20 minutos sin verificación dentro del horario) se informan aparte, con su hora y duración: no son caídas de la API.
 - **Caídas:** son las verificaciones con un código distinto de 200 o sin respuesta (60 s de espera). Se listan con su hora.
-- Si un día no aparece ninguna verificación, revisen en **Actions** que el flujo esté activo.
+- Si un día no aparece ninguna verificación, revisen el historial del job en cron-job.org y, en **Actions**, que el flujo esté activo.
 
 **Efecto en Render:**
 - El plan gratuito duerme el servicio tras 15 minutos sin tráfico. Las consultas cada 10 minutos lo mantienen despierto entre las 09:00 y las 22:00, así que el personal de sala no espera el arranque en frío.
-- Excepciones: la primera consulta del día, a las 09:00, y cuando GitHub atrasa una ejecución más de 15 minutos.
+- Excepciones: la primera consulta del día, a las 09:00, y cuando una ejecución se atrasa más de 15 minutos.
 - Esto se debe considerar al leer los tiempos: la disponibilidad medida corresponde a un servicio que se mantiene despierto.
 - Mantenerlo despierto 13 horas al día usa unas 400 de las 750 horas mensuales gratuitas de Render.
 

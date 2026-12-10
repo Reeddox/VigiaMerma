@@ -1,9 +1,11 @@
 # Respaldo diario de la base (RNF-10): pg_dump cifrado con gpg, guardado como artefacto 7 días.
 #
-# Horario: 10:47 UTC (07:47 en Chile en verano), después del ETL diario (etl_diario.yml, 06:23),
-# para que nunca coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del
-# día. Minuto 47: GitHub atrasa u omite más las ejecuciones programadas a la hora en punto.
-# En abril (Chile en UTC-4) cambiar a "47 11 * * *", y volver a "47 10 * * *" en septiembre.
+# Ejecución: los schedule de GitHub Actions nunca se activaron en este repositorio, así que el flujo
+# no tiene cron. Lo dispara cron-job.org con POST a la API de GitHub (workflow_dispatch, sin inputs)
+# en hora de Chile (America/Santiago), lo que ya considera el cambio de horario de abril y septiembre.
+# Detalle, token y qué hacer si falla: docs/operacion/programador_externo.md.
+# Horario: todos los días a las 07:47 de Chile, después del ETL diario (etl_diario.yml, 06:23),
+# para que nunca coincidan (límite de conexiones de Supabase) y el respaldo incluya la carga del día.
 # Respalda los esquemas del sistema: staging, dw, app, simulacion y monitoreo (no los internos de Supabase).
 #
 # Secretos (Settings → Secrets and variables → Actions):
@@ -16,8 +18,6 @@
 name: Respaldo
 
 on:
-  schedule:
-    - cron: "47 10 * * *"
   workflow_dispatch:
 
 permissions:

@@ -25,7 +25,7 @@ Archivos de la sucursal → ETL (Python, Render) → PostgreSQL (Supabase) → A
 | [`api/`](api/) | Backend FastAPI: inicio de sesión con JWT y bcrypt, listado priorizado, detalle, historial y alertas | ✅ Sprint 5 |
 | `app/` | Aplicación Flutter para Android | ⏳ Sprint 5 |
 | `powerbi/` | Reportes R1 a R4 (.pbix) | ⏳ Sprints 6 y 7 |
-| [`docs/`](docs/) | [Modelos de datos](docs/modelo-datos/) para erwin (DW, aplicación y auxiliares), [matriz de trazabilidad](docs/trazabilidad/matriz_trazabilidad.md) y [estado de implementación](docs/estado_implementacion.md) | 🔄 |
+| [`docs/`](docs/) | [Modelos de datos](docs/modelo-datos/) para erwin (DW, aplicación y auxiliares), [matriz de trazabilidad](docs/trazabilidad/matriz_trazabilidad.md) y [estado de implementación](docs/estado_implementacion.md) y [operación](docs/operacion/) (carga diaria, respaldo y [programador externo](docs/operacion/programador_externo.md)) | 🔄 |
 | [`herramientas/`](herramientas/) | `trazabilidad.py`: ejecuta todas las pruebas y regenera la matriz de trazabilidad | ✅ |
 
 Cada carpeta tiene su propio README con las instrucciones de instalación. Para empezar, vea [`datos/README.md`](datos/README.md) y luego [`api/README.md`](api/README.md). La API se despliega en Render con [`render.yaml`](render.yaml).

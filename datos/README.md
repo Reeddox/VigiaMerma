@@ -158,8 +158,8 @@ python -m pytest -m "not integracion"   # solo unitarias
 | `test_generador_mixto.py` | Base mixta (RF-42): lectura de la selección con ceros iniciales, relleno de áreas, controles con sus días, calendario por producto, cajas completas de UT, venta ponderada, determinismo, retiro, rebaja y reubicación en el modo diario |
 | `test_base_mixta.py` | Carga de la base mixta, controles, calendario por producto (RF-20), estado del cálculo y días de historial (RF-21), sin alerta sin historial (RF-36), acciones según el día de atención y cumplimiento de alertas (RF-41) |
 | `test_programado.py` | Carga diaria (RF-13): días pendientes hasta ayer, solo el último día notifica, parámetros en el esquema `simulacion`, el día generado desde la base es igual al generado desde la carpeta, independiente del orden de los lotes, controles con los resultados del informe cada día |
-| `test_no_funcionales.py` | Cálculos de la medición de tiempos (percentiles, criterio de 3 s, RNF-06), disponibilidad sobre las verificaciones hechas con los huecos del monitor aparte (RNF-07), flujo `disponibilidad.yml` (cada 10 minutos, ventana que cubre el horario de Chile en verano y en invierno) y esquema `monitoreo` |
-| `test_operacion.py` | Flujos de GitHub Actions (horarios, sin artefactos en el ETL, respaldo cifrado por 7 días con los cuatro esquemas), restauración de un respaldo cifrado con los mismos conteos (RNF-10), pasos de la recarga sin notificaciones, solo localhost |
+| `test_no_funcionales.py` | Cálculos de la medición de tiempos (percentiles, criterio de 3 s, RNF-06), disponibilidad sobre las verificaciones hechas con los huecos del monitor aparte (RNF-07), flujo `disponibilidad.yml` (sin `schedule`, solo en horario de atención si llega sin inputs) y esquema `monitoreo` |
+| `test_operacion.py` | Flujos de GitHub Actions (solo `workflow_dispatch`, sin `schedule` ni inputs obligatorios, porque los dispara cron-job.org; sin artefactos en el ETL, respaldo cifrado por 7 días con los cuatro esquemas), restauración de un respaldo cifrado con los mismos conteos (RNF-10), pasos de la recarga sin notificaciones, solo localhost |
 | `test_notificaciones.py` | Notificaciones push (RF-40): tema por área, una notificación por área con alertas nuevas, sin reenvío al repetir la carga, sin credenciales no se envía nada, un error de envío no hace fallar la carga. Nunca llama a Firebase |
 | `test_integracion.py` | Carga completa: rechazos = errores inyectados, staging = filas de origen (RF-06), bitácora (RF-12), recarga sin duplicar (RF-13), dimensión tiempo (RF-16), índice del producto de control, alertas, cambio de umbral y de n |
 
@@ -343,13 +343,13 @@ python -m merma_etl ponerse-al-dia                                          # ge
 - genera los archivos en una carpeta temporal que borra al terminar, y muestra solo conteos (sin SKU ni descripciones);
 - si la base ya está al día, no hace nada.
 
-**GitHub Actions** (`.github/workflows/`):
+**GitHub Actions** (`.github/workflows/`). Los `schedule` de GitHub no se activan en este repositorio, así que los flujos solo tienen `workflow_dispatch`. Los dispara **cron-job.org** con la API de GitHub, sin inputs y en hora de Chile (ver `../docs/operacion/programador_externo.md`). También se pueden ejecutar a mano con **Run workflow**.
 
-| Flujo | Cuándo | Qué hace |
+| Flujo | Cuándo (hora de Chile) | Qué hace |
 |---|---|---|
-| `etl_diario.yml` | 09:23 UTC (06:23 en Chile en verano) y a mano | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
-| `respaldo.yml` | 10:47 UTC, después del ETL, y a mano | `pg_dump` de `staging`, `dw`, `app`, `simulacion` y `monitoreo`, cifrado con gpg, guardado 7 días como artefacto. |
-| `disponibilidad.yml` | Cada 10 minutos de 09:00 a 22:00 de Chile, y a mano | Consulta `GET /salud` y guarda el resultado en `monitoreo.verificacion_salud` (RNF-07). Mantiene despierto a Render en ese horario. |
+| `etl_diario.yml` | 06:23 todos los días | `ponerse-al-dia --origen programada`. A mano se puede ejecutar sin notificaciones. No sube archivos. |
+| `respaldo.yml` | 07:47 todos los días, después del ETL | `pg_dump` de `staging`, `dw`, `app`, `simulacion` y `monitoreo`, cifrado con gpg, guardado 7 días como artefacto. |
+| `disponibilidad.yml` | Cada 10 minutos de 09:00 a 21:50 | Consulta `GET /salud` y guarda el resultado en `monitoreo.verificacion_salud` (RNF-07). Mantiene despierto a Render en ese horario. |
 
 Los secretos (`DATABASE_URL` con el **pooler de Supabase en modo sesión, puerto 5432**; `FIREBASE_CREDENCIALES_JSON`; `RESPALDO_CLAVE`), la recarga de Supabase y la restauración de un respaldo están en `../docs/operacion/recarga_supabase.md` y `../docs/operacion/respaldo_restauracion.md`. Las pruebas no funcionales (tiempos, carga, disponibilidad y CORS), en `../docs/operacion/pruebas_no_funcionales.md`.
 
@@ -435,7 +435,7 @@ El usuario de Power BI tiene permiso de lectura sobre ella (`sql/opcional/rol_le
 ## 8. Próximos pasos
 
 - **Recarga de Supabase y activación de los flujos:** preparada en `../docs/operacion/recarga_supabase.md`; se ejecuta cuando el equipo lo decida.
-- **Cambio de horario:** en abril, pasar los cron a 10:23 y 11:47 UTC; en septiembre, de vuelta a 09:23 y 10:47.
+- **Programador externo:** renovar el token de cron-job.org antes del 31-01-2027 y cambiar la versión de la API de GitHub antes del 10-03-2028 (ver `../docs/operacion/programador_externo.md`). El cambio de horario lo maneja cron-job.org.
 - **Origen de los archivos en la nube:** definir dónde deja la sucursal los archivos (por ejemplo, un *bucket* de Supabase Storage), y que el ETL los descargue antes de procesarlos.
 - **Tasa histórica de merma (RF-23):** se puede construir como vista sobre `hechos_merma` y `hechos_ventas`.
 - **API FastAPI:** JWT y bcrypt sobre `app.usuario`; endpoints de listado (`dw.v_riesgo_actual`), detalle, alertas y umbrales.

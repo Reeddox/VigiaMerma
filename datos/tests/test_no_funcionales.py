@@ -118,12 +118,10 @@ def _flujo() -> str:
 @pytest.mark.requisito("RNF-07")
 def test_flujo_de_disponibilidad():  # RNF-07
     f = _flujo()
-    crons = re.findall(r'-\s*cron:\s*"([^"]+)"', f)
-    assert crons == ["*/10 12-23 * * *", "*/10 0-2 * * *"]          # cada 10 min, ventana UTC amplia
-    # La ventana cubre 09:00-22:00 de Chile con UTC-3 (12:00-01:00) y con UTC-4 (13:00-02:00)
-    horas = set(range(12, 24)) | set(range(0, 3))
-    for desfase in (3, 4):
-        assert {(h + desfase) % 24 for h in range(9, 23)} <= horas
+    # Lo dispara cron-job.org (*/10 9-21 en hora de Chile) por workflow_dispatch, sin schedule
+    assert not re.search(r"^\s*(schedule|- cron):", f, re.M) and "*/10 9-21 * * *" in f
+    # Sin inputs consulta solo en horario de atención; fuera_de_horario es opcional y parte en false
+    assert re.search(r"fuera_de_horario:\n(?:\s+.*\n)*?\s+default: false", f)
     assert "TZ=America/Santiago" in f and "-ge 900" in f and "-le 2200" in f
     assert "workflow_dispatch:" in f and "concurrency:" in f and "timeout-minutes: 5" in f
     assert "INSERT INTO monitoreo.verificacion_salud" in f and "secrets.DATABASE_URL" in f

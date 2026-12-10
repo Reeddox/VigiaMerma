@@ -1,11 +1,13 @@
 # ETL diario de la base mixta (RF-13): genera y carga los días que falten, hasta ayer.
 #
-# Horario: 09:23 UTC = 06:23 en Chile con horario de verano (UTC-3). Se usa el minuto 23 y no
-# la hora en punto porque GitHub atrasa u omite más las ejecuciones programadas en los minutos
-# más concurridos (el 0 de cada hora).
-# En abril, cuando Chile vuelve a UTC-4, 09:23 UTC pasa a ser las 05:23: cambiar el cron
-# a "23 10 * * *" para mantener las 06:23, y volver a "23 9 * * *" en septiembre.
-# El respaldo (respaldo.yml) corre a las 10:47 UTC, después del ETL, para que nunca coincidan.
+# Ejecución: los schedule de GitHub Actions nunca se activaron en este repositorio, así que el flujo
+# no tiene cron. Lo dispara cron-job.org con POST a la API de GitHub (workflow_dispatch, sin inputs)
+# en hora de Chile (America/Santiago), lo que ya considera el cambio de horario de abril y septiembre.
+# Detalle, token y qué hacer si falla: docs/operacion/programador_externo.md.
+# Horario: todos los días a las 06:23 de Chile. El respaldo (respaldo.yml) corre a las 07:47,
+# después del ETL, para que nunca coincidan.
+# Sin inputs hace la carga diaria completa: los días pendientes hasta ayer (hora de Chile, por
+# ZONA_HORARIA) y las notificaciones push de la carga de ayer.
 #
 # Secretos (Settings → Secrets and variables → Actions):
 #   DATABASE_URL               pooler de Supabase en modo sesión (puerto 5432), con ?sslmode=require
@@ -16,16 +18,12 @@
 name: ETL diario
 
 on:
-  schedule:
-    - cron: "23 9 * * *"
-    # TEMPORAL: 03:23 UTC = 00:23 en Chile, solo para obtener esta noche la evidencia de una carga
-    # programada del 09-12. Se elimina el 10-12.
-    - cron: "23 3 * * *"
   workflow_dispatch:
     inputs:
       notificar:
-        description: "Enviar notificaciones push por la carga del día actual"
+        description: "Enviar notificaciones push por la carga de ayer"
         type: boolean
+        required: false
         default: true
 
 permissions:
@@ -74,8 +72,9 @@ jobs:
       - name: Generar y cargar los días pendientes
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          # En la ejecución programada siempre se notifica; a mano, según la casilla
-          NOTIFICAR: ${{ github.event_name != 'workflow_dispatch' || inputs.notificar }}
+          # Se notifica salvo que el input venga explícitamente en false: si el llamado no trae
+          # inputs (cron-job.org), notificar queda vacío o en su valor por defecto y se notifica.
+          NOTIFICAR: ${{ format('{0}', inputs.notificar) != 'false' }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::Falta el secreto DATABASE_URL"

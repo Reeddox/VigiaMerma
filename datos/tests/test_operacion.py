@@ -20,20 +20,37 @@ def _flujo(nombre: str) -> str:
     return (FLUJOS / nombre).read_text(encoding="utf-8")
 
 
-def _cron(texto: str) -> list[str]:
-    return re.findall(r'-\s*cron:\s*"([^"]+)"', texto)
+PROGRAMADOS = ("etl_diario.yml", "respaldo.yml", "disponibilidad.yml")
+
+
+def _disparadores(texto: str) -> list[str]:
+    """Eventos de primer nivel del bloque on: del flujo."""
+    bloque = re.search(r"^on:\n((?:[ \t]+.*\n|\n)*)", texto, re.M).group(1)
+    return re.findall(r"^  (\w+):", bloque, re.M)
 
 
 # ------------------------------------------------------------------ flujos
 
+@pytest.mark.requisito("RF-13", "RNF-07", "RNF-10")
+@pytest.mark.parametrize("nombre", PROGRAMADOS)
+def test_flujos_por_workflow_dispatch_sin_schedule(nombre):  # RF-13, RNF-07, RNF-10
+    """Los schedule de GitHub no se activan en el repo: cron-job.org dispara workflow_dispatch sin inputs."""
+    f = _flujo(nombre)
+    assert _disparadores(f) == ["workflow_dispatch"]
+    assert not re.search(r"^\s*(schedule|- cron):", f, re.M) and "github.event_name" not in f
+    # Ningún input obligatorio: el llamado de cron-job.org no manda inputs
+    assert "required: true" not in f
+    assert "programador_externo.md" in f
+
+
 @pytest.mark.requisito("RF-13")
-def test_etl_diario_programado_y_manual():  # RF-13
+def test_etl_diario_sin_inputs_hace_la_carga_diaria():  # RF-13
     f = _flujo("etl_diario.yml")
-    crons = _cron(f)
-    assert crons[0] == "23 9 * * *"                      # 06:23 en Chile, horario de verano
-    assert all(c.split()[0] != "0" for c in crons)       # nunca a la hora en punto (más atrasos en GitHub)
     assert "actions/checkout@v7" in f and "actions/setup-python@v7" in f   # acciones con Node 24
-    assert "workflow_dispatch:" in f
+    # Sin inputs notifica (vacío o el default true); solo un false explícito lo desactiva
+    assert "NOTIFICAR: ${{ format('{0}', inputs.notificar) != 'false' }}" in f
+    assert re.search(r"notificar:\n(?:\s+.*\n)*?\s+default: true", f)
+    assert "ZONA_HORARIA: America/Santiago" in f          # "ayer" en hora de Chile
     assert "python -m merma_etl ponerse-al-dia $opciones" in f
     assert 'opciones="--origen programada"' in f
     assert "--sin-notificaciones" in f                    # a mano se puede cargar sin avisar
@@ -53,11 +70,8 @@ def test_etl_diario_no_sube_archivos():  # RF-13
 @pytest.mark.requisito("RNF-10")
 def test_respaldo_despues_del_etl_cifrado_y_por_7_dias():  # RNF-10
     f = _flujo("respaldo.yml")
-    etl = int(_cron(_flujo("etl_diario.yml"))[0].split()[1])
-    respaldo = int(_cron(f)[0].split()[1])
-    assert respaldo > etl                                  # después del ETL: nunca coinciden
-    assert _cron(f) == ["47 10 * * *"] and "actions/upload-artifact@v7" in f
-    assert "workflow_dispatch:" in f
+    assert "07:47" in f and "06:23" in f                  # después del ETL: nunca coinciden
+    assert "actions/upload-artifact@v7" in f
     assert "secrets.RESPALDO_CLAVE" in f and "--symmetric --cipher-algo AES256" in f
     assert "retention-days: 7" in f
     # Mismo cliente que el servidor y los cuatro esquemas del sistema, incluido simulacion
