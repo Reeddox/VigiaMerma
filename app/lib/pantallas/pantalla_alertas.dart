@@ -45,7 +45,9 @@ class PantallaAlertas extends StatefulWidget {
 }
 
 class _PantallaAlertasState extends State<PantallaAlertas> {
-  /// "Hechas" empieza plegada.
+  /// "Por hacer" empieza abierta y "Hechas", plegada. Solo en memoria: al
+  /// reiniciar la app vuelven a estar así.
+  bool _porHacerAbiertas = true;
   bool _hechasAbiertas = false;
 
   /// Alertas cuyo formulario se está preparando (pidiendo el lote).
@@ -219,6 +221,11 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
       _TituloSeccion(
         clave: 'seccion_por_hacer',
         texto: 'Por hacer · ${porHacer.length}',
+        // Vacía no hay nada que plegar: sin flecha y sin acción al tocar.
+        abierta: porHacer.isEmpty ? null : _porHacerAbiertas,
+        alTocar: porHacer.isEmpty
+            ? null
+            : () => setState(() => _porHacerAbiertas = !_porHacerAbiertas),
       ),
       if (porHacer.isEmpty)
         Padding(
@@ -229,7 +236,7 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
             style: tema.textTheme.bodyLarge,
           ),
         ),
-      for (final a in porHacer) fila(a),
+      if (_porHacerAbiertas) for (final a in porHacer) fila(a),
       if (hechas.isNotEmpty)
         _TituloSeccion(
           clave: 'seccion_hechas',
@@ -287,7 +294,8 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
   }
 }
 
-/// Título de una sección: `Por hacer · 2`. "Hechas" se pliega y despliega.
+/// Título de una sección: `Por hacer · 2`. Las dos secciones se pliegan y
+/// despliegan al tocar el título ("Por hacer" no, si está vacía).
 class _TituloSeccion extends StatelessWidget {
   const _TituloSeccion({
     required this.clave,

@@ -351,6 +351,53 @@ void main() {
       );
       expect(find.text(PantallaAlertas.mensajeNadaPorHacer), findsOneWidget);
       expect(find.text('Hechas · 1'), findsOneWidget);
+      // Vacía no se pliega: sin flecha en su título.
+      Finder flechaPorHacer(IconData icono) => find.descendant(
+        of: find.byKey(const ValueKey('seccion_por_hacer')),
+        matching: find.byIcon(icono),
+      );
+      expect(flechaPorHacer(Icons.expand_less), findsNothing);
+      expect(flechaPorHacer(Icons.expand_more), findsNothing);
+    });
+
+    testWidgets('RF-36: "Por hacer" empieza abierta y se pliega y despliega '
+        'al tocar su título; "Hechas" sigue plegada', (tester) async {
+      await _abrirAlertas(
+        tester,
+        apiFalsa(alertas: const [jsonAlerta, jsonAlertaAtendida]),
+      );
+      final titulo = find.byKey(const ValueKey('seccion_por_hacer'));
+      Finder flecha(IconData icono) =>
+          find.descendant(of: titulo, matching: find.byIcon(icono));
+
+      // Abierta: se ven sus filas, con la flecha hacia arriba.
+      expect(find.text('Por hacer · 1'), findsOneWidget);
+      expect(find.byKey(const ValueKey('alerta_7')), findsOneWidget);
+      expect(flecha(Icons.expand_less), findsOneWidget);
+      // "Hechas" no cambia: empieza plegada.
+      expect(find.byKey(const ValueKey('alerta_10')), findsNothing);
+
+      // Al tocar el título se esconden las filas; el contador se mantiene.
+      await tester.tap(titulo);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('alerta_7')), findsNothing);
+      expect(find.text('Por hacer · 1'), findsOneWidget);
+      expect(flecha(Icons.expand_more), findsOneWidget);
+      expect(find.text(PantallaAlertas.mensajeNadaPorHacer), findsNothing);
+
+      // "Hechas" se despliega aparte, con "Por hacer" plegada.
+      await tester.tap(find.byKey(const ValueKey('seccion_hechas')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('alerta_10')), findsOneWidget);
+      expect(find.byKey(const ValueKey('alerta_7')), findsNothing);
+
+      // Al tocar de nuevo, vuelven sus filas.
+      await tester.tap(titulo);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('alerta_7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('listo_7')), findsOneWidget);
+      expect(flecha(Icons.expand_less), findsOneWidget);
+      expect(find.byKey(const ValueKey('alerta_10')), findsOneWidget);
     });
   });
 
