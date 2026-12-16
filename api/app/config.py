@@ -30,6 +30,20 @@ class Configuracion:
     # Ruta de la clave de la cuenta de servicio de Firebase (RF-40). Vacía: no se envían notificaciones
     firebase_credenciales: str = field(
         default_factory=lambda: os.getenv("FIREBASE_CREDENCIALES", "").strip().strip("'\""))
+    # Importación de Excel desde el portal web. Son opcionales: si falta alguna, las rutas de
+    # /importaciones responden 503 y el resto de la API funciona igual (validar() no las exige).
+    supabase_url: str = field(default_factory=lambda: os.getenv("SUPABASE_URL", "").strip().strip("'\"").rstrip("/"))
+    supabase_service_key: str = field(
+        default_factory=lambda: os.getenv("SUPABASE_SERVICE_KEY", "").strip().strip("'\""))
+    github_token_importacion: str = field(
+        default_factory=lambda: os.getenv("GITHUB_TOKEN_IMPORTACION", "").strip().strip("'\""))
+    github_repo: str = field(default_factory=lambda: os.getenv("GITHUB_REPO", "Reeddox/VigiaMerma").strip())
+    github_ref: str = field(default_factory=lambda: os.getenv("GITHUB_REF", "main").strip())
+
+    @property
+    def importacion_configurada(self) -> bool:
+        return all([self.supabase_url, self.supabase_service_key, self.github_token_importacion,
+                    self.github_repo, self.github_ref])
 
     def validar(self) -> None:
         if not self.database_url:

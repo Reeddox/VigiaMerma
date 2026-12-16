@@ -9,3 +9,4 @@ email-validator>=2.1
 python-dotenv>=1.0
 firebase-admin>=6.5      # notificaciones push (RF-40); opcional en tiempo de ejecución
 tzdata>=2024.1        # zonas horarias en Windows (America/Santiago)
+httpx>=0.27           # importación desde el portal: Supabase Storage y API de GitHub
