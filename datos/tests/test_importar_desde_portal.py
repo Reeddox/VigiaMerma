@@ -270,7 +270,10 @@ def test_flujo_de_importacion():
     assert "contents: read" in f and "timeout-minutes: 15" in f
     assert f.count("=~ ^[0-9]{8}-[0-9]{6}-[a-z0-9]{4}$") == 2                # id validado antes de usarlo
     assert "ID_IMPORTACION: ${{ inputs.id }}" in f and "run: python importar_desde_portal.py --id \"$ID_IMPORTACION\"" in f
-    assert "if: failure()" in f and "--marcar-fallido" in f and "if: always()" in f
+    # El checkout va primero: los pasos run usan datos/ como carpeta de trabajo, que no existe antes
+    assert f.index("uses: actions/checkout@v7") < f.index("        run:")
+    assert "if: failure() && steps.checkout.outcome == 'success'" in f and "--marcar-fallido" in f
+    assert re.search(r"Borrar la clave de Firebase\n        if: always\(\)\n        working-directory: \$\{\{ github.workspace \}\}", f)
     for secreto in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_SERVICE_KEY", "FIREBASE_CREDENCIALES_JSON"):
         assert f"secrets.{secreto}" in f
     assert 'python-version: "3.11"' in f and "cache: pip" in f and "upload-artifact" not in f

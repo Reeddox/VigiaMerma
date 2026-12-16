@@ -48,6 +48,10 @@ jobs:
       ZONA_HORARIA: America/Santiago
       ID_IMPORTACION: ${{ inputs.id }}
     steps:
+      # Primero el checkout: los pasos run usan datos/ como carpeta de trabajo, que no existe antes
+      - uses: actions/checkout@v7
+        id: checkout
+
       - name: Validar el id de la importación
         run: |
           if ! [[ "$ID_IMPORTACION" =~ ^[0-9]{8}-[0-9]{6}-[a-z0-9]{4}$ ]]; then
@@ -55,8 +59,6 @@ jobs:
             exit 1
           fi
           echo "Importación $ID_IMPORTACION"
-
-      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
@@ -87,8 +89,10 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: python importar_desde_portal.py --id "$ID_IMPORTACION"
 
+      # Solo si el checkout terminó bien (sin él no está el script). Si falla antes, la API da la
+      # importación por fallida a los 15 minutos sin avance.
       - name: Marcar la importación como fallida
-        if: failure()
+        if: failure() && steps.checkout.outcome == 'success'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -99,4 +103,5 @@ jobs:
 
       - name: Borrar la clave de Firebase
         if: always()
+        working-directory: ${{ github.workspace }}
         run: rm -f "$RUNNER_TEMP/firebase.json"
